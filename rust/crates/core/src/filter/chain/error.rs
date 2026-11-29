@@ -1,0 +1,68 @@
+//! フィルタ辞書と各展開段のエラー。
+
+use std::fmt;
+
+use crate::filter::{error::FlateError, Ascii85Error};
+use crate::object::name::PdfName;
+use crate::object::object_kind::ObjectKind;
+
+/// フィルタの展開段が失敗した理由。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FilterStageError {
+    /// 該当フィルタを実装していない。
+    Unsupported,
+    /// ASCII85 の展開に失敗した。
+    Ascii85(Ascii85Error),
+    /// zlib の展開または予測子の逆変換に失敗した。
+    Flate(FlateError),
+    /// 展開段から戻った出力が上限を超えた。
+    OutputLimitExceeded { limit: usize },
+}
+
+/// ストリームのフィルタ辞書、または展開処理のエラー。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum FilterError {
+    /// `/Filter` または配列要素の型が不正。
+    InvalidFilterType(ObjectKind),
+    /// `/DecodeParms` または配列要素の型が不正。
+    InvalidDecodeParmsType(ObjectKind),
+    /// フィルタと渡されたパラメータの要素数が一致しない。
+    DecodeParmsCountMismatch { filters: usize, params: usize },
+    /// 指定された段の展開が失敗した。
+    Stage {
+        /// PDF の配列順を 1 から数えた段番号。
+        stage: usize,
+        /// 元の辞書にあったフィルタ名。
+        name: PdfName,
+        /// 該当段の失敗理由。
+        cause: FilterStageError,
+    },
+}
+
+impl fmt::Display for FilterError {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidFilterType(actual) => write!(out, "invalid /Filter type: {actual:?}"),
+            Self::InvalidDecodeParmsType(actual) => {
+                write!(out, "invalid /DecodeParms type: {actual:?}")
+            }
+            Self::DecodeParmsCountMismatch { filters, params } => {
+                write!(
+                    out,
+                    "/Filter has {filters} entries but /DecodeParms has {params}"
+                )
+            }
+            Self::Stage { stage, name, cause } => {
+                write!(out, "filter stage {stage} /")?;
+                for &byte in name.as_bytes() {
+                    for escaped in std::ascii::escape_default(byte) {
+                        write!(out, "{}", char::from(escaped))?;
+                    }
+                }
+                write!(out, ": {cause:?}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for FilterError {}
