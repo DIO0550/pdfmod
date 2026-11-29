@@ -3,6 +3,7 @@
 use std::fmt;
 
 use crate::byte_offset::ByteOffset;
+use crate::filter::chain::error::FilterError;
 use crate::object::object_kind::ObjectKind;
 use crate::object_stream::key::ObjectStreamKey;
 use crate::parser::error::ParseErrorKind;
@@ -62,10 +63,8 @@ pub enum ObjectStreamErrorKind {
         /// オブジェクトストリーム内の総オブジェクト数
         count: usize,
     },
-    /// サポートされていないフィルタが指定された。
-    UnsupportedFilter,
-    /// ストリームの復号に失敗した。
-    StreamDecodeFailed,
+    /// フィルタ辞書の段数が一致しないか、展開段で失敗した。
+    Filter(FilterError),
     /// オブジェクトストリーム内にストリームオブジェクトが含まれている（ISO 32000-1 §7.5.7 違反）。
     StreamInObjectStream,
     /// 内部オブジェクトのパースに失敗した。
@@ -85,6 +84,21 @@ pub struct ObjectStreamError {
 }
 
 impl ObjectStreamError {
+    pub(super) fn from_filter(error: FilterError, position: ByteOffset) -> Self {
+        let kind = match error {
+            FilterError::InvalidFilterType(actual) => ObjectStreamErrorKind::InvalidKeyType {
+                key: ObjectStreamKey::Filter,
+                actual,
+            },
+            FilterError::InvalidDecodeParmsType(actual) => ObjectStreamErrorKind::InvalidKeyType {
+                key: ObjectStreamKey::DecodeParms,
+                actual,
+            },
+            other => ObjectStreamErrorKind::Filter(other),
+        };
+        Self::new(kind, position)
+    }
+
     /// 新しい [`ObjectStreamError`] を構築する。
     #[inline]
     #[must_use]
@@ -95,6 +109,9 @@ impl ObjectStreamError {
 
 impl fmt::Display for ObjectStreamError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        if let ObjectStreamErrorKind::Filter(error) = &self.kind {
+            return write!(f, "object stream error at {}: {error}", self.position);
+        }
         write!(
             f,
             "object stream error at {}: {:?}",

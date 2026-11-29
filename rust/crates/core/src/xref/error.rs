@@ -5,6 +5,7 @@
 //! 公開境界での `PdfError` への変換（`From` 実装）は後続 Issue に委ねる。
 
 use crate::byte_offset::ByteOffset;
+use crate::filter::chain::error::FilterError;
 use crate::object::object_kind::ObjectKind;
 use crate::parser::error::ParseErrorKind;
 use crate::xref::stream::key::XRefStreamKey;
@@ -52,10 +53,8 @@ pub enum XRefErrorKind {
     InvalidWArray,
     /// `/Index` 配列の要素数が偶数でない、または負値が含まれる。
     InvalidIndexArray,
-    /// 未対応の `/Filter` が指定された。
-    UnsupportedFilter,
-    /// ストリームの復号（FlateDecode または Predictor）に失敗した。
-    StreamDecodeFailed,
+    /// フィルタ辞書の段数が一致しないか、展開段で失敗した。
+    Filter(FilterError),
     /// 復号後バイナリデータの長さが `/Index` による総エントリ数 × レコード長と一致しない。
     DataLengthMismatch { expected: usize, actual: usize },
     /// エントリの種別（Field 1）が不正（0, 1, 2 以外）。
@@ -81,6 +80,21 @@ pub struct XRefError {
 }
 
 impl XRefError {
+    pub(super) fn from_filter(error: FilterError, position: ByteOffset) -> Self {
+        let kind = match error {
+            FilterError::InvalidFilterType(actual) => XRefErrorKind::InvalidKeyType {
+                key: XRefStreamKey::Filter,
+                actual,
+            },
+            FilterError::InvalidDecodeParmsType(actual) => XRefErrorKind::InvalidKeyType {
+                key: XRefStreamKey::DecodeParms,
+                actual,
+            },
+            other => XRefErrorKind::Filter(other),
+        };
+        Self::new(kind, position)
+    }
+
     /// 任意の `kind` + `position` でエラーを構築する。
     pub fn new(kind: XRefErrorKind, position: ByteOffset) -> Self {
         Self { kind, position }

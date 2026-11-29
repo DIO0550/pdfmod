@@ -4,13 +4,9 @@ pub mod field_widths;
 pub mod index_ranges;
 pub mod key;
 
-use std::borrow::Cow;
-
 use crate::byte_offset::ByteOffset;
-use crate::filter::flate::decode_zlib_bounded;
-use crate::filter::predictor::{decode_predictor, PredictorParams};
+use crate::filter::chain::{FilterChain, DEFAULT_STAGE_OUTPUT_LIMIT};
 use crate::object::dictionary::PdfDictionary;
-use crate::object::object_kind::ObjectKind;
 use crate::object::object_number::ObjectNumber;
 use crate::object::pdf_object::PdfObject;
 use crate::parser::Parser;
@@ -102,7 +98,11 @@ impl ParsedXRefStream {
             .ok_or_else(|| XRefError::new(XRefErrorKind::InvalidIndexArray, offset))?;
 
         // /Filter, /DecodeParms による復号（Cow により非圧縮時の余分なアロケーションを排除）
-        let decoded_data = decode_stream_data(&raw_data, &dict, offset, expected_len)?;
+        let chain = FilterChain::from_dictionary(&dict)
+            .map_err(|error| XRefError::from_filter(error, offset))?;
+        let decoded_data = chain
+            .decode_with_final_limit(&raw_data, offset, DEFAULT_STAGE_OUTPUT_LIMIT, expected_len)
+            .map_err(|error| XRefError::from_filter(error, offset))?;
 
         // データ長検証
 
@@ -173,129 +173,6 @@ fn extract_size(dict: &PdfDictionary, pos: ByteOffset) -> Result<u64, XRefError>
         None => Err(XRefError::new(
             XRefErrorKind::MissingRequiredKey {
                 key: XRefStreamKey::Size,
-            },
-            pos,
-        )),
-    }
-}
-
-fn decode_stream_data<'a>(
-    raw: &'a [u8],
-    dict: &PdfDictionary,
-    pos: ByteOffset,
-    expected_decoded_len: usize,
-) -> Result<Cow<'a, [u8]>, XRefError> {
-    let predictor_params =
-        extract_single_decode_parms(dict.get(XRefStreamKey::DecodeParms.as_bytes()), pos)?
-            .map(|parms| PredictorParams::from_dictionary(parms, pos))
-            .transpose()
-            .map_err(|_| XRefError::new(XRefErrorKind::StreamDecodeFailed, pos))?;
-    let max_decompressed_len = max_decompressed_len(expected_decoded_len, predictor_params, pos)
-        .map_err(|_| XRefError::new(XRefErrorKind::StreamDecodeFailed, pos))?;
-
-    let decompressed: Cow<'a, [u8]> =
-        match extract_single_filter(dict.get(XRefStreamKey::Filter.as_bytes()), pos)? {
-            None => Cow::Borrowed(raw),
-            Some(name) if name == b"FlateDecode" => {
-                let vec = decode_zlib_bounded(raw, max_decompressed_len)
-                    .map_err(|_| XRefError::new(XRefErrorKind::StreamDecodeFailed, pos))?;
-                Cow::Owned(vec)
-            }
-            Some(_) => return Err(XRefError::new(XRefErrorKind::UnsupportedFilter, pos)),
-        };
-
-    match predictor_params {
-        None => Ok(decompressed),
-        Some(params) => {
-            let vec = decode_predictor(&decompressed, &params, pos)
-                .map_err(|_| XRefError::new(XRefErrorKind::StreamDecodeFailed, pos))?;
-            Ok(Cow::Owned(vec))
-        }
-    }
-}
-
-fn max_decompressed_len(
-    expected_decoded_len: usize,
-    predictor_params: Option<PredictorParams>,
-    pos: ByteOffset,
-) -> Result<usize, crate::filter::error::FlateError> {
-    let Some(params) = predictor_params else {
-        return Ok(expected_decoded_len);
-    };
-    if !params.algorithm().is_png() {
-        return Ok(expected_decoded_len);
-    }
-
-    let row_bytes = params.row_bytes().as_usize();
-    let row_count = expected_decoded_len
-        .checked_add(row_bytes.saturating_sub(1))
-        .ok_or_else(|| crate::filter::error::FlateError::predictor_parameter_overflow_at(pos))?
-        / row_bytes;
-    let record_size = row_bytes
-        .checked_add(1)
-        .ok_or_else(|| crate::filter::error::FlateError::predictor_parameter_overflow_at(pos))?;
-    row_count
-        .checked_mul(record_size)
-        .ok_or_else(|| crate::filter::error::FlateError::predictor_parameter_overflow_at(pos))
-}
-
-fn extract_single_filter(
-    filter: Option<&PdfObject>,
-    pos: ByteOffset,
-) -> Result<Option<&[u8]>, XRefError> {
-    match filter {
-        None => Ok(None),
-        Some(PdfObject::Name(name)) => Ok(Some(name.as_bytes())),
-        Some(PdfObject::Array(filters)) => match filters.as_slice() {
-            [] | [_, _, ..] => Err(XRefError::new(XRefErrorKind::UnsupportedFilter, pos)),
-            [PdfObject::Name(name)] => Ok(Some(name.as_bytes())),
-            [other] => Err(XRefError::new(
-                XRefErrorKind::InvalidKeyType {
-                    key: XRefStreamKey::Filter,
-                    actual: other.kind(),
-                },
-                pos,
-            )),
-        },
-        Some(other) => Err(XRefError::new(
-            XRefErrorKind::InvalidKeyType {
-                key: XRefStreamKey::Filter,
-                actual: other.kind(),
-            },
-            pos,
-        )),
-    }
-}
-
-fn extract_single_decode_parms(
-    decode_parms: Option<&PdfObject>,
-    pos: ByteOffset,
-) -> Result<Option<&PdfDictionary>, XRefError> {
-    match decode_parms {
-        None => Ok(None),
-        Some(PdfObject::Dictionary(parms)) => Ok(Some(parms)),
-        Some(PdfObject::Array(values)) => match values.as_slice() {
-            [] | [_, _, ..] => Err(XRefError::new(
-                XRefErrorKind::InvalidKeyType {
-                    key: XRefStreamKey::DecodeParms,
-                    actual: ObjectKind::Array,
-                },
-                pos,
-            )),
-            [PdfObject::Dictionary(parms)] => Ok(Some(parms)),
-            [PdfObject::Null] => Ok(None),
-            [other] => Err(XRefError::new(
-                XRefErrorKind::InvalidKeyType {
-                    key: XRefStreamKey::DecodeParms,
-                    actual: other.kind(),
-                },
-                pos,
-            )),
-        },
-        Some(other) => Err(XRefError::new(
-            XRefErrorKind::InvalidKeyType {
-                key: XRefStreamKey::DecodeParms,
-                actual: other.kind(),
             },
             pos,
         )),

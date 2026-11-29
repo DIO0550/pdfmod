@@ -1,5 +1,8 @@
 use super::*;
+use crate::filter::chain::error::{FilterError, FilterStageError};
+use crate::object::dictionary::PdfDictionary;
 use crate::object::name::PdfName;
+use crate::object_stream::key::ObjectStreamKey;
 
 fn adler32(data: &[u8]) -> u32 {
     let mut s1: u32 = 1;
@@ -322,7 +325,14 @@ fn error_stream_in_object_stream() {
 fn error_unsupported_filter() {
     let pdf = make_objstm("/N 1 /First 5 /Filter /ASCIIHexDecode", b"10 0 1");
     let err = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();
-    assert_eq!(err.kind, ObjectStreamErrorKind::UnsupportedFilter);
+    assert_eq!(
+        err.kind,
+        ObjectStreamErrorKind::Filter(FilterError::Stage {
+            stage: 1,
+            name: PdfName::from("ASCIIHexDecode"),
+            cause: FilterStageError::Unsupported,
+        }),
+    );
 }
 
 #[test]
@@ -414,5 +424,41 @@ fn error_corrupted_flatedecode_stream() {
     let corrupted = vec![0x78, 0x9c, 0xff, 0xff];
     let pdf = make_objstm("/N 1 /First 5 /Filter /FlateDecode", &corrupted);
     let err = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();
-    assert_eq!(err.kind, ObjectStreamErrorKind::StreamDecodeFailed);
+    assert!(matches!(
+        err.kind,
+        ObjectStreamErrorKind::Filter(FilterError::Stage {
+            stage: 1,
+            cause: FilterStageError::Flate(_),
+            ..
+        })
+    ));
+}
+
+#[test]
+fn parses_an_object_stream_with_two_filter_stages() {
+    // ASCII85(zlib(b"10 0 42")).
+    let pdf = make_objstm(
+        "/N 1 /First 5 /Filter [/ASCII85Decode /FlateDecode]",
+        b"GapQH:bY^\"0`h=XfE!r~>",
+    );
+    let stream = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap();
+    let (id, object) = stream.get_object(0).unwrap();
+    assert_eq!(id.object_number().value(), 10);
+    assert_eq!(object, PdfObject::from(42));
+}
+
+#[test]
+fn reports_parameter_count_mismatch_in_object_stream() {
+    let pdf = make_objstm(
+        "/N 1 /First 5 /Filter [/ASCII85Decode /FlateDecode] /DecodeParms [null]",
+        b"ignored",
+    );
+    let error = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();
+    assert_eq!(
+        error.kind,
+        ObjectStreamErrorKind::Filter(FilterError::DecodeParmsCountMismatch {
+            filters: 2,
+            params: 1,
+        }),
+    );
 }

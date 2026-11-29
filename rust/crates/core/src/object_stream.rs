@@ -9,22 +9,20 @@ pub mod offset_table;
 #[cfg(test)]
 mod tests;
 
+use std::borrow::Cow;
+
 use crate::byte_offset::ByteOffset;
-use crate::filter::flate::decode_zlib;
-use crate::filter::predictor::{decode_predictor, PredictorParams};
+use crate::filter::chain::{FilterChain, DEFAULT_STAGE_OUTPUT_LIMIT};
 use crate::lexer::outcome::LexOutcome;
 use crate::lexer::token::Token;
 use crate::lexer::token_kind::TokenKind;
 use crate::lexer::Lexer;
-use crate::object::dictionary::PdfDictionary;
 use crate::object::generation_number::GenerationNumber;
 use crate::object::object_id::ObjectId;
-use crate::object::object_kind::ObjectKind;
 use crate::object::object_number::ObjectNumber;
 use crate::object::pdf_object::PdfObject;
 use crate::object::stream::PdfStream;
 use crate::object_stream::error::{ObjectStreamError, ObjectStreamErrorKind};
-use crate::object_stream::key::ObjectStreamKey;
 use crate::object_stream::metadata::ObjectStreamMetadata;
 use crate::object_stream::offset::ObjectStreamOffset;
 use crate::object_stream::offset_table::OffsetTable;
@@ -90,7 +88,15 @@ impl ObjectStream {
         let metadata = ObjectStreamMetadata::from_dictionary(&dict, offset)?;
 
         // 2. /Filter, /DecodeParms による復号
-        let data = Self::decode_stream_data(raw_data, &dict, offset)?;
+        let chain = FilterChain::from_dictionary(&dict)
+            .map_err(|error| ObjectStreamError::from_filter(error, offset))?;
+        let data = match chain
+            .decode(&raw_data, offset, DEFAULT_STAGE_OUTPUT_LIMIT)
+            .map_err(|error| ObjectStreamError::from_filter(error, offset))?
+        {
+            Cow::Borrowed(_) => raw_data,
+            Cow::Owned(decoded) => decoded,
+        };
 
         // 3. /First 境界チェック
         if metadata.first() > data.len() {
@@ -275,116 +281,5 @@ impl ObjectStream {
             }
         }
         Ok(None)
-    }
-
-    // --- プライベート復号ヘルパー（フリー関数を排除し impl に集約） ---
-
-    fn decode_stream_data(
-        raw: Vec<u8>,
-        dict: &PdfDictionary,
-        pos: ByteOffset,
-    ) -> Result<Vec<u8>, ObjectStreamError> {
-        let filter_name =
-            Self::extract_single_filter(dict.get(ObjectStreamKey::Filter.as_bytes()), pos)?;
-        let decode_parms = Self::extract_single_decode_parms(
-            dict.get(ObjectStreamKey::DecodeParms.as_bytes()),
-            pos,
-        )?;
-
-        let predictor_params = match decode_parms {
-            Some(parms) => Some(PredictorParams::from_dictionary(parms, pos).map_err(|_| {
-                ObjectStreamError::new(ObjectStreamErrorKind::StreamDecodeFailed, pos)
-            })?),
-            None => None,
-        };
-
-        let decompressed = match filter_name {
-            None => raw,
-            Some(b"FlateDecode") => decode_zlib(&raw).map_err(|_| {
-                ObjectStreamError::new(ObjectStreamErrorKind::StreamDecodeFailed, pos)
-            })?,
-            Some(_) => {
-                return Err(ObjectStreamError::new(
-                    ObjectStreamErrorKind::UnsupportedFilter,
-                    pos,
-                ))
-            }
-        };
-
-        match predictor_params {
-            None => Ok(decompressed),
-            Some(params) => {
-                let vec = decode_predictor(&decompressed, &params, pos).map_err(|_| {
-                    ObjectStreamError::new(ObjectStreamErrorKind::StreamDecodeFailed, pos)
-                })?;
-                Ok(vec)
-            }
-        }
-    }
-
-    fn extract_single_filter(
-        filter: Option<&PdfObject>,
-        pos: ByteOffset,
-    ) -> Result<Option<&[u8]>, ObjectStreamError> {
-        match filter {
-            None => Ok(None),
-            Some(PdfObject::Name(name)) => Ok(Some(name.as_bytes())),
-            Some(PdfObject::Array(filters)) => match filters.as_slice() {
-                [] | [_, _, ..] => Err(ObjectStreamError::new(
-                    ObjectStreamErrorKind::UnsupportedFilter,
-                    pos,
-                )),
-                [PdfObject::Name(name)] => Ok(Some(name.as_bytes())),
-                [other] => Err(ObjectStreamError::new(
-                    ObjectStreamErrorKind::InvalidKeyType {
-                        key: ObjectStreamKey::Filter,
-                        actual: other.kind(),
-                    },
-                    pos,
-                )),
-            },
-            Some(other) => Err(ObjectStreamError::new(
-                ObjectStreamErrorKind::InvalidKeyType {
-                    key: ObjectStreamKey::Filter,
-                    actual: other.kind(),
-                },
-                pos,
-            )),
-        }
-    }
-
-    fn extract_single_decode_parms(
-        decode_parms: Option<&PdfObject>,
-        pos: ByteOffset,
-    ) -> Result<Option<&PdfDictionary>, ObjectStreamError> {
-        match decode_parms {
-            None => Ok(None),
-            Some(PdfObject::Dictionary(parms)) => Ok(Some(parms)),
-            Some(PdfObject::Array(values)) => match values.as_slice() {
-                [] | [_, _, ..] => Err(ObjectStreamError::new(
-                    ObjectStreamErrorKind::InvalidKeyType {
-                        key: ObjectStreamKey::DecodeParms,
-                        actual: ObjectKind::Array,
-                    },
-                    pos,
-                )),
-                [PdfObject::Dictionary(parms)] => Ok(Some(parms)),
-                [PdfObject::Null] => Ok(None),
-                [other] => Err(ObjectStreamError::new(
-                    ObjectStreamErrorKind::InvalidKeyType {
-                        key: ObjectStreamKey::DecodeParms,
-                        actual: other.kind(),
-                    },
-                    pos,
-                )),
-            },
-            Some(other) => Err(ObjectStreamError::new(
-                ObjectStreamErrorKind::InvalidKeyType {
-                    key: ObjectStreamKey::DecodeParms,
-                    actual: other.kind(),
-                },
-                pos,
-            )),
-        }
     }
 }
