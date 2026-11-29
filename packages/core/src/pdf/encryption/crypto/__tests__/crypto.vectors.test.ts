@@ -1,13 +1,8 @@
 import { assert, expect, test } from "vitest";
 import { Aes, Md5, Rc4, Sha256, Sha384, Sha512 } from "../index";
+import { readHexFixture as vector } from "./fixtures/index";
 
 const encoder = new TextEncoder();
-
-function vector(hex: string): Uint8Array {
-  return Uint8Array.from(hex.match(/../g) ?? [], (pair) =>
-    Number.parseInt(pair, 16),
-  );
-}
 
 // RFC 1321 Appendix A.5
 test.each([
