@@ -167,7 +167,8 @@ nav a { font-size: 16px; } table { font-size: 17px; } th { font-size: 15px; }
 <a href="#legacy-md5"><span>09</span>旧リビジョンの鍵導出とMD5</a><a href="#legacy-rc4"><span>10</span>旧形式のRC4</a>
 <a href="#revision6-sha2"><span>11</span>リビジョン6のSHA-2</a><a href="#aes-decryption"><span>12</span>AESのCBC・ECB復号</a>
 <a href="#aes256-file-key"><span>13</span>AES-256のファイル暗号鍵</a><a href="#password-auth"><span>14</span>パスワード認証</a>
-<a href="#object-key"><span>15</span>オブジェクトの復号鍵</a></nav></aside>
+<a href="#object-key"><span>15</span>オブジェクトの復号鍵</a>
+<a href="#ts-crypto"><span>16</span>TypeScriptの暗号処理</a></nav></aside>
 <main id="top"><div class="wrap"><header class="hero"><div class="eyebrow">PDF INTERNALS / ENCRYPTION DICTIONARY</div>
 <h1>暗号化辞書を読む</h1><p class="lead">PDFの <code>/Encrypt</code> は、暗号化の方式と鍵の材料を記述します。アルゴリズムの版、crypt filter、権限を、解釈できる型へ変換する仕組みを見ていきます。</p></header>
 <section class="section" id="overview"><div class="section-heading"><span class="number">01</span><h2>暗号化の起点</h2></div>
@@ -722,6 +723,33 @@ assert_eq!(digest, <span class="type">Md5</span>::digest(<span class="string">b"
 <div class="note warning"><strong>メタデータの例外</strong><code>/EncryptMetadata false</code> の <code>/Type /Metadata</code> ストリーム本体は平文として保ちます。通常ストリーム辞書に含まれる文字列は別物なので、<code>/StrF</code> の対象かどうかを辞書の値ごとに判定します。</div>
 <div class="note"><strong>失敗とキャッシュ</strong>認証元の不一致、復号方式と鍵の不一致、AESの長さ・パディング不正、未対応crypt filterは <code>AuthenticatedResolveError</code> の別バリアントで分岐できます。既存の <code>ResolveError</code> は変えないため、通常のResolverを使う既存呼び出しの網羅的matchは壊れません。復号済み <code>PdfObject</code> は認証済みResolverのキャッシュに保存されるため、同じ参照を再解決しても再度復号しません。<code>Debug</code> も平文オブジェクトではなく入力長とキャッシュ件数だけを出します。</div>
 <p>crypt filter を使う文書では、ストリーム本体の既定の方式を <code>/StmF</code> から選びます。明示的な <code>/Crypt</code> や埋め込みファイル用の <code>/EFF</code> が適用される場合は、呼び出し側で扱います。これらのフィルタ固有経路は今回のResolver統合の対象外です。</p>
+</section>
+<section class="section" id="ts-crypto">
+<div class="section-heading"><span class="number">16</span><h2>TypeScriptの暗号処理</h2></div>
+<p>暗号プリミティブとは、バイト列のハッシュ値を求めたり、鍵で変換したりする計算の部品です。暗号化辞書を読んで方式と材料を選ぶ処理や、鍵を導出する処理とは分けています。</p>
+<h3>同じAESでも、どこにIVがあるかが違う</h3>
+<p>IV（初期化ベクトル）は CBC の最初のブロックに使う16バイトです。次は同じ文書にあるデータの模式的な抜粋です。省略記号を含むため、そのままPDFとして読み込む例ではありません。</p>
+<pre><code><span class="comment">% 暗号化辞書からの抜粋</span>
+&lt;&lt; <span class="key">/Filter</span> <span class="key">/Standard</span> <span class="key">/V</span> <span class="value">5</span> <span class="key">/R</span> <span class="value">6</span>
+   <span class="key">/UE</span> <span class="string">&lt;F58C…&gt;</span> <span class="key">/Perms</span> <span class="string">&lt;8EA2…&gt;</span> &gt;&gt;
+
+<span class="comment">% 別のオブジェクトにある、AESV3で暗号化された文字列の例</span>
+&lt;&lt; <span class="key">/Subject</span> <span class="string">&lt;000102…&gt;</span> &gt;&gt;</code></pre>
+<div class="table-wrap" role="region" tabindex="0" aria-label="PDF内のAES暗号文の並び">
+<table><thead><tr><th scope="col">対象</th><th scope="col">暗号文を読むとき</th><th scope="col">復号したあと</th></tr></thead><tbody>
+<tr><th scope="row"><code>/Subject</code> などの本文</th><td>先頭16バイトをIVとして分け、残りだけをCBCで復号する。</td><td>末尾の詰め物を検証してから除く。本文が空でも詰め物は1ブロックある。</td></tr>
+<tr><th scope="row"><code>/UE</code>・<code>/OE</code></th><td>全32バイトが暗号文。CBCのIVは別に用意するゼロ16バイト。</td><td>32バイトすべてがファイル暗号鍵。末尾が詰め物に見えても削らない。</td></tr>
+<tr><th scope="row"><code>/Perms</code></th><td>ECBで1ブロックだけ復号する。IVはない。</td><td>権限の照合に使うため、16バイトすべてを残す。</td></tr>
+</tbody></table>
+</div>
+<div class="note warning"><strong>末尾が 02 のとき</strong>本文のCBCでは末尾2バイトが両方 <code>02</code> なら2バイト取り除きます。<code>01 02</code> なら不正と判定します。<code>/UE</code> の復号結果にはこの規則を使いません。</div>
+<h3>バイト列を読む処理と、文書を読み込む処理は別</h3>
+<p><code>Aes.create</code> は鍵長を検査し、AESの各ラウンド（同じ形の変換を繰り返す単位）で使う鍵を展開します。復号の入口では元のバイト列ではなく、検査を通った結果を使います。</p>
+<pre><code><span class="keyword">const</span> aes = <span class="type">Aes</span>.create(keyBytes);
+<span class="keyword">if</span> (aes.ok) {
+  <span class="keyword">const</span> decrypted = <span class="type">Aes</span>.decryptPdfCbc(aes.value, encryptedSubject);
+}</code></pre>
+<p>計算は Node とブラウザで共通の同期処理です。<a href="#legacy-md5">MD5</a> と <a href="#legacy-rc4">RC4</a> は旧式PDFの互換処理にのみ使い、<a href="#revision6-sha2">SHA-2</a> はR5・R6の鍵導出で使います。この段階では計算部品のみを用意しているため、TypeScriptの文書読み込みで暗号化PDFを開けるようになるわけではありません。</p>
 </section>
 <footer><a href="#top">最上部へ</a> · <a href="README.md">解説一覧</a></footer></div></main>
 </body></html>
