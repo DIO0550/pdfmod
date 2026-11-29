@@ -1,0 +1,714 @@
+{
+  "version": 1,
+  "pr": 801,
+  "issue": 652,
+  "sha": "fb6058f505ca00d3ad827b8a2e75b60219020cd6",
+  "overview": {
+    "title": "PDF 復号に必要なバイト列の計算をそろえる",
+    "lead": "暗号化辞書を読む処理に続いて必要になる計算を、Node とブラウザで共通の同期 TypeScript として用意します。読む順番は AES の入口、鍵の展開、ハッシュの入力、テストです。",
+    "before": [
+      {
+        "text": "TypeScript 側には暗号化辞書を解釈する型はあったが、同期で使える暗号計算はなかった。"
+      }
+    ],
+    "after": [
+      {
+        "text": "MD5・RC4・SHA-2・AES の計算部品が内部で利用できる。入力の形式が違う CBC と ECB には別の入口がある。"
+      }
+    ],
+    "highlights": [
+      {
+        "title": "本文のCBCを先に読む",
+        "text": "先頭を IV として切り出すのは PDF 本文の場合だけ。",
+        "go": {
+          "kind": "file",
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts"
+        }
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/index.ts",
+      "name": "暗号処理の入口",
+      "role": "内部の呼び出し側へ方式別のモジュールを公開する。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+      "name": "AES のモード",
+      "role": "本文用 CBC、ファイル鍵用 CBC、固定1ブロック ECB の入力を区別する。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/index.ts",
+      "name": "鍵の展開",
+      "role": "16・32バイトの鍵を検証して繰り返し使うラウンド鍵を作る。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
+      "name": "ブロック変換",
+      "role": "展開済み鍵で1ブロックを順変換・逆変換する。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/aes/byte/index.ts",
+      "name": "バイト変換",
+      "role": "置換表と有限体の2倍演算を供給する。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/hash-input/index.ts",
+      "name": "ハッシュの入力ブロック",
+      "role": "入力の末尾だけに終端印とビット長欄を補う。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/md5/index.ts",
+      "name": "MD5",
+      "role": "旧式PDFの鍵導出用に16バイトを計算する。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/sha256/index.ts",
+      "name": "SHA-256",
+      "role": "32ビットワードでR5やR6のハッシュを計算する。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/sha512/index.ts",
+      "name": "SHA-384 と SHA-512",
+      "role": "64ビットワードの圧縮を共有し、初期値と出力を分ける。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/crypto/rc4/index.ts",
+      "name": "RC4",
+      "role": "旧式PDFの文字列・ストリームを対象ごとの鍵ストリームで変換する。"
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "5c56f21165dfca93794758e882ff34a4e71127c9",
+      "phase": "core",
+      "role": "内部暗号処理と互換性テストを追加する",
+      "why": "PDF 由来の実データを扱う後続の認証と復号を、暗号計算そのものから分離する。",
+      "notes": [
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/index.ts",
+          "start": 1,
+          "end": 5,
+          "text": "方式ごとのコンパニオンを1か所から参照できるようにする。core のパッケージ公開入口には登録せず、復号の後続処理に渡す内部境界に留める。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/hash-input/index.ts",
+          "start": 9,
+          "end": 49,
+          "text": "ブロック長とビット長欄を方式別に組にする。DataView に入力の開始位置と長さを渡し、完全なブロックは元のバッファから読む。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/hash-input/index.ts",
+          "start": 51,
+          "end": 69,
+          "text": "残りに 0x80 とビット長欄を置ける最小のブロック数を求める。入力のバイト長を8倍し、MD5 は下位バイトから、SHA-2 は上位バイトから読める置き方にする。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/md5/index.ts",
+          "start": 9,
+          "end": 30,
+          "text": "RFC の各ラウンドに入力ワードの順と回転量をまとめる。ステップごとの表が、どのバイトを32ビット整数として読むかを決める。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/md5/index.ts",
+          "start": 49,
+          "end": 65,
+          "text": "F/G/H/I は入力の各ビットを別の組合せで混ぜる関数。ラウンドの種類から対応する計算だけを選ぶ。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/md5/index.ts",
+          "start": 70,
+          "end": 95,
+          "text": "64回のステップで4ワードを順に更新し、ブロック処理の開始時の状態へ足す。Uint32Array へ書き戻すと32ビットで折り返す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/md5/index.ts",
+          "start": 97,
+          "end": 116,
+          "text": "MD5 の最終4ワードを、小さい桁のバイトを先に並べて16バイトにする。入口は呼び出しごとに新しい状態から始める。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/sha256/index.ts",
+          "start": 42,
+          "end": 68,
+          "text": "SHA-256 の σ・Σ は同じ32ビットワードを右へ回し、必要な箇所だけゼロ埋めのシフトで混ぜる。右端からはみ出すビットは回転で左へ戻す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/sha256/index.ts",
+          "start": 74,
+          "end": 96,
+          "text": "64バイトを16ワードとして読み、規定の過去位置を参照して64ワードまで広げる。次のブロックでも同じ作業領域を再利用する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/sha256/index.ts",
+          "start": 98,
+          "end": 130,
+          "text": "8個の作業ワードから選択と多数決を求め、加算結果を32ビットに収める。最後にブロック前の状態へ足して次のブロックへつなぐ。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/sha256/index.ts",
+          "start": 132,
+          "end": 150,
+          "text": "パディング済みの全ブロックを処理した結果を、上位バイトから並べた32バイトで返す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/sha512/index.ts",
+          "start": 97,
+          "end": 119,
+          "text": "同じ圧縮処理を使う SHA-384 と SHA-512 に異なる初期値を与える。SHA-512 の出力を単に切るだけでは SHA-384 にならない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/sha512/index.ts",
+          "start": 133,
+          "end": 157,
+          "text": "64ビットを保持するため bigint を使い、回転後に BigInt.asUintN で64ビットの範囲に戻す。JavaScript の通常のビット演算は32ビットなので代用できない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/sha512/index.ts",
+          "start": 166,
+          "end": 188,
+          "text": "128バイトのブロックを64ビットワードで読み、FIPS で決まる過去位置から80ワードへ広げる。ブロック間で作業配列を再利用する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/sha512/index.ts",
+          "start": 190,
+          "end": 222,
+          "text": "80回の更新で8個の作業ワードを回し、2つの加算結果を64ビットに収める。状態配列への書き戻しでも64ビットの幅を保つ。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/sha512/index.ts",
+          "start": 224,
+          "end": 261,
+          "text": "方式ごとの初期値で独立して計算し、先頭6個または全8個の最終ワードを返す。結果の長さはそれぞれ48・64バイト。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/rc4/index.ts",
+          "start": 23,
+          "end": 42,
+          "text": "鍵長がPDFの5〜16バイトの範囲かを先に検査する。鍵を繰り返し読み、0〜255の順列を入れ替えた結果だけを保持する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/rc4/index.ts",
+          "start": 44,
+          "end": 63,
+          "text": "呼び出しごとに順列のコピーを作る。入力の1バイトごとに鍵ストリームを進めて XOR し、再利用時に前の対象の位置が伝わらないようにする。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 30,
+          "end": 40,
+          "text": "別渡しの IV は16バイト、残りは1ブロック以上の整列済み入力を要求する。長さ違反の種類は呼び出し側が区別できる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 42,
+          "end": 63,
+          "text": "最初は IV、次からは直前の暗号文を逆変換の結果と XOR する。平文ではなく暗号文を鎖につなぎ、出力配列へ順に書く。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 65,
+          "end": 85,
+          "text": "末尾値を詰め物の個数と読み、末尾ブロックのうち対象の全バイトがその値かを調べる。不正なら失敗、正しければ詰め物の手前まで返す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 88,
+          "end": 99,
+          "text": "検査結果がない鍵ではエラーを返す。成功値の型はモジュール内のシンボルを要求し、元の Uint8Array を復号へ直接は渡せない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 99,
+          "end": 123,
+          "text": "ECB は固定1ブロックだけを逆変換し、IV や詰め物を受け取らない。別渡し CBC は検証後に逆変換し、ファイル鍵の末尾を保持する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 125,
+          "end": 154,
+          "text": "R6 の反復ハッシュ用に、直前の出力または IV と平文ブロックを XOR してから AES で暗号化する。パディングは足さない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 155,
+          "end": 165,
+          "text": "本文の先頭16バイトを IV とし、残りを暗号文として切り出す。逆変換後にだけ PDF のパディングを取り除く。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/index.ts",
+          "start": 20,
+          "end": 61,
+          "text": "16・32バイトと対応するラウンド数を決め、入力鍵を作業用配列へコピーする。前のワードを回転・置換・定数加算してから、1鍵分手前のワードと XOR して展開する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/index.ts",
+          "start": 39,
+          "end": 56,
+          "text": "AES-256 では32バイト周期の途中にも置換だけの処理がある。AES-128 の展開には混ぜず、異なる鍵長を同じ規則として扱わない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
+          "start": 23,
+          "end": 40,
+          "text": "順変換は初回鍵で XOR した状態から、置換、行シフト、列混合、鍵の加算を繰り返す。最後のラウンドだけ列混合を省く。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
+          "start": 42,
+          "end": 59,
+          "text": "逆変換では展開鍵を末尾から用い、行シフトと置換・列混合をそれぞれ逆方向に行う。作業領域はブロック間で使い回す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
+          "start": 77,
+          "end": 117,
+          "text": "状態を列優先で配置するため、行番号で移動量を決めて列を参照し直す。列の逆混合は対向バイトの補正と順混合に分け、有限体の加算・2倍を再利用する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/byte/index.ts",
+          "start": 7,
+          "end": 55,
+          "text": "置換表と逆置換表は入力1バイトを添字にする。FIPS が定める対応なので値を個別に命名せず、表として保つ。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/byte/index.ts",
+          "start": 65,
+          "end": 69,
+          "text": "AES の列混合や鍵展開で使う有限体の2倍を実装する。桁がはみ出すとき規定の多項式で還元し、結果を1バイトに収める。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 12,
+          "end": 32,
+          "text": "空・短文・完全ブロックをまたぐ文章など RFC 1321 の値を使い、MD5 の出力が外部の既知値と等しいことを確認する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 28,
+          "end": 77,
+          "text": "SHA-256/384/512 を空または短い入力と、パディングが別ブロックになる入力で照合する。方式による初期値・出力長の違いも含まれる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 81,
+          "end": 94,
+          "text": "RC4 は公開された鍵ストリームを2つの鍵長と位置0・256で比較し、順列が一周した後の値も固定する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 94,
+          "end": 138,
+          "text": "FIPS 197 の単一ブロックと SP 800-38A の4ブロックを別々に照合する。AES-128 と AES-256 両方を実際に鍵展開して検証する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 141,
+          "end": 152,
+          "text": "R6 の反復処理が使う暗号化側も既知の4ブロックと比較する。パディングを誤って付けると長さごと不一致になる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 153,
+          "end": 217,
+          "text": "通常のバッファの途中から始まる部分ビューに限って計算する。55/56、111/112 バイトを境にパディングに必要なブロック数が変わる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.boundary.test.ts",
+          "start": 6,
+          "end": 32,
+          "text": "AES と RC4 の範囲外鍵を初回で拒否する。RC4 は別の変換に再利用しても同じ位置から鍵ストリームを出す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.boundary.test.ts",
+          "start": 31,
+          "end": 79,
+          "text": "短い IV、整列しない入力、空入力を、復号・暗号化それぞれの入口で実際に作って渡し、エラー値まで照合する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.boundary.test.ts",
+          "start": 83,
+          "end": 129,
+          "text": "ECB のブロック長、本文での IV と暗号文の並び、空の平文やパディングと同じ値を持つ平文の扱いを検証する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.boundary.test.ts",
+          "start": 131,
+          "end": 147,
+          "text": "パディングの値が0、16超、または末尾バイトと一致しない場合に、不正な平文を成功として返さないことを固定する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.type.test-d.ts",
+          "start": 4,
+          "end": 12,
+          "text": "Uint8Array だけでは鍵の長さを保証できない。生の値と、別方式の検証を通った値はいずれも代入できないことを型で確認する。"
+        }
+      ]
+    },
+    {
+      "sha": "85db086e94855176a68060f69b5ca557aef229c5",
+      "phase": "fin",
+      "role": "暗号化辞書の図解と採用判断を残す",
+      "why": "同じ AES でも入力の形や出力の扱いが異なる。方式の選び方をコードの外から追えるようにする。",
+      "notes": [
+        {
+          "path": "docs/guides/README.md",
+          "start": 19,
+          "end": 19,
+          "text": "既存の暗号化辞書ガイドから今回のTypeScript節へ直接移れる入口を追加する。"
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "start": 171,
+          "end": 171,
+          "text": "目次の16節に、既存ガイド内の同期プリミティブ解説を結び付ける。"
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "start": 727,
+          "end": 752,
+          "text": "色分けした辞書の抜粋と対応表で、本文・ファイル鍵・権限ブロックの IV と末尾の取り扱いを比較する。型検査後に復号する順と未接続の範囲も示す。"
+        },
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "start": 23,
+          "end": 23,
+          "text": "仕様書の新節へのアンカーを追加する。"
+        },
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "start": 512,
+          "end": 532,
+          "text": "同期処理を採る理由、方式別の内部入口、バンドルの条件と実測値を記録する。認証や鍵導出をこの実装の完了と混同しない。"
+        }
+      ]
+    },
+    {
+      "sha": "e194758831693533b41c069dd93b93e395198d98",
+      "phase": "revise",
+      "role": "鍵状態を隠し、CBCの処理コストを下げる",
+      "why": "通常のログに鍵材料を出さず、大きな入力の同期処理時間を減らす。",
+      "notes": [
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.boundary.test.ts",
+          "start": 152,
+          "end": 162,
+          "text": "鍵状態の全プロパティをシンボルも含めて列挙し、展開鍵や置換表のオブジェクトが通常の表示対象にないことを確かめる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 122,
+          "end": 133,
+          "text": "AES-128/256 で NIST の鍵と期待暗号文を組にし、復号と暗号化に共通の独立した期待値を使う。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 147,
+          "end": 150,
+          "text": "暗号化入口が受理する両方の鍵長で、同じ平文とIVから標準の暗号文を得ることを検証する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 156,
+          "end": 156,
+          "text": "暗号文4ブロックの全体を比較する。AES-256の暗号化処理を誤っても、復号エラーのテストに依存せず確実に検出する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
+          "start": 28,
+          "end": 55,
+          "text": "ブロックに入力と開始位置を渡し、部分ビューを作らない。丸ごとの入力を参照しつつ、作業領域には対象16バイトだけを読む。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
+          "start": 70,
+          "end": 97,
+          "text": "出力先の列から、行ごとに移動元の列を求め、同時に置換する。各バイトへの一様な置換と場所の変更は順序に依存しないので、1回の走査に束ねられる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 8,
+          "end": 13,
+          "text": "検証済みの型が持つのは展開鍵の配列ではなく、ブロック処理を作る関数にする。通常のオブジェクト表示では関数の捕捉値は表示されない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 50,
+          "end": 60,
+          "text": "全体の暗号文と開始位置を渡し、ループ内のビュー生成を省く。前回の暗号文も同じ配列内の位置で参照し、最初のブロックだけ IV を使う。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 93,
+          "end": 97,
+          "text": "鍵長検証後の展開鍵を関数の外から表示できない場所へ捕捉する。ブロック処理はその関数を通じて初期化する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 108,
+          "end": 108,
+          "text": "ECB でも内部の展開鍵を直接取り出さず、同じ生成関数から逆変換器を得る。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "start": 138,
+          "end": 138,
+          "text": "CBCの計算にも、検証済み状態に隠した鍵から新しいブロック処理を作る。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/rc4/index.ts",
+          "start": 9,
+          "end": 15,
+          "text": "検証済みの値が初期置換表を直接持たないよう、バイト列の変換関数を識別子として持たせる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/rc4/index.ts",
+          "start": 21,
+          "end": 43,
+          "text": "初期置換表から複製を作り、元の表を進めずに各入力を先頭から変換する。クロージャーから表を受け取る内部処理として分離した。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/rc4/index.ts",
+          "start": 63,
+          "end": 73,
+          "text": "返す値から鍵相当の表を列挙できないよう、操作だけを取り出す。コンパニオンは生成時に捕捉した処理へ渡す。"
+        }
+      ]
+    },
+    {
+      "sha": "fb6058f505ca00d3ad827b8a2e75b60219020cd6",
+      "phase": "fin",
+      "role": "最終版の測定値と呼び出し側の境界を記録する",
+      "why": "同期APIに統一しても、文書読み込みでの実行場所には別の判断が必要なため。",
+      "notes": [
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "start": 529,
+          "end": 534,
+          "text": "最終的なバンドル結果と同期CBCの参考測定を残す。1MiBは約371msから199ms、4MiBは約1437msから801ms。重い同期処理を文書読み込みへ直接載せる判断とは分ける。"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "vectors",
+      "label": "規格の既知値と境界",
+      "file": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts"
+    },
+    {
+      "id": "boundaries",
+      "label": "不正入力の区別",
+      "file": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.boundary.test.ts"
+    },
+    {
+      "id": "types",
+      "label": "鍵を取り違えない型",
+      "file": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.type.test-d.ts"
+    }
+  ],
+  "tests": [
+    {
+      "id": "rfc-md5",
+      "suite": "vectors",
+      "name": "RFC 1321 の MD5 ベクタ",
+      "techniques": [
+        "equivalence",
+        "regression"
+      ],
+      "why": "自分で作った期待値ではなく規格との互換性を観測する。",
+      "given": "空文字や abc、ブロックをまたぐ RFC の入力。",
+      "when": "MD5 のダイジェストを計算する。",
+      "then": "各 RFC の固定値とバイト単位で一致する。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+        "start": 12,
+        "end": 23,
+        "text": "// RFC 1321 Appendix A.5\ntest.each([\n  [\"\", \"d41d8cd98f00b204e9800998ecf8427e\"],\n  [\"a\", \"0cc175b9c0f1b6a831c399e269772661\"],\n  [\"abc\", \"900150983cd24fb0d6963f7d28e17f72\"],\n  [\"message digest\", \"f96b697d7cb7938d525a2f31aaf161d0\"],\n  [\"abcdefghijklmnopqrstuvwxyz\", \"c3fcd3d76192e4007dfb496cca67e13b\"],\n  [\n    \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789\",\n    \"d174ab98d277d9f5a5611c2c9f419d9f\",\n  ],\n  [\"1234567890\".repeat(8), \"57edf4a22be3c955ac49da2e2107b67a\"],"
+      }
+    },
+    {
+      "id": "r6-aes",
+      "suite": "vectors",
+      "name": "CBC 暗号化でパディングを追加しない",
+      "techniques": [
+        "equivalence"
+      ],
+      "why": "後続のR6反復処理はブロック整列済みの入力を使う。",
+      "given": "NIST の鍵、IV、平文4ブロック。",
+      "when": "CBCで暗号化する。",
+      "then": "NIST の既知の暗号文4ブロックと一致する。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+        "start": 147,
+        "end": 158,
+        "text": ")(\"CBC 暗号化は鍵長ごとに NIST の暗号文と一致し、パディングを追加しない\", (secret, expected) => {\n  const aes = Aes.create(vector(secret));\n  assert(aes.ok);\n\n  const actual = Aes.encryptCbc(aes.value, {\n    iv: vector(cbcIv),\n    plaintext: vector(cbcPlaintext),\n  });\n\n  expect(actual).toEqual({ ok: true, value: vector(expected) });\n});\n"
+      }
+    },
+    {
+      "id": "bad-padding",
+      "suite": "boundaries",
+      "name": "本文の不正なパディングを区別する",
+      "techniques": [
+        "boundary",
+        "error"
+      ],
+      "why": "内容として返してはいけない3種類の末尾を区別する。",
+      "given": "0、16超、繰り返し不一致の1ブロックを暗号化した入力。",
+      "when": "本文用CBCとして復号する。",
+      "then": "いずれもパディングエラーになる。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.boundary.test.ts",
+        "start": 131,
+        "end": 142,
+        "text": "  [\"ゼロ\", new Uint8Array(16)],\n  [\"16より大きい\", new Uint8Array(16).fill(17)],\n  [\"末尾の値と繰り返しが不一致\", Uint8Array.of(...new Uint8Array(14), 1, 2)],\n])(\"PDF の CBC は不正なパディングを拒否する (%s)\", (_, padded) => {\n  const aes = Aes.create(new Uint8Array(32));\n  assert(aes.ok);\n  const iv = new Uint8Array(16);\n  const ciphertext = Aes.encryptCbc(aes.value, { iv, plaintext: padded });\n  assert(ciphertext.ok);\n  const input = new Uint8Array(32);\n  input.set(ciphertext.value, iv.length);\n"
+      }
+    },
+    {
+      "id": "typed-keys",
+      "suite": "types",
+      "name": "未検証バイト列を検証済み鍵として受け取らない",
+      "techniques": [
+        "type"
+      ],
+      "why": "長さの確認が型でも強制されることを確認する。",
+      "given": "生の Uint8Array とAESまたはRC4の検証済み型。",
+      "when": "代入可能かを型レベルで比較する。",
+      "then": "生の値はどちらの検証済み型にも代入できない。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.type.test-d.ts",
+        "start": 4,
+        "end": 12,
+        "text": "test(\"生の鍵バイト列は、検証済みの暗号状態として渡せない\", () => {\n  expectTypeOf<Uint8Array>().not.toExtend<Aes>();\n  expectTypeOf<Uint8Array>().not.toExtend<Rc4>();\n});\n\ntest(\"方式が違う検証済み状態は互いに取り違えられない\", () => {\n  expectTypeOf<Aes>().not.toExtend<Rc4>();\n  expectTypeOf<Rc4>().not.toExtend<Aes>();\n});"
+      }
+    }
+  ],
+  "impact": {
+    "title": "復号を組み立てる共通部品がそろう",
+    "lead": "暗号化PDFを開く機能はまだ変わりません。今後の鍵導出・認証が、同じバイト列計算を環境に関係なく使えます。",
+    "kept": [
+      {
+        "text": "ドキュメントの公開APIと読み込み手順は従来どおりです。"
+      }
+    ]
+  },
+  "primers": [
+    {
+      "kind": "language",
+      "id": "aes",
+      "category": "TypeScript · 型と分岐",
+      "label": "unique symbol による検証済み型",
+      "gist": "見た目が同じバイト列でも、型で『鍵長を検査した後』を区別します。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "Symbol() は同じ説明文字列から作っても互いに異なる識別子です。const のシンボルをプロパティ名の [名前] に置くと、その識別子でしか作れない項目を持つ型になります。readonly は項目への再代入を型で防ぐ指定です。"
+        },
+        {
+          "kind": "declaration",
+          "code": "const checked = Symbol();\ntype Checked = { readonly [checked]: Uint8Array };\n// Uint8Array はこのプロパティを持たないため Checked には代入できない"
+        },
+        {
+          "kind": "memo",
+          "text": "実コードでは Aes.create に鍵を渡すと Result が返ります。ok が true の分岐だけ value を取り出せるので、長さ違反の結果や生の配列を復号へ渡すことを防げます。プロパティにあるのは鍵そのものではなく処理を作る関数です。鍵はクロージャー（関数が覚える外側の値）に保持するので、通常のログに出ません。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+            "start": 8,
+            "end": 19,
+            "text": "const createBlockCipher = Symbol(\"AES のブロック処理\");\n\n/** 鍵長の検証とラウンド鍵の展開を終えた AES-128 または AES-256。 */\nexport type Aes = {\n  readonly [createBlockCipher]: () => AesBlock;\n};\n\nexport const AesErrors = {\n  KeyLength: \"INVALID_AES_KEY_LENGTH\",\n  IvLength: \"INVALID_AES_IV_LENGTH\",\n  BlockLength: \"INVALID_AES_BLOCK_LENGTH\",\n  Padding: \"INVALID_AES_PADDING\","
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/index.ts",
+          "text": "このPRでの実装箇所",
+          "lineRange": {
+            "start": 8,
+            "end": 19
+          }
+        }
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "aes-block",
+      "category": "PDF · 暗号化辞書",
+      "label": "本文・ファイル鍵・権限ブロック",
+      "gist": "CBC は前のブロックと組み合わせるモード、ECB はここでは1ブロックを独立して復号するモードです。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "% 暗号化辞書の模式的な抜粋\n<< /Filter /Standard /V 5 /R 6 /UE <F58C> /Perms <8EA2> >>"
+        },
+        {
+          "kind": "text",
+          "text": "/R 6 は標準ハンドラのリビジョン、/UE は利用者の材料で暗号化したファイル鍵、/Perms は権限コピーです。例の16進列は短縮表記です。/UE は CBC で末尾を残し、/Perms は ECB で全16バイトを残します。"
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-2:2020 §7.6.4.3。以下の抜粋はどちらからも使う AES の逆変換です。IV・パディングの扱いはその外のモードが担当します。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
+            "start": 40,
+            "end": 56,
+            "text": "  decrypt(input: Uint8Array, offset = 0): Uint8Array {\n    for (let index = 0; index < AES_BLOCK_BYTES; index += 1) {\n      this.#state[index] = input[offset + index];\n    }\n\n    this.#addRoundKey(this.#schedule.rounds);\n\n    for (let round = this.#schedule.rounds - 1; round > 0; round -= 1) {\n      this.#substituteRows(INVERSE_ROW_SHIFT, AesByte.inverseSubstitute);\n      this.#addRoundKey(round);\n      this.#inverseMixColumns();\n    }\n\n    this.#substituteRows(INVERSE_ROW_SHIFT, AesByte.inverseSubstitute);\n    this.#addRoundKey(0);\n\n    return this.#state;"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
+          "text": "このPRでの実装箇所",
+          "lineRange": {
+            "start": 40,
+            "end": 56
+          }
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "padding",
+      "category": "コード設計 · バイト列",
+      "label": "部分ビューと末尾だけのコピー",
+      "gist": "ハッシュの入力は、バッファ全体とは限りません。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "Uint8Array.subarray は元の領域の一部を指すビューです。byteOffset はその開始位置、byteLength は範囲の大きさです。DataView に両方渡すと隣のデータを読まずに済みます。"
+        },
+        {
+          "kind": "memo",
+          "text": "規格上の終端印と長さ欄は元の入力には存在しないため、この部分だけ別領域へコピーします。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/crypto/hash-input/index.ts",
+            "start": 41,
+            "end": 64,
+            "text": "  forEachBlock(input: Uint8Array, layout: HashLayout, read: ReadBlock): void {\n    const { blockBytes, lengthBytes, littleEndian } = layout;\n    const view = new DataView(input.buffer, input.byteOffset, input.byteLength);\n    const remainder = input.length % blockBytes;\n    const tailOffset = input.length - remainder;\n\n    for (let offset = 0; offset < tailOffset; offset += blockBytes) {\n      read(view, offset);\n    }\n\n    const finalSize =\n      Math.ceil((remainder + 1 + lengthBytes) / blockBytes) * blockBytes;\n    const tail = new Uint8Array(finalSize);\n    tail.set(input.subarray(tailOffset));\n    tail[remainder] = END_OF_MESSAGE;\n\n    const finalBlocks = new DataView(tail.buffer);\n    // Uint8Array の長さは安全整数の範囲内なので、SHA-512 系の長さ欄の上位64ビットは 0 のまま。\n    finalBlocks.setBigUint64(\n      finalSize - LOW_LENGTH_BYTES,\n      BigInt(input.length) * BITS_PER_BYTE,\n      littleEndian,\n    );\n"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/hash-input/index.ts",
+          "text": "このPRでの実装箇所",
+          "lineRange": {
+            "start": 41,
+            "end": 64
+          }
+        }
+      ]
+    }
+  ]
+}
