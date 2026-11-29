@@ -4,7 +4,7 @@
   "headBranch": "feature/652-pdf-crypto-foundation",
   "baseBranch": "main",
   "mergeBase": "2fcb2e3054c15cfc9106c31e6c5ed2af23fd4041",
-  "head": "fb6058f505ca00d3ad827b8a2e75b60219020cd6",
+  "head": "64788fa531e5cbe2f9f30ea5d9722ac640fda496",
   "groups": [
     {
       "label": "TypeScript · core",
@@ -133,10 +133,55 @@
           "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
           "status": "A",
           "oldPath": null,
-          "additions": 224,
+          "additions": 219,
           "deletions": 0,
           "changed": true,
           "target": "packages/core/src/pdf/encryption/crypto/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/fixtures/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 14,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/crypto/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 53,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 37,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/crypto/aes/byte/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 54,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 95,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/crypto/hash-input/index.ts"
         }
       ]
     },
@@ -264,12 +309,68 @@
       {
         "file": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
         "name": "RC4 の %i バイト鍵が RFC 6229 の位置 %i と一致する"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+        "name": "$algorithm の1ブロック暗号化で規格の暗号文を返す"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+        "name": "$algorithm は指定位置の1ブロックだけを復号する"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+        "name": "バイト $original を規格の置換値に変換する"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+        "name": "最上位ビットが立っていなければ有限体での2倍は左シフトになる"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+        "name": "最上位ビットが立つ境界では有限体の多項式で還元する"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+        "name": "置換値 $substituted から元のバイトに戻す"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+        "name": "$algorithm の最後のラウンド鍵が規格の値と一致する"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+        "name": "$algorithm は規格どおりのラウンド数で鍵を展開する"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+        "name": "PDFのAESで扱わないAES-192の鍵は展開しない"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+        "name": "$name は終端印とビット長を規定の位置に書く"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+        "name": "$name は長さ欄が収まらなければ2ブロックを渡す"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+        "name": "$name は長さ欄が収まれば1ブロックだけを渡す"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+        "name": "部分ビューで渡された完全なブロックは指定された範囲だけを渡す"
       }
     ],
     "removed": [],
     "files": [
       "packages/core/src/pdf/encryption/crypto/__tests__/crypto.boundary.test.ts",
-      "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts"
+      "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+      "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+      "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+      "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+      "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts"
     ]
   },
   "commits": [
@@ -542,6 +643,76 @@
           "truncated": false
         }
       ]
+    },
+    {
+      "sha": "64788fa531e5cbe2f9f30ea5d9722ac640fda496",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-11-29T16:27:50+09:00",
+      "subject": "🧪 [Tests]: #652 暗号プリミティブの構成部品を直接テストする",
+      "body": "- AESブロック・バイト演算・鍵展開に規格ベクタを追加する\n- ハッシュの終端、長さ欄と入力ビューの境界を検証する\n- 既存の暗号ベクタと16進テストデータの読み取りを共有する\n\n背景:\n公開入口を経由するテストだけでは、暗号モードと内部部品の\nどこで期待と異なるかを切り分けにくい。\n\n採用理由:\n各モジュールが外部に出す動作を既知値または境界値で固定する。\n\n影響とトレードオフ:\n暗号処理と公開APIは変更しない。",
+      "files": [
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 6,
+          "patch": "@@ -1,14 +1,9 @@\n import { assert, expect, test } from \"vitest\";\n import { Aes, Md5, Rc4, Sha256, Sha384, Sha512 } from \"../index\";\n+import { readHexFixture as vector } from \"./fixtures/index\";\n \n const encoder = new TextEncoder();\n \n-function vector(hex: string): Uint8Array {\n-  return Uint8Array.from(hex.match(/../g) ?? [], (pair) =>\n-    Number.parseInt(pair, 16),\n-  );\n-}\n-\n // RFC 1321 Appendix A.5\n test.each([\n   [\"\", \"d41d8cd98f00b204e9800998ecf8427e\"],",
+          "patchLines": 16,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/fixtures/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 14,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,14 @@\n+import { assert } from \"vitest\";\n+\n+const HEXADECIMAL_RADIX = 16;\n+\n+export function readHexFixture(hex: string): Uint8Array {\n+  assert(\n+    /^(?:[0-9a-f]{2})*$/i.test(hex),\n+    \"テストベクタはバイト単位の16進数で書く\",\n+  );\n+\n+  return Uint8Array.from(hex.match(/../g) ?? [], (byte) =>\n+    Number.parseInt(byte, HEXADECIMAL_RADIX),\n+  );\n+}",
+          "patchLines": 15,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 53,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,53 @@\n+import { assert, expect, test } from \"vitest\";\n+import { readHexFixture } from \"../../../__tests__/fixtures/index\";\n+import { AesKeySchedule } from \"../../key-schedule/index\";\n+import { AesBlock } from \"../index\";\n+\n+const plaintext = \"00112233445566778899aabbccddeeff\";\n+const ciphertextOffset = 5;\n+\n+// FIPS 197（2001）付録 C.1・C.3 の単一ブロックのベクタ。\n+const vectors = [\n+  {\n+    algorithm: \"AES-128\",\n+    key: \"000102030405060708090a0b0c0d0e0f\",\n+    ciphertext: \"69c4e0d86a7b0430d8cdb78070b4c55a\",\n+  },\n+  {\n+    algorithm: \"AES-256\",\n+    key: \"000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f\",\n+    ciphertext: \"8ea2b7ca516745bfeafc49904b496089\",\n+  },\n+];\n+\n+function createBlock(key: string): AesBlock {\n+  const schedule = AesKeySchedule.create(readHexFixture(key));\n+  assert(schedule.some);\n+\n+  return new AesBlock(schedule.value);\n+}\n+\n+test.each(vectors)(\"$algorithm の1ブロック暗号化で規格の暗号文を返す\", ({\n+  key,\n+  ciphertext,\n+}) => {\n+  const block = createBlock(key);\n+\n+  const encrypted = block.encrypt(readHexFixture(plaintext));\n+\n+  expect(encrypted).toEqual(readHexFixture(ciphertext));\n+});\n+\n+test.each(vectors)(\"$algorithm は指定位置の1ブロックだけを復号する\", ({\n+  key,\n+  ciphertext,\n+}) => {\n+  const block = createBlock(key);\n+  const encrypted = readHexFixture(ciphertext);\n+  const input = new Uint8Array(ciphertextOffset + encrypted.length + 1);\n+  input.set(encrypted, ciphertextOffset);\n+\n+  const decrypted = block.decrypt(input, ciphertextOffset);\n+\n+  expect(decrypted).toEqual(readHexFixture(plaintext));\n+});",
+          "patchLines": 54,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 37,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,37 @@\n+import { expect, test } from \"vitest\";\n+import { AesByte } from \"../index\";\n+\n+// FIPS 197 の S-box と逆 S-box。先頭、中間、末尾を独立した既知値と比較する。\n+const substitutions = [\n+  { original: 0x00, substituted: 0x63 },\n+  { original: 0x53, substituted: 0xed },\n+  { original: 0xff, substituted: 0x16 },\n+];\n+\n+test.each(substitutions)(\"バイト $original を規格の置換値に変換する\", ({\n+  original,\n+  substituted,\n+}) => {\n+  expect(AesByte.substitute(original)).toBe(substituted);\n+});\n+\n+test.each(substitutions)(\"置換値 $substituted から元のバイトに戻す\", ({\n+  original,\n+  substituted,\n+}) => {\n+  expect(AesByte.inverseSubstitute(substituted)).toBe(original);\n+});\n+\n+test(\"最上位ビットが立っていなければ有限体での2倍は左シフトになる\", () => {\n+  const highestUnreducedByte = 0x7f;\n+  const doubledByte = 0xfe;\n+\n+  expect(AesByte.double(highestUnreducedByte)).toBe(doubledByte);\n+});\n+\n+test(\"最上位ビットが立つ境界では有限体の多項式で還元する\", () => {\n+  const firstReducedByte = 0x80;\n+  const reducedByte = 0x1b;\n+\n+  expect(AesByte.double(firstReducedByte)).toBe(reducedByte);\n+});",
+          "patchLines": 38,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 54,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,54 @@\n+import { assert, expect, test } from \"vitest\";\n+import { none } from \"../../../../../../utils/option/index\";\n+import { readHexFixture } from \"../../../__tests__/fixtures/index\";\n+import { AesKeySchedule } from \"../index\";\n+\n+const roundKeyBytes = 16;\n+\n+// FIPS 197（2001）付録 A.1・A.3 の鍵と最後のラウンド鍵。\n+const vectors = [\n+  {\n+    algorithm: \"AES-128\",\n+    key: \"2b7e151628aed2a6abf7158809cf4f3c\",\n+    rounds: 10,\n+    lastRoundKey: \"d014f9a8c9ee2589e13f0cc8b6630ca6\",\n+  },\n+  {\n+    algorithm: \"AES-256\",\n+    key: \"603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4\",\n+    rounds: 14,\n+    lastRoundKey: \"fe4890d1e6188d0b046df344706c631e\",\n+  },\n+];\n+\n+test.each(vectors)(\"$algorithm は規格どおりのラウンド数で鍵を展開する\", ({\n+  key,\n+  rounds,\n+}) => {\n+  const schedule = AesKeySchedule.create(readHexFixture(key));\n+  assert(schedule.some);\n+\n+  expect(schedule.value.rounds).toBe(rounds);\n+});\n+\n+test.each(vectors)(\"$algorithm の最後のラウンド鍵が規格の値と一致する\", ({\n+  key,\n+  rounds,\n+  lastRoundKey,\n+}) => {\n+  const schedule = AesKeySchedule.create(readHexFixture(key));\n+  assert(schedule.some);\n+  const roundKeyOffset = rounds * roundKeyBytes;\n+\n+  const expanded = Uint8Array.from({ length: roundKeyBytes }, (_, index) =>\n+    AesKeySchedule.keyByte(schedule.value, roundKeyOffset + index),\n+  );\n+\n+  expect(expanded).toEqual(readHexFixture(lastRoundKey));\n+});\n+\n+test(\"PDFのAESで扱わないAES-192の鍵は展開しない\", () => {\n+  const aes192KeyBytes = 24;\n+\n+  expect(AesKeySchedule.create(new Uint8Array(aes192KeyBytes))).toEqual(none);\n+});",
+          "patchLines": 55,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 95,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,95 @@\n+import { expect, test } from \"vitest\";\n+import { HashInput } from \"../index\";\n+\n+// 長さ欄が同じブロックに収まる最大の入力と、次のブロックに移る最小の入力。\n+const layouts = [\n+  { name: \"MD5\", layout: HashInput.Md5, width: 64, fits: 55, spills: 56 },\n+  {\n+    name: \"SHA-256\",\n+    layout: HashInput.Sha256,\n+    width: 64,\n+    fits: 55,\n+    spills: 56,\n+  },\n+  {\n+    name: \"SHA-512\",\n+    layout: HashInput.Sha512,\n+    width: 128,\n+    fits: 111,\n+    spills: 112,\n+  },\n+];\n+\n+function collectBlocks(\n+  bytes: Uint8Array,\n+  layout: Parameters<typeof HashInput.forEachBlock>[1],\n+): Uint8Array[] {\n+  const blocks: Uint8Array[] = [];\n+\n+  HashInput.forEachBlock(bytes, layout, (input, offset) => {\n+    const block = new Uint8Array(\n+      input.buffer,\n+      input.byteOffset + offset,\n+      layout.blockBytes,\n+    );\n+    blocks.push(block.slice());\n+  });\n+\n+  return blocks;\n+}\n+\n+test.each(layouts)(\"$name は長さ欄が収まれば1ブロックだけを渡す\", ({\n+  layout,\n+  width,\n+  fits,\n+}) => {\n+  const blocks = collectBlocks(new Uint8Array(fits), layout);\n+\n+  expect(blocks.map((block) => block.length)).toEqual([width]);\n+});\n+\n+test.each(layouts)(\"$name は長さ欄が収まらなければ2ブロックを渡す\", ({\n+  layout,\n+  width,\n+  spills,\n+}) => {\n+  const blocks = collectBlocks(new Uint8Array(spills), layout);\n+\n+  expect(blocks.map((block) => block.length)).toEqual([width, width]);\n+});\n+\n+const oneByteLayouts = [\n+  { name: \"MD5\", layout: HashInput.Md5, width: 64, lengthByte: 56 },\n+  { name: \"SHA-256\", layout: HashInput.Sha256, width: 64, lengthByte: 63 },\n+  { name: \"SHA-512\", layout: HashInput.Sha512, width: 128, lengthByte: 127 },\n+];\n+\n+test.each(oneByteLayouts)(\"$name は終端印とビット長を規定の位置に書く\", ({\n+  layout,\n+  width,\n+  lengthByte,\n+}) => {\n+  const asciiA = 0x61;\n+  const endOfMessage = 0x80;\n+  const oneByteInBits = 8;\n+  const expected = new Uint8Array(width);\n+  expected[0] = asciiA;\n+  expected[1] = endOfMessage;\n+  expected[lengthByte] = oneByteInBits;\n+\n+  const blocks = collectBlocks(Uint8Array.of(asciiA), layout);\n+\n+  expect(blocks).toEqual([expected]);\n+});\n+\n+test(\"部分ビューで渡された完全なブロックは指定された範囲だけを渡す\", () => {\n+  const blockWidth = 64;\n+  const payload = 0x41;\n+  const source = new Uint8Array(blockWidth + 2);\n+  const input = source.subarray(1, 1 + blockWidth);\n+  input.fill(payload);\n+\n+  const [first] = collectBlocks(input, HashInput.Sha256);\n+\n+  expect(first).toEqual(new Uint8Array(blockWidth).fill(payload));\n+});",
+          "patchLines": 96,
+          "truncated": false
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -567,7 +738,27 @@
     },
     {
       "from": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/__tests__/fixtures/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
       "to": "packages/core/src/pdf/encryption/crypto/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/__tests__/fixtures/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/index.ts",
       "status": "added"
     },
     {
@@ -578,6 +769,11 @@
     {
       "from": "packages/core/src/pdf/encryption/crypto/aes/block/index.ts",
       "to": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/aes/byte/index.ts",
       "status": "added"
     },
     {
@@ -606,6 +802,21 @@
       "status": "added"
     },
     {
+      "from": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/__tests__/fixtures/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+      "to": "packages/core/src/utils/option/index.ts",
+      "status": "added"
+    },
+    {
       "from": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/index.ts",
       "to": "packages/core/src/pdf/encryption/crypto/aes/byte/index.ts",
       "status": "added"
@@ -613,6 +824,11 @@
     {
       "from": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/index.ts",
       "to": "packages/core/src/utils/option/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/hash-input/index.ts",
       "status": "added"
     },
     {
