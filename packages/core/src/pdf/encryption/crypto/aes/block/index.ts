@@ -25,33 +25,32 @@ export class AesBlock {
     this.#addRoundKey(0);
 
     for (let round = 1; round < this.#schedule.rounds; round += 1) {
-      this.#substitute(AesByte.substitute);
-      this.#shiftRows(FORWARD_ROW_SHIFT);
+      this.#substituteRows(FORWARD_ROW_SHIFT, AesByte.substitute);
       this.#mixColumns();
       this.#addRoundKey(round);
     }
 
-    this.#substitute(AesByte.substitute);
-    this.#shiftRows(FORWARD_ROW_SHIFT);
+    this.#substituteRows(FORWARD_ROW_SHIFT, AesByte.substitute);
     this.#addRoundKey(this.#schedule.rounds);
 
     return this.#state;
   }
 
   /** 戻り値のビューは次のブロックを処理するまで有効。 */
-  decrypt(input: Uint8Array): Uint8Array {
-    this.#state.set(input);
+  decrypt(input: Uint8Array, offset = 0): Uint8Array {
+    for (let index = 0; index < AES_BLOCK_BYTES; index += 1) {
+      this.#state[index] = input[offset + index];
+    }
+
     this.#addRoundKey(this.#schedule.rounds);
 
     for (let round = this.#schedule.rounds - 1; round > 0; round -= 1) {
-      this.#shiftRows(INVERSE_ROW_SHIFT);
-      this.#substitute(AesByte.inverseSubstitute);
+      this.#substituteRows(INVERSE_ROW_SHIFT, AesByte.inverseSubstitute);
       this.#addRoundKey(round);
       this.#inverseMixColumns();
     }
 
-    this.#shiftRows(INVERSE_ROW_SHIFT);
-    this.#substitute(AesByte.inverseSubstitute);
+    this.#substituteRows(INVERSE_ROW_SHIFT, AesByte.inverseSubstitute);
     this.#addRoundKey(0);
 
     return this.#state;
@@ -68,20 +67,27 @@ export class AesBlock {
     }
   }
 
-  #substitute(substitution: (value: number) => number): void {
-    for (let index = 0; index < AES_BLOCK_BYTES; index += 1) {
-      this.#state[index] = substitution(this.#state[index]);
-    }
-  }
-
-  #shiftRows(
+  #substituteRows(
     direction: typeof FORWARD_ROW_SHIFT | typeof INVERSE_ROW_SHIFT,
+    substitute: (value: number) => number,
   ): void {
-    for (let index = 0; index < AES_BLOCK_BYTES; index += 1) {
-      const row = index % ROWS;
-      const column = Math.floor(index / ROWS);
-      const fromColumn = (column + COLUMNS + direction * row) % COLUMNS;
-      this.#shifted[index] = this.#state[fromColumn * ROWS + row];
+    // 同じ置換を各バイトに適用するため、行の移動と置換は1回の走査にまとめられる。
+    for (let column = 0; column < COLUMNS; column += 1) {
+      const output = column * ROWS;
+      const firstShift = ((column + direction + COLUMNS) % COLUMNS) * ROWS;
+      const secondShift = ((column + THIRD_ROW) % COLUMNS) * ROWS;
+      const thirdShift = ((column - direction + COLUMNS) % COLUMNS) * ROWS;
+
+      this.#shifted[output] = substitute(this.#state[output]);
+      this.#shifted[output + SECOND_ROW] = substitute(
+        this.#state[firstShift + SECOND_ROW],
+      );
+      this.#shifted[output + THIRD_ROW] = substitute(
+        this.#state[secondShift + THIRD_ROW],
+      );
+      this.#shifted[output + FOURTH_ROW] = substitute(
+        this.#state[thirdShift + FOURTH_ROW],
+      );
     }
 
     this.#state.set(this.#shifted);

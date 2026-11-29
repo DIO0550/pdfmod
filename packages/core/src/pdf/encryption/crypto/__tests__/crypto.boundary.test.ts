@@ -145,3 +145,19 @@ test.each([
     error: AesErrors.Padding,
   });
 });
+
+test.each([
+  ["AES", Aes.create],
+  ["RC4", Rc4.create],
+])("%s の検証済み状態は鍵材料を通常の列挙で公開しない", (_, create) => {
+  const cipher = create(new Uint8Array(16).fill(0xfe));
+  assert(cipher.ok);
+
+  const entries = Reflect.ownKeys(cipher.value)
+    .map((key) => Object.getOwnPropertyDescriptor(cipher.value, key))
+    .filter((property) => property?.enumerable);
+
+  expect(entries.some((property) => typeof property?.value === "object")).toBe(
+    false,
+  );
+});

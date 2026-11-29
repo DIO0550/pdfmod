@@ -5,11 +5,11 @@ import { AesBlock } from "./block/index";
 import { AES_BLOCK_BYTES, AesKeySchedule } from "./key-schedule/index";
 
 const SIGN_SHIFT = 31;
-const expandedKey = Symbol("検証済みの AES 鍵");
+const createBlockCipher = Symbol("AES のブロック処理");
 
 /** 鍵長の検証とラウンド鍵の展開を終えた AES-128 または AES-256。 */
 export type Aes = {
-  readonly [expandedKey]: AesKeySchedule;
+  readonly [createBlockCipher]: () => AesBlock;
 };
 
 export const AesErrors = {
@@ -44,19 +44,17 @@ function decryptCbcBlocks(
   input: { readonly iv: Uint8Array; readonly ciphertext: Uint8Array },
 ): Uint8Array {
   const { iv, ciphertext } = input;
-  const block = new AesBlock(aes[expandedKey]);
+  const block = aes[createBlockCipher]();
   const output = new Uint8Array(ciphertext.length);
-  let previous = iv;
-
   for (let offset = 0; offset < ciphertext.length; offset += AES_BLOCK_BYTES) {
-    const current = ciphertext.subarray(offset, offset + AES_BLOCK_BYTES);
-    const decrypted = block.decrypt(current);
+    const decrypted = block.decrypt(ciphertext, offset);
+    const previous = offset === 0 ? iv : ciphertext;
+    const previousOffset = offset === 0 ? 0 : offset - AES_BLOCK_BYTES;
 
     for (let index = 0; index < AES_BLOCK_BYTES; index += 1) {
-      output[offset + index] = decrypted[index] ^ previous[index];
+      output[offset + index] =
+        decrypted[index] ^ previous[previousOffset + index];
     }
-
-    previous = current;
   }
 
   return output;
@@ -92,7 +90,10 @@ export const Aes = {
       return err(AesErrors.KeyLength);
     }
 
-    return ok({ [expandedKey]: schedule.value });
+    // 鍵はクロージャーに保持し、返す値をログに出しても展開済みの鍵は列挙されない。
+    return ok({
+      [createBlockCipher]: () => new AesBlock(schedule.value),
+    });
   },
 
   /** /Perms などのため、独立した1ブロックをパディングなしで復号する。 */
@@ -104,7 +105,7 @@ export const Aes = {
       return err(AesErrors.BlockLength);
     }
 
-    return ok(new AesBlock(aes[expandedKey]).decrypt(ciphertext));
+    return ok(aes[createBlockCipher]().decrypt(ciphertext));
   },
 
   /** IV が別にある CBC。1ブロック以上を復号し、末尾バイトを除去しない。 */
@@ -134,7 +135,7 @@ export const Aes = {
       return err(invalid.value);
     }
 
-    const block = new AesBlock(aes[expandedKey]);
+    const block = aes[createBlockCipher]();
     const output = new Uint8Array(plaintext.length);
     const mixed = new Uint8Array(AES_BLOCK_BYTES);
     let previous = iv;

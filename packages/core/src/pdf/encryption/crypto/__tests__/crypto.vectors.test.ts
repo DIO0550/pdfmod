@@ -119,14 +119,18 @@ const cbc128Ciphertext =
   "7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b2" +
   "73bed6b8e3c1743b7116e69e222295163ff1caa1681fac09120eca307586e1a7";
 
-test.each([
+const cbcVectors = [
   [cbc128Key, cbc128Ciphertext],
   [
     "603deb1015ca71be2b73aef0857d77811f352c073b6108d72d9810a30914dff4",
     "f58c4c04d6e5f1ba779eabfb5f7bfbd69cfc4e967edb808d679f777bc6702c7d" +
       "39f23369a9d9bacfa530e26304231461b2eb05e2c39be9fcda6c19078c6a9d1b",
   ],
-])("AES-CBC は NIST SP 800-38A の全4ブロックを復号する", (secret, ciphertext) => {
+] as const;
+
+test.each(
+  cbcVectors,
+)("AES-CBC は NIST SP 800-38A の全4ブロックを復号する", (secret, ciphertext) => {
   const aes = Aes.create(vector(secret));
   assert(aes.ok);
 
@@ -138,8 +142,10 @@ test.each([
   expect(actual).toEqual({ ok: true, value: vector(cbcPlaintext) });
 });
 
-test("R6 用の AES-128-CBC 暗号化は NIST ベクタと一致しパディングを追加しない", () => {
-  const aes = Aes.create(vector(cbc128Key));
+test.each(
+  cbcVectors,
+)("CBC 暗号化は鍵長ごとに NIST の暗号文と一致し、パディングを追加しない", (secret, expected) => {
+  const aes = Aes.create(vector(secret));
   assert(aes.ok);
 
   const actual = Aes.encryptCbc(aes.value, {
@@ -147,7 +153,7 @@ test("R6 用の AES-128-CBC 暗号化は NIST ベクタと一致しパディン�
     plaintext: vector(cbcPlaintext),
   });
 
-  expect(actual).toEqual({ ok: true, value: vector(cbc128Ciphertext) });
+  expect(actual).toEqual({ ok: true, value: vector(expected) });
 });
 
 // 期待値は 00, 01, ... の連続バイトを独立した hashlib 実装で計算した。
