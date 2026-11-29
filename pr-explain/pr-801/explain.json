@@ -2,7 +2,7 @@
   "version": 1,
   "pr": 801,
   "issue": 652,
-  "sha": "fb6058f505ca00d3ad827b8a2e75b60219020cd6",
+  "sha": "64788fa531e5cbe2f9f30ea5d9722ac640fda496",
   "overview": {
     "title": "PDF 復号に必要なバイト列の計算をそろえる",
     "lead": "暗号化辞書を読む処理に続いて必要になる計算を、Node とブラウザで共通の同期 TypeScript として用意します。読む順番は AES の入口、鍵の展開、ハッシュの入力、テストです。",
@@ -489,6 +489,74 @@
           "text": "最終的なバンドル結果と同期CBCの参考測定を残す。1MiBは約371msから199ms、4MiBは約1437msから801ms。重い同期処理を文書読み込みへ直接載せる判断とは分ける。"
         }
       ]
+    },
+    {
+      "sha": "64788fa531e5cbe2f9f30ea5d9722ac640fda496",
+      "phase": "revise",
+      "role": "暗号の構成部品をモジュールごとに直接検証する",
+      "why": "既存の暗号モード経由の検証に加え、規格との不一致や境界の誤りがどの部品にあるかを特定できるようにする。",
+      "notes": [
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
+          "start": 3,
+          "end": 10,
+          "text": "既存の既知値テストでも、追加のモジュールテストと同じ16進フィクスチャの読み取りを使う。期待値そのものと比較方法は変えない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/__tests__/fixtures/index.ts",
+          "start": 5,
+          "end": 14,
+          "text": "既知値が完全な16進バイトの列かを先に検査し、2桁ずつ Uint8Array へ変換する。テストデータの書き間違いで別の値を検証しないようにする。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+          "start": 10,
+          "end": 43,
+          "text": "FIPSの鍵と暗号文を AES-128/256 で比較する。PDF CBC の入口や往復計算を経由せずにブロック暗号化の出力を直接確かめる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+          "start": 41,
+          "end": 53,
+          "text": "暗号文を先頭から5バイトずらして置く。入力の先頭を読む実装や、指定位置ではなく近傍を読む実装は既知の平文と一致しない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+          "start": 5,
+          "end": 27,
+          "text": "S-box と逆 S-box は一方の実装をもう一方の期待値にせず、同じ独立ベクタからそれぞれ検証する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+          "start": 25,
+          "end": 37,
+          "text": "最上位ビットの境界 0x7f と 0x80 で AES 有限体の2倍を比較する。前者は左シフト、後者は多項式で還元しないと通らない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+          "start": 9,
+          "end": 49,
+          "text": "AES-128/256 で展開ラウンド数と最終ラウンド鍵の全バイトを比較する。期待値は暗号化・復号の結果でなく FIPS の公開値。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+          "start": 50,
+          "end": 54,
+          "text": "PDF の実装が受け付ける鍵長は128・256ビットなので、正しいAESの鍵でも192ビットなら鍵展開の対象外になることを確かめる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+          "start": 5,
+          "end": 60,
+          "text": "MD5・SHA-256・SHA-512 で終端印と長さ欄が同じブロックに収まる境界の両側を比較する。境界の丸めを誤るとブロック数または幅が変わる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+          "start": 61,
+          "end": 95,
+          "text": "1バイト入力の終端と元のビット長を、期待するパディング済みブロック全体と比較する。部分ビューでは元のバッファの前後のバイトを誤って含めないことも確認する。"
+        }
+      ]
     }
   ],
   "suites": [
@@ -506,6 +574,26 @@
       "id": "types",
       "label": "鍵を取り違えない型",
       "file": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.type.test-d.ts"
+    },
+    {
+      "id": "aes-block-direct-suite",
+      "label": "指定位置のAESブロックを復号する",
+      "file": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts"
+    },
+    {
+      "id": "aes-byte-direct-suite",
+      "label": "AESの有限体で最上位ビットをまたぐ",
+      "file": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts"
+    },
+    {
+      "id": "aes-keys-direct-suite",
+      "label": "鍵ごとの最終ラウンド鍵を比較する",
+      "file": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts"
+    },
+    {
+      "id": "hash-padding-direct-suite",
+      "label": "ハッシュの長さ欄が別ブロックへ移る境界を確認する",
+      "file": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts"
     }
   ],
   "tests": [
@@ -523,8 +611,8 @@
       "then": "各 RFC の固定値とバイト単位で一致する。",
       "excerpt": {
         "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
-        "start": 12,
-        "end": 23,
+        "start": 7,
+        "end": 18,
         "text": "// RFC 1321 Appendix A.5\ntest.each([\n  [\"\", \"d41d8cd98f00b204e9800998ecf8427e\"],\n  [\"a\", \"0cc175b9c0f1b6a831c399e269772661\"],\n  [\"abc\", \"900150983cd24fb0d6963f7d28e17f72\"],\n  [\"message digest\", \"f96b697d7cb7938d525a2f31aaf161d0\"],\n  [\"abcdefghijklmnopqrstuvwxyz\", \"c3fcd3d76192e4007dfb496cca67e13b\"],\n  [\n    \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789\",\n    \"d174ab98d277d9f5a5611c2c9f419d9f\",\n  ],\n  [\"1234567890\".repeat(8), \"57edf4a22be3c955ac49da2e2107b67a\"],"
       }
     },
@@ -541,8 +629,8 @@
       "then": "NIST の既知の暗号文4ブロックと一致する。",
       "excerpt": {
         "path": "packages/core/src/pdf/encryption/crypto/__tests__/crypto.vectors.test.ts",
-        "start": 147,
-        "end": 158,
+        "start": 142,
+        "end": 153,
         "text": ")(\"CBC 暗号化は鍵長ごとに NIST の暗号文と一致し、パディングを追加しない\", (secret, expected) => {\n  const aes = Aes.create(vector(secret));\n  assert(aes.ok);\n\n  const actual = Aes.encryptCbc(aes.value, {\n    iv: vector(cbcIv),\n    plaintext: vector(cbcPlaintext),\n  });\n\n  expect(actual).toEqual({ ok: true, value: vector(expected) });\n});\n"
       }
     },
@@ -581,6 +669,79 @@
         "start": 4,
         "end": 12,
         "text": "test(\"生の鍵バイト列は、検証済みの暗号状態として渡せない\", () => {\n  expectTypeOf<Uint8Array>().not.toExtend<Aes>();\n  expectTypeOf<Uint8Array>().not.toExtend<Rc4>();\n});\n\ntest(\"方式が違う検証済み状態は互いに取り違えられない\", () => {\n  expectTypeOf<Aes>().not.toExtend<Rc4>();\n  expectTypeOf<Rc4>().not.toExtend<Aes>();\n});"
+      }
+    },
+    {
+      "id": "aes-block-direct",
+      "suite": "aes-block-direct-suite",
+      "name": "指定位置のAESブロックを復号する",
+      "techniques": [
+        "boundary",
+        "equivalence"
+      ],
+      "why": "暗号モードやハッシュ計算を経由せず、該当する部品の規格を独立に検証する。",
+      "given": "先頭から5バイトずらした AES-128/256 の既知暗号文。",
+      "when": "暗号文の開始位置を指定して復号する。",
+      "then": "その位置の16バイトだけから規格の平文を得る。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/crypto/aes/block/__tests__/block.basic.test.ts",
+        "start": 41,
+        "end": 52,
+        "text": "test.each(vectors)(\"$algorithm は指定位置の1ブロックだけを復号する\", ({\n  key,\n  ciphertext,\n}) => {\n  const block = createBlock(key);\n  const encrypted = readHexFixture(ciphertext);\n  const input = new Uint8Array(ciphertextOffset + encrypted.length + 1);\n  input.set(encrypted, ciphertextOffset);\n\n  const decrypted = block.decrypt(input, ciphertextOffset);\n\n  expect(decrypted).toEqual(readHexFixture(plaintext));"
+      }
+    },
+    {
+      "id": "aes-byte-direct",
+      "suite": "aes-byte-direct-suite",
+      "name": "AESの有限体で最上位ビットをまたぐ",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "暗号モードやハッシュ計算を経由せず、該当する部品の規格を独立に検証する。",
+      "given": "最上位ビットが立つ最小のバイト。",
+      "when": "AESの有限体で2倍する。",
+      "then": "規格の多項式で還元した値になる。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/crypto/aes/byte/__tests__/byte.basic.test.ts",
+        "start": 32,
+        "end": 37,
+        "text": "test(\"最上位ビットが立つ境界では有限体の多項式で還元する\", () => {\n  const firstReducedByte = 0x80;\n  const reducedByte = 0x1b;\n\n  expect(AesByte.double(firstReducedByte)).toBe(reducedByte);\n});"
+      }
+    },
+    {
+      "id": "aes-keys-direct",
+      "suite": "aes-keys-direct-suite",
+      "name": "鍵ごとの最終ラウンド鍵を比較する",
+      "techniques": [
+        "equivalence"
+      ],
+      "why": "暗号モードやハッシュ計算を経由せず、該当する部品の規格を独立に検証する。",
+      "given": "FIPS 197 の AES-128/256 鍵。",
+      "when": "最後のラウンドで使う16バイトを読む。",
+      "then": "いずれも FIPS の期待値と一致する。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/crypto/aes/key-schedule/__tests__/key-schedule.basic.test.ts",
+        "start": 34,
+        "end": 45,
+        "text": "test.each(vectors)(\"$algorithm の最後のラウンド鍵が規格の値と一致する\", ({\n  key,\n  rounds,\n  lastRoundKey,\n}) => {\n  const schedule = AesKeySchedule.create(readHexFixture(key));\n  assert(schedule.some);\n  const roundKeyOffset = rounds * roundKeyBytes;\n\n  const expanded = Uint8Array.from({ length: roundKeyBytes }, (_, index) =>\n    AesKeySchedule.keyByte(schedule.value, roundKeyOffset + index),\n  );"
+      }
+    },
+    {
+      "id": "hash-padding-direct",
+      "suite": "hash-padding-direct-suite",
+      "name": "ハッシュの長さ欄が別ブロックへ移る境界を確認する",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "暗号モードやハッシュ計算を経由せず、該当する部品の規格を独立に検証する。",
+      "given": "終端印と長さ欄が同じブロックに収まらない最小の入力。",
+      "when": "方式ごとにパディングを組み立てる。",
+      "then": "定められた幅のブロックが2つになる。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/crypto/hash-input/__tests__/hash-input.boundary.test.ts",
+        "start": 51,
+        "end": 62,
+        "text": "test.each(layouts)(\"$name は長さ欄が収まらなければ2ブロックを渡す\", ({\n  layout,\n  width,\n  spills,\n}) => {\n  const blocks = collectBlocks(new Uint8Array(spills), layout);\n\n  expect(blocks.map((block) => block.length)).toEqual([width, width]);\n});\n\nconst oneByteLayouts = [\n  { name: \"MD5\", layout: HashInput.Md5, width: 64, lengthByte: 56 },"
       }
     }
   ],
