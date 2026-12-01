@@ -28,6 +28,8 @@ pub enum FilterError {
     InvalidDecodeParmsType(ObjectKind),
     /// フィルタと渡されたパラメータの要素数が一致しない。
     DecodeParmsCountMismatch { filters: usize, params: usize },
+    /// 1 ストリームに指定されたフィルタ段数が上限を超える。
+    TooManyStages { limit: usize, actual: usize },
     /// 指定された段の展開が失敗した。
     Stage {
         /// PDF の配列順を 1 から数えた段番号。
@@ -51,6 +53,9 @@ impl fmt::Display for FilterError {
                     out,
                     "/Filter has {filters} entries but /DecodeParms has {params}"
                 )
+            }
+            Self::TooManyStages { limit, actual } => {
+                write!(out, "/Filter has {actual} stages (limit: {limit})")
             }
             Self::Stage { stage, name, cause } => {
                 write!(out, "filter stage {stage} /")?;

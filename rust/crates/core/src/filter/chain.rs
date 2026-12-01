@@ -16,6 +16,9 @@ use error::{FilterError, FilterStageError};
 /// フィルタ出力の既定上限（段ごとに 100 MiB）。
 pub const DEFAULT_STAGE_OUTPUT_LIMIT: usize = 100 * 1024 * 1024;
 
+/// 1 ストリームの展開段数の上限。
+pub const MAX_FILTER_STAGES: usize = 16;
+
 /// 1 個のフィルタ名と、そのフィルタにだけ渡すパラメータ。
 #[derive(Debug)]
 pub struct FilterStage<'a> {
@@ -50,6 +53,17 @@ impl<'a> FilterStage<'a> {
     }
 }
 
+/// 元の配列順を保持する。要素数は [`MAX_FILTER_STAGES`] を超えない。
+#[derive(Debug)]
+pub struct FilterStages<'a>(Vec<FilterStage<'a>>);
+
+impl<'a> FilterStages<'a> {
+    /// 検証済みの段を宣言順で借用する。
+    pub fn as_slice(&self) -> &[FilterStage<'a>] {
+        self.0.as_slice()
+    }
+}
+
 /// 元の `/Filter` の形式を保持する。各段の名前とパラメータは辞書から借用する。
 #[derive(Debug)]
 pub enum FilterChain<'a> {
@@ -58,7 +72,7 @@ pub enum FilterChain<'a> {
     /// `/Filter /Name`。
     Name(FilterStage<'a>),
     /// `/Filter [/Name ...]`。1 要素でも配列として扱う。
-    Array(Vec<FilterStage<'a>>),
+    Array(FilterStages<'a>),
 }
 
 impl<'a> FilterChain<'a> {
@@ -75,13 +89,20 @@ impl<'a> FilterChain<'a> {
                 FilterStage::from_object(name, params.first()).map(Self::Name)
             }
             Some(PdfObject::Array(filters)) => {
-                let params = Self::matching_params(params, filters.len())?;
+                let count = filters.len();
+                if count > MAX_FILTER_STAGES {
+                    return Err(FilterError::TooManyStages {
+                        limit: MAX_FILTER_STAGES,
+                        actual: count,
+                    });
+                }
+                let params = Self::matching_params(params, count)?;
                 let stages = filters
                     .iter()
                     .enumerate()
                     .map(|(i, filter)| FilterStage::from_object(filter, params.get(i)))
                     .collect::<Result<_, _>>()?;
-                Ok(Self::Array(stages))
+                Ok(Self::Array(FilterStages(stages)))
             }
             Some(other) => Err(FilterError::InvalidFilterType(other.kind())),
         }

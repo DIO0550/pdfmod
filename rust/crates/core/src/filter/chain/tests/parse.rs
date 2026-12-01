@@ -14,6 +14,7 @@ fn distinguishes_single_name_from_single_element_array() {
     let FilterChain::Array(stages) = FilterChain::from_dictionary(&array).unwrap() else {
         panic!("expected filter array");
     };
+    let stages = stages.as_slice();
     assert_eq!(stages.len(), 1);
     assert_eq!(stages[0].name().as_bytes(), b"FlateDecode");
     assert!(stages[0].params().is_none());
@@ -56,4 +57,28 @@ fn rejects_invalid_entry_types() {
             expected
         );
     }
+}
+
+#[test]
+fn rejects_more_than_the_maximum_number_of_filters_in_the_dictionary() {
+    let at_limit = format!(
+        "<< /Filter [{}] >>",
+        " /FlateDecode".repeat(MAX_FILTER_STAGES)
+    );
+    let dict = dictionary(at_limit.as_bytes());
+    let FilterChain::Array(stages) = FilterChain::from_dictionary(&dict).unwrap() else {
+        panic!("expected a filter array");
+    };
+    assert_eq!(stages.as_slice().len(), MAX_FILTER_STAGES);
+
+    let actual = MAX_FILTER_STAGES + 1;
+    let over_limit = format!("<< /Filter [{}] >>", " /FlateDecode".repeat(actual));
+    let dict = dictionary(over_limit.as_bytes());
+    assert_eq!(
+        FilterChain::from_dictionary(&dict).unwrap_err(),
+        FilterError::TooManyStages {
+            limit: MAX_FILTER_STAGES,
+            actual
+        }
+    );
 }
