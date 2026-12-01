@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 803,
-  "sha": "4184cd80c17bf38f9c79d5ec09d47297144856ac",
+  "sha": "e08f4105f12f49bce63b1485442cb01315abb2c7",
   "issue": 643,
   "overview": {
     "title": "PDF の多段ストリームを元のバイト列へ戻す",
@@ -17,6 +17,12 @@
       },
       {
         "text": "設定配列の不足と、展開中に見つかった未対応名を区別して報告する。"
+      },
+      {
+        "text": "PNG予測子では復元後の上限に収まる行のタグを、Flate展開中だけ許す。"
+      },
+      {
+        "text": "16段を超えるフィルタ配列は、展開前に実際の段数が分かるエラーを返す。"
       }
     ]
   },
@@ -444,6 +450,114 @@
           "text": "段数違いでは展開前、未対応名ではその段で止める。100 MiB と xref 最終サイズは PDF 規格ではなく、実装が選んだ上限だと区別する。"
         }
       ]
+    },
+    {
+      "sha": "c81c1f1492d4261cc9c7403d14da6c51cd4734de",
+      "phase": "revise",
+      "role": "PNGの行タグを復元データの上限から分ける",
+      "why": "4バイトの行を2行復元する正しい入力は、8バイトの上限を満たす。復元前だけ存在する2バイトのタグで拒否しないようにする。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "side": "new",
+          "start": 37,
+          "end": 44,
+          "text": "復元後の上限を1行の幅で割り、収まる完全行の数を得る。行幅にタグ1バイトを足してから行数を掛けるので、復元後の上限を守りながら必要なタグを保持できる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "side": "new",
+          "start": 91,
+          "end": 91,
+          "text": "Flate段のzlibにはタグ込みの上限を渡す。逆変換後の出力は、パイプライン側で引き続き元の段上限と比較する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "side": "new",
+          "start": 113,
+          "end": 137,
+          "text": "PNGタグを含む実zlibデータを使う。上限8でabcdabcdに戻ることと、7では1行分のタグ込み上限5を超えてinflateが失敗することを確認する。"
+        }
+      ]
+    },
+    {
+      "sha": "ce18c1f705fdaae93111e5d472be0daec166419e",
+      "phase": "revise",
+      "role": "最大16段を配列構築時に検査する",
+      "why": "各段の出力に上限を設けても、段数が無制限ではストリーム一つに対する処理量を抑えられない。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "side": "new",
+          "start": 19,
+          "end": 21,
+          "text": "1ストリームの段数上限として16を定義する。バイト数とは別の制約として公開する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "side": "new",
+          "start": 56,
+          "end": 66,
+          "text": "段を保持するVecを私有フィールドに包み、外部には読み取り用スライスだけを返す。検証後の段を追加できない。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "side": "new",
+          "start": 75,
+          "end": 75,
+          "text": "配列バリアントには自由に構築可能なVecではなく、段数を検証済みの型を格納する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "side": "new",
+          "start": 92,
+          "end": 105,
+          "text": "配列の長さを先に確認し、17以上なら辞書処理の時点で失敗させる。16以下の場合だけ設定を対応付けて検証済み配列にする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "side": "new",
+          "start": 31,
+          "end": 32,
+          "text": "許容段数と実際の段数を持つエラーを追加し、設定配列の個数違いや未対応とは区別する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "side": "new",
+          "start": 57,
+          "end": 59,
+          "text": "ログで読めるメッセージにも、上限と入力の実際の段数を表示する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/parse.rs",
+          "side": "new",
+          "start": 17,
+          "end": 17,
+          "text": "1要素配列の内容は新しい型の借用アクセサから読み、名前とnull設定の保持を引き続き確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/parse.rs",
+          "side": "new",
+          "start": 61,
+          "end": 84,
+          "text": "PDF辞書から同じ対応フィルタを16段と17段読ませる。16段は受理され、17段は構築時に段数エラーになることを確かめる。"
+        }
+      ]
+    },
+    {
+      "sha": "e08f4105f12f49bce63b1485442cb01315abb2c7",
+      "phase": "fin",
+      "role": "サイズ上限と段数上限の違いを解説する",
+      "why": "PNG予測子の内部タグと最終出力を分け、利用者が失敗理由を判断できるようにする。",
+      "notes": [
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "side": "new",
+          "start": 216,
+          "end": 217,
+          "text": "復元後8バイトとタグ込み10バイトの例を追加する。段数上限は展開サイズとは別のライブラリ方針で、17段以上はデコーダ実行前に失敗すると記載する。"
+        }
+      ]
     }
   ],
   "suites": [
@@ -540,6 +654,31 @@
       "given": "ObjStm のヘッダと値42を Flate と ASCII85 で符号化したストリーム。",
       "when": "解析して格納オブジェクトを取得する。",
       "then": "10番オブジェクトの値42を得る。"
+    },
+    {
+      "id": "png-row-tag-limit",
+      "suite": "chain-decode",
+      "name": "png_row_tags_do_not_count_against_decoded_stage_output_limit",
+      "techniques": [
+        "boundary",
+        "regression"
+      ],
+      "why": "行タグだけを理由に正しいPDFを拒否する回帰を防ぐ。",
+      "given": "復元後に4バイトずつ2行になる実zlibデータ。",
+      "when": "上限8と7でそれぞれ展開する。",
+      "then": "8なら元の値を得て、7ならタグ込み5バイトを超えるため展開中に失敗する。"
+    },
+    {
+      "id": "stages-limit",
+      "suite": "chain-parse",
+      "name": "rejects_more_than_the_maximum_number_of_filters_in_the_dictionary",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "段の数に制限があることを確かめる。",
+      "given": "同じフィルタを繰り返すPDF辞書。",
+      "when": "16段と17段をそれぞれ読み取る。",
+      "then": "16段は受理し、17段は実件数と上限を持つエラーを返す。"
     }
   ],
   "impact": {
@@ -554,6 +693,9 @@
       "after": [
         {
           "text": "読み込む側が配列の先頭から適用し、元の参照表や格納オブジェクトを利用できる。"
+        },
+        {
+          "text": "復元後のサイズが上限ちょうどでも、行タグが理由で拒否されなくなる。宣言が17段以上なら最初のフィルタより前に拒否される。"
         }
       ]
     }
@@ -574,9 +716,9 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "rust/crates/core/src/filter/chain.rs",
-            "start": 148,
-            "end": 170,
-            "text": "            Self::Name(stage) => std::slice::from_ref(stage),\n            Self::Array(stages) => stages.as_slice(),\n        };\n\n        let mut data = Cow::Borrowed(input);\n        let mut stages = (1..).zip(stages).peekable();\n        while let Some((index, stage)) = stages.next() {\n            let limits = limits.for_stage(stages.peek().is_none());\n            let stage_error = |cause| FilterError::Stage {\n                stage: index,\n                name: stage.name().clone(),\n                cause,\n            };\n            let output = decode_stage(stage, &data, limits).map_err(stage_error)?;\n            if output.len() > limits.output() {\n                return Err(stage_error(FilterStageError::OutputLimitExceeded {\n                    limit: limits.output(),\n                }));\n            }\n            data = Cow::Owned(output);\n        }\n        Ok(data)\n    }"
+            "start": 173,
+            "end": 190,
+            "text": "        let mut data = Cow::Borrowed(input);\n        let mut stages = (1..).zip(stages).peekable();\n        while let Some((index, stage)) = stages.next() {\n            let limits = limits.for_stage(stages.peek().is_none());\n            let stage_error = |cause| FilterError::Stage {\n                stage: index,\n                name: stage.name().clone(),\n                cause,\n            };\n            let output = decode_stage(stage, &data, limits).map_err(stage_error)?;\n            if output.len() > limits.output() {\n                return Err(stage_error(FilterStageError::OutputLimitExceeded {\n                    limit: limits.output(),\n                }));\n            }\n            data = Cow::Owned(output);\n        }\n        Ok(data)"
           }
         },
         {
@@ -610,9 +752,9 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "rust/crates/core/src/filter/chain.rs",
-            "start": 65,
-            "end": 106,
-            "text": "    /// 辞書値を展開順に対応付ける。値の型や段数が不正な場合はエラーを返す。\n    pub fn from_dictionary(dict: &'a PdfDictionary) -> Result<Self, FilterError> {\n        let params = dict.get(b\"DecodeParms\".as_slice());\n        match dict.get(b\"Filter\".as_slice()) {\n            None | Some(PdfObject::Null) => {\n                Self::matching_params(params, 0)?;\n                Ok(Self::Unfiltered)\n            }\n            Some(name @ PdfObject::Name(_)) => {\n                let params = Self::matching_params(params, 1)?;\n                FilterStage::from_object(name, params.first()).map(Self::Name)\n            }\n            Some(PdfObject::Array(filters)) => {\n                let params = Self::matching_params(params, filters.len())?;\n                let stages = filters\n                    .iter()\n                    .enumerate()\n                    .map(|(i, filter)| FilterStage::from_object(filter, params.get(i)))\n                    .collect::<Result<_, _>>()?;\n                Ok(Self::Array(stages))\n            }\n            Some(other) => Err(FilterError::InvalidFilterType(other.kind())),\n        }\n    }\n\n    fn matching_params(\n        params: Option<&PdfObject>,\n        filter_count: usize,\n    ) -> Result<&[PdfObject], FilterError> {\n        let values = match params {\n            None | Some(PdfObject::Null) => return Ok(&[]),\n            Some(dict @ PdfObject::Dictionary(_)) => std::slice::from_ref(dict),\n            Some(PdfObject::Array(values)) => values.as_slice(),\n            Some(other) => return Err(FilterError::InvalidDecodeParmsType(other.kind())),\n        };\n        if filter_count != values.len() {\n            return Err(FilterError::DecodeParmsCountMismatch {\n                filters: filter_count,\n                params: values.len(),\n            });\n        }\n        Ok(values)"
+            "start": 80,
+            "end": 110,
+            "text": "    pub fn from_dictionary(dict: &'a PdfDictionary) -> Result<Self, FilterError> {\n        let params = dict.get(b\"DecodeParms\".as_slice());\n        match dict.get(b\"Filter\".as_slice()) {\n            None | Some(PdfObject::Null) => {\n                Self::matching_params(params, 0)?;\n                Ok(Self::Unfiltered)\n            }\n            Some(name @ PdfObject::Name(_)) => {\n                let params = Self::matching_params(params, 1)?;\n                FilterStage::from_object(name, params.first()).map(Self::Name)\n            }\n            Some(PdfObject::Array(filters)) => {\n                let count = filters.len();\n                if count > MAX_FILTER_STAGES {\n                    return Err(FilterError::TooManyStages {\n                        limit: MAX_FILTER_STAGES,\n                        actual: count,\n                    });\n                }\n                let params = Self::matching_params(params, count)?;\n                let stages = filters\n                    .iter()\n                    .enumerate()\n                    .map(|(i, filter)| FilterStage::from_object(filter, params.get(i)))\n                    .collect::<Result<_, _>>()?;\n                Ok(Self::Array(FilterStages(stages)))\n            }\n            Some(other) => Err(FilterError::InvalidFilterType(other.kind())),\n        }\n    }\n"
           }
         },
         {
@@ -624,6 +766,38 @@
         {
           "path": "rust/crates/core/src/filter/chain.rs",
           "text": "配列の位置を揃え、本文に書かれたデコード順を保持する。"
+        }
+      ]
+    },
+    {
+      "kind": "language",
+      "id": "bounded-stages",
+      "category": "Rust · 公開範囲",
+      "label": "公開型と非公開フィールド",
+      "gist": "型の名前を公開しても、中身まで自由に書き換えられる必要はない。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "`pub struct FilterStages(Vec<...>)` の最初の `pub` は型の名前を外から使えるようにする。括弧の中の `Vec` に `pub` がなければ、別のモジュールからその値を直接作ったり、要素を追加したりできない。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/chain.rs",
+            "start": 58,
+            "end": 65,
+            "text": "pub struct FilterStages<'a>(Vec<FilterStage<'a>>);\n\nimpl<'a> FilterStages<'a> {\n    /// 検証済みの段を宣言順で借用する。\n    pub fn as_slice(&self) -> &[FilterStage<'a>] {\n        self.0.as_slice()\n    }\n}"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "外側には `as_slice()` が返す `&[FilterStage]` を見せる。例えば `stages.as_slice().len()` では数を読めるが、その参照に新しい段を追加することはできない。16段の検査はフィルタ辞書を読んだ時点だけで済む。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "text": "段数検査後の配列を読み取り専用で公開する。"
         }
       ]
     }
