@@ -1,0 +1,468 @@
+{
+  "version": 2,
+  "pr": 804,
+  "headBranch": "feature/644-rust-lzw-decode",
+  "baseBranch": "main",
+  "mergeBase": "2d965f5dfd2f0cf737f9ae83485f647737b5d5dd",
+  "head": "5513e4e96c8cd7c114c46b7820bf57073af077d5",
+  "groups": [
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 39,
+          "deletions": 21,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 135,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/code_reader.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 40,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/dictionary.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 44,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/chain.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 88,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/chain.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 25,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/lzw.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 135,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/lzw.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/malformed.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 29,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/lzw.rs"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 13,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/object_stream.rs"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 20,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/xref/stream.rs"
+        }
+      ]
+    },
+    {
+      "label": "PDF 仕様の解説",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "changed": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 41,
+          "deletions": 2,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "仕様・設計",
+      "files": [
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 2,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+        "name": "applies_png_predictor_to_lzw_in_its_own_cascade_stage"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+        "name": "distinguishes_predictor_failure_from_lzw_failure"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+        "name": "validates_early_change_before_decoding"
+      },
+      {
+        "file": "rust/crates/core/src/filter/lzw/tests.rs",
+        "name": "clears_previous_phrase_without_realigning_bits"
+      },
+      {
+        "file": "rust/crates/core/src/filter/lzw/tests.rs",
+        "name": "expands_known_codes_in_msb_order"
+      },
+      {
+        "file": "rust/crates/core/src/filter/lzw/tests.rs",
+        "name": "permits_no_initial_clear_and_ignores_data_after_eod"
+      },
+      {
+        "file": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+        "name": "enforces_output_limit_including_the_extra_kwkwk_byte"
+      },
+      {
+        "file": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+        "name": "grows_width_at_each_boundary_in_both_modes"
+      },
+      {
+        "file": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+        "name": "keeps_all_dictionary_codes_until_explicit_clear"
+      },
+      {
+        "file": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+        "name": "reads_width_from_pdf_decode_params_and_defaults_to_early_change"
+      },
+      {
+        "file": "rust/crates/core/src/filter/lzw/tests/malformed.rs",
+        "name": "rejects_codes_beyond_next_and_dynamic_code_immediately_after_clear"
+      },
+      {
+        "file": "rust/crates/core/src/filter/lzw/tests/malformed.rs",
+        "name": "rejects_missing_eod_even_if_literal_was_read"
+      },
+      {
+        "file": "rust/crates/core/src/object_stream/tests.rs",
+        "name": "parses_lzw_object_stream_with_default_parameters"
+      },
+      {
+        "file": "rust/crates/core/src/xref/stream/tests.rs",
+        "name": "parses_lzw_xref_stream_with_png_predictor"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/filter.rs",
+      "rust/crates/core/src/filter/chain/decoder.rs",
+      "rust/crates/core/src/filter/chain/error.rs",
+      "rust/crates/core/src/filter/chain/tests.rs",
+      "rust/crates/core/src/filter/chain/tests/lzw.rs",
+      "rust/crates/core/src/filter/lzw.rs",
+      "rust/crates/core/src/filter/lzw/code_reader.rs",
+      "rust/crates/core/src/filter/lzw/dictionary.rs",
+      "rust/crates/core/src/filter/lzw/tests.rs",
+      "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+      "rust/crates/core/src/filter/lzw/tests/malformed.rs",
+      "rust/crates/core/src/lib.rs",
+      "rust/crates/core/src/object_stream/tests.rs",
+      "rust/crates/core/src/xref/stream/tests.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "8871fc75f8e265fb3edd752a82ecbade69ce1abc",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-01T21:24:25+09:00",
+      "subject": "✨ [New Feature]: #644 Rust に LZW 展開を追加",
+      "body": "- 9〜12 ビットの読み出し、ClearTable、EOD、EarlyChange に対応する\n- 辞書の上限と出力の上限を守り、Flate と共通の予測子を適用する\n\n背景:\nRust のストリーム解析は LZW を未対応と扱っていた。\n\n採用理由:\n辞書には接頭辞の番号と末尾バイトだけを保持し、文字列の重複を避ける。\nフィルタチェーンの上限と予測子を再利用し、xref と ObjStm に接続する。\n\n影響とトレードオフ:\n不正な符号や EOD 欠落は展開途中の値を返さず、LZW 段の失敗となる。\n\n代替案:\n文字列ごとの格納や Flate 用処理の複製は、メモリ使用量と処理の重複を増やす。\n\n参考:\ndocs/specs/07_compression_filters.md §3.2",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "patch": "@@ -1,7 +1,7 @@\n //! PDF ストリームフィルタ（`/Filter`）による復号を扱うモジュール。\n //!\n //! ISO 32000-1:2008 §7.4（`docs/specs/07_compression_filters.md`）に対応する。\n-//! `chain` が辞書を読み、ASCII85 と Flate（Predictor を含む）を配列順に展開する。\n+//! `chain` が辞書を読み、ASCII85、Flate、LZW（Predictor を含む）を配列順に展開する。\n \n mod ascii85;\n pub use ascii85::Ascii85Error;\n@@ -10,3 +10,6 @@ pub mod chain;\n pub mod error;\n pub mod flate;\n pub mod predictor;\n+\n+mod lzw;\n+pub use lzw::LzwError;",
+          "patchLines": 16,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 39,
+          "deletions": 21,
+          "patch": "@@ -5,6 +5,7 @@ use crate::byte_offset::ByteOffset;\n use crate::filter::ascii85;\n use crate::filter::error::FlateError;\n use crate::filter::flate::decode_zlib_bounded;\n+use crate::filter::lzw::{self, EarlyChange};\n use crate::filter::predictor::{decode_predictor, PredictorAlgorithm, PredictorParams};\n use crate::object::dictionary::PdfDictionary;\n use crate::object::name::PdfName;\n@@ -34,20 +35,40 @@ impl DecodeLimits {\n         self.output\n     }\n \n-    fn inflate_limit(self, params: &PredictorParams) -> usize {\n+    fn decompression_limit(self, params: &PredictorParams) -> usize {\n         if !params.algorithm().is_png() {\n             return self.output;\n         }\n-        // 段の上限は復元結果に適用する。inflate では収まる行数分のタグも許す。\n+        // 段の上限は復元結果に適用する。圧縮解除では収まる行数分のタグも許す。\n         let row_bytes = params.row_bytes().as_usize();\n         let complete_rows = self.output / row_bytes;\n         complete_rows.saturating_mul(row_bytes.saturating_add(1))\n     }\n+\n+    fn decode_predictive(\n+        self,\n+        params: Option<&PdfDictionary>,\n+        position: ByteOffset,\n+        decompress: impl FnOnce(usize) -> Result<Vec<u8>, FilterStageError>,\n+        predictor_error: impl Fn(FlateError) -> FilterStageError,\n+    ) -> Result<Vec<u8>, FilterStageError> {\n+        let Some(params) = params else {\n+            return decompress(self.output);\n+        };\n+        let params =\n+            PredictorParams::from_dictionary(params, position).map_err(&predictor_error)?;\n+        let decoded = decompress(self.decompression_limit(&params))?;\n+        if params.algorithm() == PredictorAlgorithm::None {\n+            return Ok(decoded);\n+        }\n+        decode_predictor(&decoded, &params, position).map_err(predictor_error)\n+    }\n }\n \n pub(super) enum StageDecoder {\n     Ascii85,\n     Flate,\n+    Lzw,\n     Unsupported,\n }\n \n@@ -56,6 +77,7 @@ impl StageDecoder {\n         match name.as_bytes() {\n             b\"ASCII85Decode\" => Self::Ascii85,\n             b\"FlateDecode\" => Self::Flate,\n+            b\"LZWDecode\" => Self::Lzw,\n             _ => Self::Unsupported,\n         }\n     }\n@@ -71,27 +93,23 @@ impl StageDecoder {\n             Self::Ascii85 => {\n                 ascii85::decode(input, limits.output()).map_err(FilterStageError::Ascii85)\n             }\n-            Self::Flate => {\n-                Self::decode_flate(input, params, position, limits).map_err(FilterStageError::Flate)\n+            Self::Flate => limits.decode_predictive(\n+                params,\n+                position,\n+                |limit| decode_zlib_bounded(input, limit).map_err(FilterStageError::Flate),\n+                FilterStageError::Flate,\n+            ),\n+            Self::Lzw => {\n+                let early_change =\n+                    EarlyChange::from_params(params).map_err(FilterStageError::Lzw)?;\n+                limits.decode_predictive(\n+                    params,\n+                    position,\n+                    |limit| lzw::decode(input, early_change, limit).map_err(FilterStageError::Lzw),\n+                    FilterStageError::Predictor,\n+                )\n             }\n             Self::Unsupported => Err(FilterStageError::Unsupported),\n         }\n     }\n-\n-    fn decode_flate(\n-        input: &[u8],\n-        params: Option<&PdfDictionary>,\n-        position: ByteOffset,\n-        limits: DecodeLimits,\n-    ) -> Result<Vec<u8>, FlateError> {\n-        let Some(params) = params else {\n-            return decode_zlib_bounded(input, limits.output());\n-        };\n-        let params = PredictorParams::from_dictionary(params, position)?;\n-        let inflated = decode_zlib_bounded(input, limits.inflate_limit(&params))?;\n-        if params.algorithm() == PredictorAlgorithm::None {\n-            return Ok(inflated);\n-        }\n-        decode_predictor(&inflated, &params, position)\n-    }\n }",
+          "patchLines": 102,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 1,
+          "patch": "@@ -2,7 +2,7 @@\n \n use std::fmt;\n \n-use crate::filter::{error::FlateError, Ascii85Error};\n+use crate::filter::{error::FlateError, Ascii85Error, LzwError};\n use crate::object::name::PdfName;\n use crate::object::object_kind::ObjectKind;\n \n@@ -15,6 +15,10 @@ pub enum FilterStageError {\n     Ascii85(Ascii85Error),\n     /// zlib の展開または予測子の逆変換に失敗した。\n     Flate(FlateError),\n+    /// LZW の設定または符号の展開に失敗した。\n+    Lzw(LzwError),\n+    /// LZW 段で共通の予測子の設定または逆変換に失敗した。\n+    Predictor(FlateError),\n     /// 展開段から戻った出力が上限を超えた。\n     OutputLimitExceeded { limit: usize },\n }",
+          "patchLines": 20,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "patch": "@@ -2,6 +2,7 @@ use super::*;\n use crate::parser::Parser;\n \n mod decode;\n+mod lzw;\n mod parse;\n \n fn dictionary(bytes: &[u8]) -> PdfDictionary {",
+          "patchLines": 8,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 88,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,88 @@\n+use super::*;\n+use crate::filter::error::FlateErrorKind;\n+use crate::filter::LzwError;\n+use crate::object::object_kind::ObjectKind;\n+\n+#[test]\n+fn applies_png_predictor_to_lzw_in_its_own_cascade_stage() {\n+    let dict = dictionary(\n+        b\"<< /Filter [/ASCII85Decode /LZWDecode] /DecodeParms [null << /EarlyChange 0 /Predictor 12 /Columns 4 >>] >>\",\n+    );\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+    // ASCII85(LZW([0, a, b, c, d, 2, 0, 0, 0, 0])): 2 行、タグ込みで 10 バイト。\n+    let compressed = b\"J,g!),8lRGz&.e~>\";\n+\n+    assert_eq!(\n+        chain\n+            .decode_with_final_limit(compressed, ByteOffset::new(0), 32, 8)\n+            .unwrap()\n+            .as_ref(),\n+        b\"abcdabcd\"\n+    );\n+    assert_eq!(\n+        chain\n+            .decode_with_final_limit(compressed, ByteOffset::new(0), 32, 7)\n+            .unwrap_err(),\n+        FilterError::Stage {\n+            stage: 2,\n+            name: PdfName::from(\"LZWDecode\"),\n+            cause: FilterStageError::Lzw(LzwError::OutputLimitExceeded { limit: 5 }),\n+        }\n+    );\n+}\n+\n+#[test]\n+fn validates_early_change_before_decoding() {\n+    for (dict, cause) in [\n+        (\n+            b\"<< /Filter /LZWDecode /DecodeParms << /EarlyChange 2 >> >>\".as_slice(),\n+            LzwError::InvalidEarlyChange { actual: 2 },\n+        ),\n+        (\n+            b\"<< /Filter /LZWDecode /DecodeParms << /EarlyChange /No >> >>\".as_slice(),\n+            LzwError::InvalidEarlyChangeType {\n+                actual: ObjectKind::Name,\n+            },\n+        ),\n+    ] {\n+        let dict = dictionary(dict);\n+        assert_eq!(\n+            FilterChain::from_dictionary(&dict)\n+                .unwrap()\n+                .decode(b\"\", ByteOffset::new(0), 20)\n+                .unwrap_err(),\n+            FilterError::Stage {\n+                stage: 1,\n+                name: PdfName::from(\"LZWDecode\"),\n+                cause: FilterStageError::Lzw(cause),\n+            }\n+        );\n+    }\n+}\n+\n+#[test]\n+fn distinguishes_predictor_failure_from_lzw_failure() {\n+    let dict = dictionary(b\"<< /Filter /LZWDecode /DecodeParms << /Predictor 12 /Columns 3 >> >>\");\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+\n+    // ClearTable, 1, 3, 7, 0, EOD: 先頭値 1 は Sub タグ。\n+    let valid = b\"\\x80\\x00\\x40\\x60\\x70\\x04\\x04\";\n+    assert_eq!(\n+        chain\n+            .decode(valid, ByteOffset::new(12), 3)\n+            .unwrap()\n+            .as_ref(),\n+        &[3, 10, 10]\n+    );\n+    // ClearTable, A, 0, 0, 0, EOD: 先頭値 65 は PNG フィルタタグになれない。\n+    let invalid = b\"\\x80\\x10\\x40\\x00\\x00\\x04\\x04\";\n+    assert!(matches!(\n+        chain.decode(invalid, ByteOffset::new(12), 3).unwrap_err(),\n+        FilterError::Stage {\n+            stage: 1,\n+            cause: FilterStageError::Predictor(error),\n+            ..\n+        } if error.kind == FlateErrorKind::InvalidPngFilterTag { actual: 65, row: 0 }\n+            && error.position == ByteOffset::new(12)\n+    ));\n+}",
+          "patchLines": 89,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 135,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,135 @@\n+//! PDF の LZW 符号列を展開する（ISO 32000-1 §7.4.4）。\n+\n+mod code_reader;\n+mod dictionary;\n+\n+use crate::object::dictionary::PdfDictionary;\n+use crate::object::object_kind::ObjectKind;\n+\n+use code_reader::CodeReader;\n+use dictionary::Dictionary;\n+\n+const CLEAR_TABLE: u16 = 256;\n+const EOD: u16 = 257;\n+\n+/// LZW のパラメータまたは圧縮データが不正。\n+#[derive(Debug, Clone, Copy, PartialEq, Eq)]\n+pub enum LzwError {\n+    /// `/EarlyChange` が整数ではない。\n+    InvalidEarlyChangeType { actual: ObjectKind },\n+    /// `/EarlyChange` が 0 または 1 ではない。\n+    InvalidEarlyChange { actual: i64 },\n+    /// EOD より前に符号を読み切れなくなった。位置は圧縮入力からの相対値。\n+    MissingEod { byte: usize },\n+    /// 辞書に存在せず、直前の列からも復元できない符号。\n+    InvalidCode { code: u16, byte: usize },\n+    /// 展開結果が呼び出し側の上限を超える。\n+    OutputLimitExceeded { limit: usize },\n+}\n+\n+#[derive(Clone, Copy)]\n+pub(super) enum EarlyChange {\n+    Standard,\n+    Early,\n+}\n+\n+impl EarlyChange {\n+    pub(super) fn from_params(params: Option<&PdfDictionary>) -> Result<Self, LzwError> {\n+        let Some(value) = params.and_then(|dict| dict.get(b\"EarlyChange\".as_slice())) else {\n+            return Ok(Self::Early);\n+        };\n+        match value.as_integer() {\n+            Some(0) => Ok(Self::Standard),\n+            Some(1) => Ok(Self::Early),\n+            Some(actual) => Err(LzwError::InvalidEarlyChange { actual }),\n+            None => Err(LzwError::InvalidEarlyChangeType {\n+                actual: value.kind(),\n+            }),\n+        }\n+    }\n+\n+    fn code_width(self, next_code: usize) -> u32 {\n+        let adjustment = match self {\n+            Self::Standard => 0,\n+            Self::Early => 1,\n+        };\n+        // 次の登録番号が 2^幅 - EarlyChange に達すると、次に読む符号の幅が増える。\n+        next_code\n+            .saturating_add(adjustment)\n+            .ilog2()\n+            .saturating_add(1)\n+            .min(12)\n+    }\n+}\n+\n+pub(super) fn decode(\n+    input: &[u8],\n+    early_change: EarlyChange,\n+    limit: usize,\n+) -> Result<Vec<u8>, LzwError> {\n+    let mut reader = CodeReader::new(input);\n+    let mut decoder = Decoder::default();\n+\n+    loop {\n+        let byte = reader.byte_position();\n+        let width = early_change.code_width(decoder.dictionary.next_code());\n+        match reader.read(width).ok_or(LzwError::MissingEod { byte })? {\n+            EOD => return Ok(decoder.output),\n+            CLEAR_TABLE => decoder.reset(),\n+            code => decoder.append(code, byte, limit)?,\n+        }\n+    }\n+}\n+\n+/// 辞書と直前の符号は最後の ClearTable 以降の分だけ保持する。\n+#[derive(Default)]\n+struct Decoder {\n+    dictionary: Dictionary,\n+    previous: Option<u16>,\n+    reversed: Vec<u8>,\n+    output: Vec<u8>,\n+}\n+\n+impl Decoder {\n+    fn reset(&mut self) {\n+        self.dictionary.clear();\n+        self.previous = None;\n+    }\n+\n+    fn append(&mut self, code: u16, byte: usize, limit: usize) -> Result<(), LzwError> {\n+        let invalid = LzwError::InvalidCode { code, byte };\n+        let is_next_code = usize::from(code) == self.dictionary.next_code();\n+        let source = if is_next_code {\n+            self.previous.ok_or(invalid)?\n+        } else {\n+            code\n+        };\n+\n+        self.reversed.clear();\n+        let first = self\n+            .dictionary\n+            .expand_reversed(source, &mut self.reversed)\n+            .ok_or(invalid)?;\n+        let added = self\n+            .reversed\n+            .len()\n+            .saturating_add(usize::from(is_next_code));\n+        if added > limit.saturating_sub(self.output.len()) {\n+            return Err(LzwError::OutputLimitExceeded { limit });\n+        }\n+        self.output.extend(self.reversed.iter().rev().copied());\n+        if is_next_code {\n+            // KwKwK: 未登録の次の符号は、直前の列にその先頭バイトを付けて復元する。\n+            self.output.push(first);\n+        }\n+\n+        if let Some(previous) = self.previous {\n+            self.dictionary.insert(previous, first);\n+        }\n+        self.previous = Some(code);\n+        Ok(())\n+    }\n+}\n+\n+#[cfg(test)]\n+mod tests;",
+          "patchLines": 136,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/code_reader.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 40,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,40 @@\n+//! バイトをまたぐ PDF LZW の符号を MSB から読む。\n+\n+/// 読み取り境界では `pending` に次の符号の先頭 0〜7 ビットを保持する。\n+pub(super) struct CodeReader<'a> {\n+    input: &'a [u8],\n+    next_byte: usize,\n+    pending: u32,\n+    available: u32,\n+}\n+\n+impl<'a> CodeReader<'a> {\n+    pub(super) fn new(input: &'a [u8]) -> Self {\n+        Self {\n+            input,\n+            next_byte: 0,\n+            pending: 0,\n+            available: 0,\n+        }\n+    }\n+\n+    pub(super) fn byte_position(&self) -> usize {\n+        self.next_byte\n+            .saturating_sub(usize::from(self.available != 0))\n+    }\n+\n+    /// 幅は LZW の 9〜12 ビット。入力が尽きた場合は `None`。\n+    pub(super) fn read(&mut self, width: u32) -> Option<u16> {\n+        while self.available < width {\n+            let byte = self.input.get(self.next_byte)?;\n+            self.pending = (self.pending << u8::BITS) | u32::from(*byte);\n+            self.available += u8::BITS;\n+            self.next_byte += 1;\n+        }\n+\n+        self.available -= width;\n+        let code = self.pending >> self.available;\n+        self.pending &= (1 << self.available) - 1;\n+        u16::try_from(code).ok()\n+    }\n+}",
+          "patchLines": 41,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/dictionary.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 44,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,44 @@\n+//! LZW 辞書の動的部分。単一バイトの符号は格納せず、値から直接復元する。\n+\n+const FIRST_DYNAMIC_CODE: usize = 258;\n+const CAPACITY: usize = 4096 - FIRST_DYNAMIC_CODE;\n+\n+struct Entry {\n+    prefix: u16,\n+    suffix: u8,\n+}\n+\n+/// 各項目は自分より小さい登録済みの符号を接頭辞として指す。\n+#[derive(Default)]\n+pub(super) struct Dictionary(Vec<Entry>);\n+\n+impl Dictionary {\n+    pub(super) fn next_code(&self) -> usize {\n+        FIRST_DYNAMIC_CODE + self.0.len()\n+    }\n+\n+    pub(super) fn clear(&mut self) {\n+        self.0.clear();\n+    }\n+\n+    pub(super) fn insert(&mut self, prefix: u16, suffix: u8) {\n+        // 満杯でも既存の符号は有効で、ClearTable まで上書きしない。\n+        if self.0.len() < CAPACITY {\n+            self.0.push(Entry { prefix, suffix });\n+        }\n+    }\n+\n+    pub(super) fn expand_reversed(&self, mut code: u16, reversed: &mut Vec<u8>) -> Option<u8> {\n+        loop {\n+            if let Ok(byte) = u8::try_from(code) {\n+                reversed.push(byte);\n+                return Some(byte);\n+            }\n+\n+            let index = usize::from(code).checked_sub(FIRST_DYNAMIC_CODE)?;\n+            let entry = self.0.get(index)?;\n+            reversed.push(entry.suffix);\n+            code = entry.prefix;\n+        }\n+    }\n+}",
+          "patchLines": 45,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 25,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,25 @@\n+use super::*;\n+\n+mod boundary;\n+mod malformed;\n+\n+#[test]\n+fn expands_known_codes_in_msb_order() {\n+    // ClearTable, A, B, AB (258), ABA (260, KwKwK), EOD.\n+    let input = b\"\\x80\\x10\\x48\\x50\\x28\\x24\\x04\";\n+    assert_eq!(decode(input, EarlyChange::Early, 7).unwrap(), b\"ABABABA\");\n+}\n+\n+#[test]\n+fn clears_previous_phrase_without_realigning_bits() {\n+    // ClearTable, A, ClearTable, B, BB (258, KwKwK), EOD.\n+    let input = b\"\\x80\\x10\\x60\\x04\\x28\\x14\\x04\";\n+    assert_eq!(decode(input, EarlyChange::Early, 4).unwrap(), b\"ABBB\");\n+}\n+\n+#[test]\n+fn permits_no_initial_clear_and_ignores_data_after_eod() {\n+    // A, EOD, 非ゼロのパディングと余分なバイト。\n+    let input = b\"\\x20\\xc0\\x7f\\xff\";\n+    assert_eq!(decode(input, EarlyChange::Early, 1).unwrap(), b\"A\");\n+}",
+          "patchLines": 26,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 135,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,135 @@\n+use super::*;\n+\n+fn pack(groups: &[(u32, &[u16])]) -> Vec<u8> {\n+    // 符号幅は入力側で明示する。デコーダの切替処理は使わない。\n+    let mut bytes = Vec::new();\n+    let mut offset = 0;\n+    for &(width, codes) in groups {\n+        for &code in codes {\n+            assert!(u32::from(code) < 1 << width);\n+            for shift in (0..width).rev() {\n+                if offset == 0 {\n+                    bytes.push(0);\n+                }\n+                let bit = u8::try_from((code >> shift) & 1).unwrap();\n+                *bytes.last_mut().unwrap() |= bit << (7 - offset);\n+                offset = (offset + 1) % 8;\n+            }\n+        }\n+    }\n+    bytes\n+}\n+\n+#[test]\n+fn grows_width_at_each_boundary_in_both_modes() {\n+    let a = u16::from(b'A');\n+    for (early_change, nine_bit_literals) in\n+        [(EarlyChange::Early, 254), (EarlyChange::Standard, 255)]\n+    {\n+        let start = [vec![CLEAR_TABLE], vec![a; nine_bit_literals]].concat();\n+        let ten = vec![a; 512];\n+        let eleven = vec![a; 1024];\n+\n+        // 切り替わった直後の EOD も、新しい幅で読まなければならない。\n+        for (groups, output_len) in [\n+            (vec![(9, start.as_slice()), (10, &[EOD])], nine_bit_literals),\n+            (\n+                vec![(9, start.as_slice()), (10, &ten), (11, &[EOD])],\n+                nine_bit_literals + 512,\n+            ),\n+            (\n+                vec![\n+                    (9, start.as_slice()),\n+                    (10, &ten),\n+                    (11, &eleven),\n+                    (12, &[EOD]),\n+                ],\n+                nine_bit_literals + 512 + 1024,\n+            ),\n+        ] {\n+            assert_eq!(\n+                decode(&pack(&groups), early_change, output_len).unwrap(),\n+                vec![b'A'; output_len]\n+            );\n+        }\n+\n+        let other_mode = match early_change {\n+            EarlyChange::Early => EarlyChange::Standard,\n+            EarlyChange::Standard => EarlyChange::Early,\n+        };\n+        let input = pack(&[(9, &start), (10, &[EOD])]);\n+        assert!(decode(&input, other_mode, nine_bit_literals).is_err());\n+    }\n+}\n+\n+#[test]\n+fn keeps_all_dictionary_codes_until_explicit_clear() {\n+    let a = u16::from(b'A');\n+    let start = [vec![CLEAR_TABLE], vec![a; 254]].concat();\n+    let mut twelve = vec![a; 2049];\n+    twelve.extend([4095, a, 4095, CLEAR_TABLE]);\n+    let input = pack(&[\n+        (9, &start),\n+        (10, &vec![a; 512]),\n+        (11, &vec![a; 1024]),\n+        (12, &twelve),\n+        (9, &[u16::from(b'B'), 258, EOD]),\n+    ]);\n+\n+    // 3839 個の A で 4095 まで埋める。同じ登録済み符号を2回使い、その間にも A を読む。\n+    let mut expected = vec![b'A'; 3839 + 5];\n+    expected.extend_from_slice(b\"BBB\");\n+    assert_eq!(\n+        decode(&input, EarlyChange::Early, expected.len()).unwrap(),\n+        expected\n+    );\n+}\n+\n+#[test]\n+fn enforces_output_limit_including_the_extra_kwkwk_byte() {\n+    // ClearTable, A, AA (258, KwKwK), EOD.\n+    let input = b\"\\x80\\x10\\x60\\x50\\x10\";\n+    assert_eq!(decode(input, EarlyChange::Early, 3).unwrap(), b\"AAA\");\n+    assert_eq!(\n+        decode(input, EarlyChange::Early, 2),\n+        Err(LzwError::OutputLimitExceeded { limit: 2 })\n+    );\n+    assert_eq!(\n+        decode(&pack(&[(9, &[CLEAR_TABLE, EOD])]), EarlyChange::Early, 0),\n+        Ok(vec![])\n+    );\n+}\n+\n+#[test]\n+fn reads_width_from_pdf_decode_params_and_defaults_to_early_change() {\n+    use crate::byte_offset::ByteOffset;\n+    use crate::filter::chain::FilterChain;\n+    use crate::object::pdf_object::PdfObject;\n+    use crate::parser::Parser;\n+\n+    for (dict, nine_bit_literals) in [\n+        (b\"<< /Filter /LZWDecode >>\".as_slice(), 254),\n+        (\n+            b\"<< /Filter /LZWDecode /DecodeParms << /EarlyChange 1 >> >>\",\n+            254,\n+        ),\n+        (\n+            b\"<< /Filter /LZWDecode /DecodeParms << /EarlyChange 0 >> >>\",\n+            255,\n+        ),\n+    ] {\n+        let PdfObject::Dictionary(dict) = Parser::new(dict).parse_object().unwrap() else {\n+            panic!(\"expected a stream dictionary\");\n+        };\n+        let start = [vec![CLEAR_TABLE], vec![65; nine_bit_literals]].concat();\n+        let input = pack(&[(9, &start), (10, &[EOD])]);\n+        assert_eq!(\n+            FilterChain::from_dictionary(&dict)\n+                .unwrap()\n+                .decode(&input, ByteOffset::new(0), nine_bit_literals)\n+                .unwrap()\n+                .as_ref(),\n+            vec![b'A'; nine_bit_literals]\n+        );\n+    }\n+}",
+          "patchLines": 136,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/malformed.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 29,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,29 @@\n+use super::*;\n+\n+#[test]\n+fn rejects_missing_eod_even_if_literal_was_read() {\n+    // ClearTable, A, 6 ビットだけ残っている。\n+    assert_eq!(\n+        decode(b\"\\x80\\x10\\x40\", EarlyChange::Early, 10),\n+        Err(LzwError::MissingEod { byte: 2 })\n+    );\n+    assert_eq!(\n+        decode(b\"\", EarlyChange::Early, 10),\n+        Err(LzwError::MissingEod { byte: 0 })\n+    );\n+}\n+\n+#[test]\n+fn rejects_codes_beyond_next_and_dynamic_code_immediately_after_clear() {\n+    // ClearTable, A, 260 (次の登録番号は 258), EOD。\n+    assert_eq!(\n+        decode(b\"\\x80\\x10\\x60\\x90\\x10\", EarlyChange::Early, 10),\n+        Err(LzwError::InvalidCode { code: 260, byte: 2 })\n+    );\n+\n+    // ClearTable, 258 (直前の符号なし), EOD。\n+    assert_eq!(\n+        decode(b\"\\x80\\x40\\xa0\\x20\", EarlyChange::Early, 10),\n+        Err(LzwError::InvalidCode { code: 258, byte: 1 })\n+    );\n+}",
+          "patchLines": 30,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -18,7 +18,7 @@\n //! crypt filter に基づくオブジェクト復号鍵の選択を提供し、MD5・SHA-2・RC4・AES を内部に持つ。\n //! PDF 読み込み時の復号は未実装。\n //! `file` はヘッダ解析と startxref の末尾スキャンを提供する。\n-//! `filter` は `/FlateDecode`（zlib / DEFLATE）の展開と Predictor（PNG / TIFF）の適用を提供する。\n+//! `filter` は ASCII85、Flate、LZW の展開と Predictor（PNG / TIFF）の適用を提供する。\n //! 他のフィルタは後続 PR で追加する。\n //! `xref` は xref エントリとテーブルの表現に加え、従来型 xref テーブルと相互参照ストリームの解析、\n //! トレイラの解析を提供する。",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/object_stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 13,
+          "deletions": 0,
+          "patch": "@@ -462,3 +462,16 @@ fn reports_parameter_count_mismatch_in_object_stream() {\n         }),\n     );\n }\n+\n+#[test]\n+fn parses_lzw_object_stream_with_default_parameters() {\n+    // LZW(b\"10 0 42\")。\n+    let pdf = make_objstm(\n+        \"/N 1 /First 5 /Filter /LZWDecode\",\n+        b\"\\x80\\x0c\\x46\\x02\\x01\\x80\\x80\\x68\\x32\\x80\\x80\",\n+    );\n+    let stream = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap();\n+    let (id, object) = stream.get_object(0).unwrap();\n+    assert_eq!(id.object_number().value(), 10);\n+    assert_eq!(object, PdfObject::from(42));\n+}",
+          "patchLines": 17,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 20,
+          "deletions": 0,
+          "patch": "@@ -628,3 +628,23 @@ fn xref_cascade_reports_unsupported_filter_at_second_stage() {\n         }),\n     );\n }\n+\n+#[test]\n+fn parses_lzw_xref_stream_with_png_predictor() {\n+    // LZW([1, 1, 0, 42, 0]): PNG Sub を戻すと [1, 1, 43, 43]。\n+    // XRef では種別 1、オフセット 299 (0x012b)、世代 43 の1レコードになる。\n+    let pdf = make_stream_object(\n+        10,\n+        0,\n+        \"/Type /XRef /Size 2 /Index [1 1] /W [1 2 1] /Filter /LZWDecode /DecodeParms << /Predictor 11 /Columns 4 >>\",\n+        b\"\\x80\\x00\\x40\\x20\\x01\\x50\\x02\\x02\",\n+    );\n+    let stream = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap();\n+    assert_eq!(\n+        stream.table().get(ObjectNumber::new(1).unwrap()),\n+        Some(&XRefEntry::InUse {\n+            offset: ByteOffset::new(299),\n+            generation: GenerationNumber::new(43),\n+        })\n+    );\n+}",
+          "patchLines": 24,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "5513e4e96c8cd7c114c46b7820bf57073af077d5",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-01T21:24:47+09:00",
+      "subject": "📝 [Doc]: #644 LZW の辞書と符号幅を図解",
+      "body": "- 既存の多段フィルタの解説に LZW と設定の例を追加する\n- EOD 欠落と ObjStm の扱いを言語ごとに示す\n\n背景:\n同じ圧縮データでも EarlyChange の設定が違うと別の位置で符号幅が切り替わる。\n\n採用理由:\n符号ごとの出力と辞書の変化を表にすると、260 が未登録でも読める理由を追える。\n\n影響とトレードオフ:\n既存の多段フィルタの解説の中で、LZW と Predictor の関係も確認できる。",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -19,7 +19,7 @@ PDF機能の実装に合わせて、仕様の読み方と実装の振る舞い\n | [暗号化辞書](encryption-dictionary.html) | Standard の6組と方式ごとの型・生成処理、crypt filter と Identity、鍵長の単位正規化、符号なし権限、未対応辞書の保持、間接参照と解析の境界、旧形式のMD5とRC4、リビジョン6のSHA-2、AESのIV・パディング・権限ブロック、[R2〜R4のファイル暗号鍵導出](encryption-dictionary.html#legacy-file-key)、[R5・R6のファイル暗号鍵と権限検証](encryption-dictionary.html#aes256-file-key)、[パスワード認証（Algorithm 6 / 7 / 11 / 12）と役割判定](encryption-dictionary.html#password-auth)、[オブジェクトの復号鍵と認証済みResolverへの適用（Algorithm 1 / 1.A）](encryption-dictionary.html#object-key)、[TypeScriptの暗号処理](encryption-dictionary.html#ts-crypto) | [Issue #651](https://github.com/DIO0550/pdfmod/issues/651) / [Issue #639](https://github.com/DIO0550/pdfmod/issues/639) / [Issue #640](https://github.com/DIO0550/pdfmod/issues/640) / [Issue #641](https://github.com/DIO0550/pdfmod/issues/641) / [Issue #642](https://github.com/DIO0550/pdfmod/issues/642) / [Issue #662](https://github.com/DIO0550/pdfmod/issues/662) / [Issue #663](https://github.com/DIO0550/pdfmod/issues/663) / [Issue #675](https://github.com/DIO0550/pdfmod/issues/675) / [Issue #676](https://github.com/DIO0550/pdfmod/issues/676) / [Issue #683](https://github.com/DIO0550/pdfmod/issues/683) / `packages/core/src/pdf/encryption/index.ts` / `rust/crates/core/src/encrypt/` / `rust/crates/core/src/resolver.rs` / [Issue #652](https://github.com/DIO0550/pdfmod/issues/652) / `packages/core/src/pdf/encryption/crypto/` |\n | [拡張グラフィックス状態](ext-gstate.html) | gs の名前解決、各パラメータ、Font の辞書指定、透明度、q/Q、警告と回復 | [Issue #667](https://github.com/DIO0550/pdfmod/issues/667) / `packages/core/src/content-stream/ext-gstate/index.ts` |\n | [パターンとシェーディング](patterns-shadings.html) | PatternType・ShadingType、着色と基底色、scn / SCN / sh、間接参照、Functionの未評価保持、警告と回復 | [Issue #677](https://github.com/DIO0550/pdfmod/issues/677) / `packages/core/src/content-stream/paint-resources/` / `packages/core/src/document/resources/pattern/` / `packages/core/src/document/resources/shading/` |\n-| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限 | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / `rust/crates/core/src/filter/chain.rs` |\n+| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / `rust/crates/core/src/filter/chain.rs` |\n \n ## 読み方\n ",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 41,
+          "deletions": 2,
+          "patch": "@@ -142,6 +142,7 @@\n       <a href=\"#dictionary\"><span>02</span>フィルタと設定の対応</a>\n       <a href=\"#example\"><span>03</span>バイト列を追う</a>\n       <a href=\"#limits\"><span>04</span>エラーとサイズ上限</a>\n+      <a href=\"#lzw\"><span>05</span>LZW の辞書と符号幅</a>\n     </nav>\n   </aside>\n   <main id=\"top\"><div class=\"wrap\">\n@@ -213,9 +214,47 @@\n         </div>\n       </div>\n       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>\n-      <p>PNG 予測子の行タグは復元結果に含まれないので、Flate 展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>\n+      <p>PNG 予測子の行タグは復元結果に含まれないので、Flate・LZW の展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>\n       <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>\n-      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85 と Flate（予測子を含む）です。画像やその他の未対応フィルタの展開は行いません。</p>\n+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、Flate、LZW です。Flate と LZW では共通の予測子を使います。画像やその他の未対応フィルタの展開は行いません。</p>\n+    </section>\n+    <section class=\"section\" id=\"lzw\">\n+      <div class=\"section-heading\"><span class=\"number\">05</span><h2>LZW の辞書と符号幅</h2></div>\n+      <p>LZW は、繰り返し現れるバイト列を短い番号に置き換える圧縮方式です。PDF にこの番号とバイト列の対応表が入っているわけではありません。読み手も同じ規則で対応表（辞書）を作り直します。</p>\n+      <p>次はストリーム辞書の抜粋です。まず LZW の符号を展開し、それから PNG の予測子を逆変換します。</p>\n+      <pre><code>&lt;&lt;\n+  <span class=\"key\">/Filter</span>      <span class=\"key\">/LZWDecode</span>\n+  <span class=\"key\">/DecodeParms</span> &lt;&lt; <span class=\"key\">/EarlyChange</span> <span class=\"value\">0</span> <span class=\"key\">/Predictor</span> <span class=\"value\">12</span> <span class=\"key\">/Columns</span> <span class=\"value\">4</span> &gt;&gt;\n+&gt;&gt;</code></pre>\n+      <p>次の表は、予測子を使わない別の例です。符号を1つずつ読み、出力と辞書がどう変わるかを追います。</p>\n+      <div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"LZW の辞書の組み立て\"><table>\n+        <thead><tr><th scope=\"col\">読んだ符号</th><th scope=\"col\">今回の出力</th><th scope=\"col\">辞書の変化</th></tr></thead>\n+        <tbody>\n+          <tr><td><code>256</code>（ClearTable）</td><td>なし</td><td>新しく作った項目と直前の列を消し、次の符号は9ビットで読む</td></tr>\n+          <tr><td><code>65</code></td><td>A</td><td>直前の列がないので追加しない</td></tr>\n+          <tr><td><code>66</code></td><td>B</td><td>258 → AB（直前の A ＋今回の先頭 B）</td></tr>\n+          <tr><td><code>258</code></td><td>AB</td><td>259 → BA（直前の B ＋今回の先頭 A）</td></tr>\n+          <tr><td><code>260</code></td><td>ABA</td><td>260 → ABA（直前の AB ＋その先頭 A）</td></tr>\n+          <tr><td><code>257</code>（EOD）</td><td>なし</td><td>終了。ここまでの出力は ABABABA</td></tr>\n+        </tbody>\n+      </table></div>\n+      <p><code>260</code> はその時点では未登録ですが、ちょうど次に登録される番号です。その場合だけ、直前の列とその先頭バイトから復元できます。これを KwKwK ケースと呼びます。<code>261</code> のように次の登録番号より先なら不正です。</p>\n+      <div class=\"card\">\n+        <div class=\"card-label\">次の登録番号がどこに達したら、次の符号の幅を変えるか</div>\n+        <div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"EarlyChange と符号幅の切替\"><table>\n+          <thead><tr><th scope=\"col\">幅の切替</th><th scope=\"col\">EarlyChange 1（既定）</th><th scope=\"col\">EarlyChange 0</th></tr></thead>\n+          <tbody>\n+            <tr><td>9 → 10 ビット</td><td>511</td><td>512</td></tr>\n+            <tr><td>10 → 11 ビット</td><td>1023</td><td>1024</td></tr>\n+            <tr><td>11 → 12 ビット</td><td>2047</td><td>2048</td></tr>\n+          </tbody>\n+        </table></div>\n+        <p>符号はバイトの上位ビットから連続して読みます。9ビットの符号なら1バイト目の8ビットと2バイト目の最上位1ビットを使い、次の符号は2バイト目の途中から読みます。符号幅を変えるときも ClearTable の直後も、バイトの境目までは飛ばしません。</p>\n+      </div>\n+      <div class=\"grid\">\n+        <div class=\"note\"><strong>満杯でも読み続ける</strong>辞書は符号4095までです。満杯になっても暗黙には消さず、既存の符号を12ビットで読み続けます。ClearTable が来たときだけ辞書と幅を初期状態に戻します。</div>\n+        <div class=\"note error\"><strong>壊れた入力は部分成功にしない</strong>pdfmod は EOD がない入力や展開上限を超える入力をエラーにします。先頭の ClearTable は省略でき、EOD の後ろの余りは読みません。</div>\n+      </div>\n     </section>\n   </div></main>\n </body>",
+          "patchLines": 58,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 2,
+          "patch": "@@ -156,12 +156,12 @@ PDF で**最も広く使われる可逆圧縮フィルタ**です。\n \n | 項目 | 方針 |\n | :--- | :--- |\n-| EOD 欠落・途中切断・空入力 | `LZWDECODE_FAILED` エラー |\n+| EOD 欠落・途中切断・空入力 | TypeScript は `LZWDECODE_FAILED`、Rust は `LzwError::MissingEod` |\n | 先頭の ClearTable 省略 | 初期辞書のまま展開を許容 |\n | `/EarlyChange` の検証 | 整数の `0` または `1` のみ受理（未指定時は `1`） |\n | 展開サイズ上限 | 既定 **100 MiB**。出力追加前に確認し超過時はエラー |\n | Predictor 連携 | 展開後に `/FlateDecode` と共通の `Predictor` で逆変換（XRef ストリームでも同一経路を使用） |\n-| ObjStm の制限 | ObjStm の `/DecodeParms` 非対応制限は維持（LZW の既定パラメータによる展開は可能） |\n+| ObjStm の設定 | TypeScript は `/DecodeParms` 非対応（LZW の既定設定による展開のみ）。Rust は共通のフィルタチェーンを使用 |\n \n ---\n ",
+          "patchLines": 15,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "docs/guides/README.md",
+      "status": "kept"
+    }
+  ]
+}
