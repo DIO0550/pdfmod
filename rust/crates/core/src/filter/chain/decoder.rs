@@ -34,18 +34,14 @@ impl DecodeLimits {
         self.output
     }
 
-    fn flate_output(self, params: &PredictorParams) -> usize {
+    fn inflate_limit(self, params: &PredictorParams) -> usize {
         if !params.algorithm().is_png() {
             return self.output;
         }
-        // PNG の 1 行は復元前だけフィルタタグ 1 バイトを持つ。
+        // 段の上限は復元結果に適用する。inflate では収まる行数分のタグも許す。
         let row_bytes = params.row_bytes().as_usize();
         let complete_rows = self.output / row_bytes;
-        let tagged_limit = self
-            .output
-            .saturating_sub(self.output % row_bytes)
-            .saturating_add(complete_rows);
-        self.intermediate.min(tagged_limit)
+        complete_rows.saturating_mul(row_bytes.saturating_add(1))
     }
 }
 
@@ -92,7 +88,7 @@ impl StageDecoder {
             return decode_zlib_bounded(input, limits.output());
         };
         let params = PredictorParams::from_dictionary(params, position)?;
-        let inflated = decode_zlib_bounded(input, limits.flate_output(&params))?;
+        let inflated = decode_zlib_bounded(input, limits.inflate_limit(&params))?;
         if params.algorithm() == PredictorAlgorithm::None {
             return Ok(inflated);
         }

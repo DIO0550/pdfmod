@@ -110,3 +110,28 @@ fn can_replace_stage_decoder_without_changing_chain_order_or_limits() {
         }
     );
 }
+
+#[test]
+fn png_row_tags_do_not_count_against_decoded_stage_output_limit() {
+    let dict =
+        dictionary(b"<< /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 4 >> >>");
+    let chain = FilterChain::from_dictionary(&dict).unwrap();
+    // zlib([0, b'a', b'b', b'c', b'd', 2, 0, 0, 0, 0]): Inflates to ten bytes across two tagged rows.
+    let compressed = b"\x78\x9c\x63\x48\x4c\x4a\x4e\x61\x62\x00\x02\x00\x0b\x9a\x01\x8d";
+
+    assert_eq!(
+        chain
+            .decode(compressed, ByteOffset::new(0), 8)
+            .unwrap()
+            .as_ref(),
+        b"abcdabcd"
+    );
+    assert!(matches!(
+        chain.decode(compressed, ByteOffset::new(0), 7).unwrap_err(),
+        FilterError::Stage {
+            stage: 1,
+            cause: FilterStageError::Flate(error),
+            ..
+        } if error.kind == FlateErrorKind::OutputLimitExceeded { limit: 5 }
+    ));
+}
