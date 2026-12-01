@@ -4,7 +4,7 @@
   "headBranch": "feature/643-rust-filter-chain",
   "baseBranch": "main",
   "mergeBase": "a1bba799e1276a646fb99f60c7acfbbc30e5bc87",
-  "head": "4184cd80c17bf38f9c79d5ec09d47297144856ac",
+  "head": "e08f4105f12f49bce63b1485442cb01315abb2c7",
   "groups": [
     {
       "label": "Rust",
@@ -31,7 +31,7 @@
           "path": "rust/crates/core/src/filter/chain.rs",
           "status": "A",
           "oldPath": null,
-          "additions": 174,
+          "additions": 195,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -40,7 +40,7 @@
           "path": "rust/crates/core/src/filter/chain/decoder.rs",
           "status": "A",
           "oldPath": null,
-          "additions": 101,
+          "additions": 97,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -49,7 +49,7 @@
           "path": "rust/crates/core/src/filter/chain/error.rs",
           "status": "A",
           "oldPath": null,
-          "additions": 68,
+          "additions": 73,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -121,7 +121,7 @@
           "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
           "status": "A",
           "oldPath": null,
-          "additions": 112,
+          "additions": 137,
           "deletions": 0,
           "changed": true,
           "target": "rust/crates/core/src/filter/chain.rs"
@@ -130,7 +130,7 @@
           "path": "rust/crates/core/src/filter/chain/tests/parse.rs",
           "status": "A",
           "oldPath": null,
-          "additions": 59,
+          "additions": 84,
           "deletions": 0,
           "changed": true,
           "target": "rust/crates/core/src/filter/chain.rs"
@@ -175,7 +175,7 @@
           "path": "docs/guides/stream-filter-chain.html",
           "status": "A",
           "oldPath": null,
-          "additions": 220,
+          "additions": 222,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -215,6 +215,10 @@
       },
       {
         "file": "rust/crates/core/src/filter/chain/tests/decode.rs",
+        "name": "png_row_tags_do_not_count_against_decoded_stage_output_limit"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/decode.rs",
         "name": "stops_at_unsupported_second_stage_and_preserves_its_name"
       },
       {
@@ -228,6 +232,10 @@
       {
         "file": "rust/crates/core/src/filter/chain/tests/parse.rs",
         "name": "rejects_invalid_entry_types"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/parse.rs",
+        "name": "rejects_more_than_the_maximum_number_of_filters_in_the_dictionary"
       },
       {
         "file": "rust/crates/core/src/object_stream/tests.rs",
@@ -473,6 +481,102 @@
           "deletions": 0,
           "patch": "@@ -0,0 +1,220 @@\n+<!doctype html>\n+<html lang=\"ja\">\n+<head>\n+  <meta charset=\"utf-8\">\n+  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n+  <title>PDFストリームの多段フィルタ — PDF仕様解説</title>\n+  <style>\n+    :root {\n+      --ink: #182f3c;\n+      --muted: #526b76;\n+      --paper: #f5f7f5;\n+      --line: #d7e2e1;\n+      --teal: #067666;\n+      --mint: #e6f4ef;\n+      --blue: #265bb3;\n+      --sky: #eaf1ff;\n+      --amber: #956000;\n+      --sand: #fff4db;\n+      --red: #ae3b42;\n+      --rose: #fff0ee;\n+      --nav-width: 250px;\n+    }\n+    * { box-sizing: border-box; }\n+    html { scroll-behavior: smooth; scroll-padding-top: 24px; }\n+    body {\n+      margin: 0;\n+      background: var(--paper);\n+      color: var(--ink);\n+      font: 18px/1.85 -apple-system, BlinkMacSystemFont,\n+        \"Hiragino Kaku Gothic ProN\", \"Yu Gothic\", Meiryo, sans-serif;\n+    }\n+    a { color: var(--blue); overflow-wrap: anywhere; }\n+    a:focus-visible, .table-wrap:focus-visible {\n+      outline: 3px solid #dd8c1f;\n+      outline-offset: 4px;\n+    }\n+    aside {\n+      position: fixed;\n+      inset: 0 auto 0 0;\n+      width: var(--nav-width);\n+      overflow: auto;\n+      background: #102e39;\n+      color: white;\n+      padding: 30px 23px;\n+    }\n+    .brand { font-size: 13px; font-weight: 750; letter-spacing: .14em; color: #8dddd0; }\n+    .nav-title { font-size: 23px; line-height: 1.6; margin: 25px 0; overflow-wrap: anywhere; }\n+    nav a {\n+      display: block;\n+      color: #d1e0e3;\n+      padding: 10px;\n+      margin: 5px 0;\n+      border-radius: 7px;\n+      font-size: 14px;\n+      line-height: 1.6;\n+      text-decoration: none;\n+    }\n+    nav a:hover, nav a[aria-current] { background: #204952; color: white; }\n+    nav span { color: #8dddd0; font-size: 11px; margin-right: 9px; }\n+    main { margin-left: var(--nav-width); padding: 55px 48px 60px; }\n+    .wrap { max-width: 980px; margin: auto; }\n+    .hero { border-bottom: 1px solid var(--line); padding: 12px 0 35px; }\n+    .eyebrow { font-size: 13px; color: var(--teal); letter-spacing: .12em; font-weight: 800; }\n+    h1 { font-size: clamp(32px, 4vw, 50px); line-height: 1.4; margin: 15px 0 22px; }\n+    h2 { font-size: 28px; line-height: 1.5; margin: 0; }\n+    p { margin: 14px 0; }\n+    .lead { font-size: 20px; color: var(--muted); }\n+    .section { padding: 48px 0 8px; scroll-margin-top: 24px; }\n+    .section-heading { display: flex; align-items: flex-start; gap: 17px; margin-bottom: 21px; }\n+    .number { border-top: 3px solid var(--teal); color: var(--teal); font-weight: 800; font-size: 15px; min-width: 33px; line-height: 2.6; }\n+    code { font: .88em/1.8 ui-monospace, SFMono-Regular, Consolas, monospace; background: #e9eeee; padding: 2px 5px; border-radius: 4px; overflow-wrap: anywhere; }\n+    pre { background: #142f3b; color: #eaf5f6; padding: 24px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15px; line-height: 1.85; }\n+    pre code { font-size: inherit; background: none; padding: 0; color: inherit; }\n+    .key { color: #89e0ce; }\n+    .value { color: #ffd688; }\n+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }\n+    .grid > * { min-width: 0; }\n+    .card { border: 1px solid var(--line); background: white; border-radius: 13px; padding: 24px; margin: 22px 0; }\n+    .card-label { font-size: 13px; color: var(--muted); font-weight: 750; letter-spacing: .07em; margin-bottom: 16px; }\n+    .note { border-left: 4px solid var(--teal); border-radius: 0 9px 9px 0; padding: 17px 21px; background: var(--mint); font-size: 16px; margin: 22px 0; }\n+    .note strong { display: block; color: var(--teal); }\n+    .note.warning { border-color: #c28c27; background: var(--sand); }\n+    .note.warning strong { color: var(--amber); }\n+    .note.error { border-color: var(--red); background: var(--rose); }\n+    .note.error strong { color: var(--red); }\n+    .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; margin: 22px 0; }\n+    table { border-collapse: collapse; width: 100%; background: white; font-size: 15px; line-height: 1.7; }\n+    th, td { text-align: left; vertical-align: top; padding: 14px 16px; border-bottom: 1px solid var(--line); }\n+    th { background: #eaf0ef; font-size: 13px; }\n+    tr:last-child td { border-bottom: 0; }\n+    .flow { max-width: 700px; margin: 0 auto; }\n+    .flow-box { padding: 18px; text-align: center; border: 1px solid var(--line); border-radius: 10px; background: #f7f9f8; overflow-wrap: anywhere; }\n+    .flow-box strong { display: block; }\n+    .flow-box.primary { border-color: var(--teal); background: var(--mint); }\n+    .flow-box.secondary { border-color: #adc3ea; background: var(--sky); }\n+    .flow-arrow { text-align: center; font-size: 14px; color: var(--muted); padding: 12px 0; }\n+    @media (max-width: 1000px) {\n+      :root { --nav-width: 210px; }\n+      main { padding: 38px 28px; }\n+      aside { padding: 27px 17px; }\n+    }\n+    @media (max-width: 760px) {\n+      body { font-size: 17px; }\n+      aside { position: static; width: auto; padding: 17px 20px; }\n+      .nav-title { display: none; }\n+      nav { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0 3px; }\n+      nav a { white-space: nowrap; font-size: 12px; margin: 0; padding: 6px 9px; }\n+      main { margin: 0; padding: 25px 20px 45px; }\n+      h1 { font-size: 34px; }\n+      h2 { font-size: 25px; }\n+      .lead { font-size: 18px; }\n+      .grid { grid-template-columns: 1fr; }\n+      .card { padding: 18px; }\n+      pre { font-size: 13px; padding: 18px; }\n+      th, td { padding: 11px; }\n+    }\n+    @media (prefers-reduced-motion: reduce) {\n+      html { scroll-behavior: auto; }\n+    }\n+    @media print {\n+      aside { display: none !important; }\n+      main { margin: 0; padding: 0; }\n+      body { background: white; font-size: 11pt; }\n+      h1 { font-size: 28pt; }\n+      h2 { font-size: 20pt; }\n+      .section { padding-top: 24px; }\n+      .card, pre, .note, .flow-box { break-inside: avoid; }\n+      pre { background: #eef2f4; color: #182f3c; }\n+      .key { color: var(--teal); }\n+      .value { color: var(--amber); }\n+      .table-wrap { overflow: visible; }\n+      a { color: inherit; }\n+    }\n+  </style>\n+</head>\n+<body>\n+  <aside>\n+    <div class=\"brand\">PDF SPEC GUIDE</div>\n+    <p class=\"nav-title\">ストリームの多段フィルタ</p>\n+    <nav aria-label=\"目次\">\n+      <a href=\"#order\"><span>01</span>展開する順番</a>\n+      <a href=\"#dictionary\"><span>02</span>フィルタと設定の対応</a>\n+      <a href=\"#example\"><span>03</span>バイト列を追う</a>\n+      <a href=\"#limits\"><span>04</span>エラーとサイズ上限</a>\n+    </nav>\n+  </aside>\n+  <main id=\"top\"><div class=\"wrap\">\n+    <header class=\"hero\">\n+      <div class=\"eyebrow\">STREAM FILTERS</div>\n+      <h1>PDFストリームの多段フィルタ</h1>\n+      <p class=\"lead\"><code>/Filter</code> は「どの順に元へ戻すか」、<code>/DecodeParms</code> は「各段にどの設定を渡すか」を指定します。前の段が作ったバイト列が、そのまま次の段の入力になります。</p>\n+    </header>\n+\n+    <section class=\"section\" id=\"order\">\n+      <div class=\"section-heading\"><span class=\"number\">01</span><h2>展開する順番</h2></div>\n+      <p>PDFストリームは、辞書とバイト列の組です。フィルタ（filter）はバイト列の表現を変換する処理で、ASCII85 はバイナリをテキストで運ぶための表現、Flate はデータを小さくする圧縮方式です。</p>\n+      <div class=\"card\">\n+        <div class=\"card-label\">読み手は /Filter の配列を左からたどる</div>\n+        <div class=\"flow\" role=\"group\" aria-label=\"ASCII85を戻してからFlateを展開する流れ\">\n+          <div class=\"flow-box\"><strong>PDF内のバイト列</strong>ASCII85 の文字列</div>\n+          <div class=\"flow-arrow\" aria-hidden=\"true\">↓</div>\n+          <div class=\"flow-box primary\"><strong>第1段 /ASCII85Decode</strong>文字列を zlib 形式のバイナリに戻す</div>\n+          <div class=\"flow-arrow\" aria-hidden=\"true\">↓</div>\n+          <div class=\"flow-box secondary\"><strong>第2段 /FlateDecode</strong>zlib を展開し、指定があれば予測子も逆変換する</div>\n+          <div class=\"flow-arrow\" aria-hidden=\"true\">↓</div>\n+          <div class=\"flow-box\"><strong>元のバイト列</strong>xref なら固定長レコード、ObjStm ならオブジェクト列</div>\n+        </div>\n+      </div>\n+      <p>書き手は逆順です。先に Flate で圧縮し、出てきたバイナリを後から ASCII85 で文字にします。読み手が最初に Flate を試しても、入力はまだ zlib 形式ではありません。</p>\n+    </section>\n+\n+    <section class=\"section\" id=\"dictionary\">\n+      <div class=\"section-heading\"><span class=\"number\">02</span><h2>フィルタと設定の対応</h2></div>\n+      <p>次はストリーム辞書の抜粋です。<code>&lt;&lt; … &gt;&gt;</code> は辞書、<code>[ … ]</code> は配列、<code>/</code> で始まる語は PDF の名前です。</p>\n+      <pre><code>&lt;&lt;\n+  <span class=\"key\">/Filter</span>      [<span class=\"key\">/ASCII85Decode</span> <span class=\"key\">/FlateDecode</span>]\n+  <span class=\"key\">/DecodeParms</span> [<span class=\"value\">null</span> &lt;&lt; <span class=\"key\">/Predictor</span> <span class=\"value\">12</span> <span class=\"key\">/Columns</span> <span class=\"value\">4</span> &gt;&gt;]\n+&gt;&gt;</code></pre>\n+      <div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"フィルタと設定の対応\"><table>\n+        <thead><tr><th scope=\"col\">段</th><th scope=\"col\">/Filter</th><th scope=\"col\">/DecodeParms</th></tr></thead>\n+        <tbody>\n+          <tr><td>1</td><td><code>/ASCII85Decode</code></td><td><code>null</code>。設定なし</td></tr>\n+          <tr><td>2</td><td><code>/FlateDecode</code></td><td><code>/Predictor 12 /Columns 4</code>。PNG予測子の逆変換に使う</td></tr>\n+        </tbody>\n+      </table></div>\n+      <p>設定がすべて不要なら <code>/DecodeParms</code> ごと省略できます。2段目だけに設定を渡すなら、1段目の位置を <code>null</code> で埋めます。フィルタが1段で名前指定の場合は、設定を単一の辞書で書けます。</p>\n+      <div class=\"note\"><strong>配列でも1段は1段</strong>\n+        <code>/Filter [/FlateDecode] /DecodeParms [null]</code> も1段です。pdfmod は1段の場合、単一辞書と1要素の設定配列のどちらも受理します。\n+      </div>\n+    </section>\n+\n+    <section class=\"section\" id=\"example\">\n+      <div class=\"section-heading\"><span class=\"number\">03</span><h2>バイト列を追う</h2></div>\n+      <p>予測子（predictor）は、元の値そのものではなく近くの値との差などを保存し、圧縮しやすくする方法です。上の <code>/Columns 4</code> は、既定の1色・8ビットと組み合わせると1行4バイトを意味します。</p>\n+      <div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"復元前後のバイト列\"><table>\n+        <thead><tr><th scope=\"col\">Flate展開直後の1行</th><th scope=\"col\">行の先頭バイト</th><th scope=\"col\">逆変換後</th></tr></thead>\n+        <tbody>\n+          <tr><td><code>00 61 62 63 64</code></td><td><code>00</code>（None）そのまま使う</td><td><code>61 62 63 64</code>（abcd）</td></tr>\n+          <tr><td><code>02 00 00 00 00</code></td><td><code>02</code>（Up）上の行の同じ位置に差分を足す</td><td><code>61 62 63 64</code>（abcd）</td></tr>\n+        </tbody>\n+      </table></div>\n+      <p>ここで数字は16進数です。先頭バイトは復元の指示なので、最終結果には入りません。10バイトの展開結果から行頭の2バイトが消え、元の8バイト <code>abcdabcd</code> に戻ります。ASCII85 のデコーダにはこの行構造は関係ありません。</p>\n+    </section>\n+\n+    <section class=\"section\" id=\"limits\">\n+      <div class=\"section-heading\"><span class=\"number\">04</span><h2>エラーとサイズ上限</h2></div>\n+      <div class=\"grid\">\n+        <div class=\"note error\"><strong>展開前に止まる</strong>\n+          <code>/Filter</code> が2要素なのに <code>/DecodeParms [null]</code> が1要素なら、段数不一致です。勝手に不足を補わず、辞書を読み取る時点で止めます。\n+        </div>\n+        <div class=\"note warning\"><strong>実行中に止まる</strong>\n+          <code>[/ASCII85Decode /Unknown]</code> では、ASCII85 の展開が成功してから第2段 <code>/Unknown</code> が未対応だと報告します。第1段のデータが壊れていれば、先に第1段のエラーが返ります。\n+        </div>\n+      </div>\n+      <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>\n+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85 と Flate（予測子を含む）です。画像やその他の未対応フィルタの展開は行いません。</p>\n+    </section>\n+  </div></main>\n+</body>\n+</html>",
           "patchLines": 221,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sha": "c81c1f1492d4261cc9c7403d14da6c51cd4734de",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-01T20:15:54+09:00",
+      "subject": "🐛 [Bug Fix]: #643 PNG 行タグと復元後の上限を分ける",
+      "body": "復元後の上限に収まる完全行の数からタグ込みの inflate 上限を求める。8 バイトの復元が上限 8 で成功し、7 で失敗することを検証する。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 8,
+          "patch": "@@ -34,18 +34,14 @@ impl DecodeLimits {\n         self.output\n     }\n \n-    fn flate_output(self, params: &PredictorParams) -> usize {\n+    fn inflate_limit(self, params: &PredictorParams) -> usize {\n         if !params.algorithm().is_png() {\n             return self.output;\n         }\n-        // PNG の 1 行は復元前だけフィルタタグ 1 バイトを持つ。\n+        // 段の上限は復元結果に適用する。inflate では収まる行数分のタグも許す。\n         let row_bytes = params.row_bytes().as_usize();\n         let complete_rows = self.output / row_bytes;\n-        let tagged_limit = self\n-            .output\n-            .saturating_sub(self.output % row_bytes)\n-            .saturating_add(complete_rows);\n-        self.intermediate.min(tagged_limit)\n+        complete_rows.saturating_mul(row_bytes.saturating_add(1))\n     }\n }\n \n@@ -92,7 +88,7 @@ impl StageDecoder {\n             return decode_zlib_bounded(input, limits.output());\n         };\n         let params = PredictorParams::from_dictionary(params, position)?;\n-        let inflated = decode_zlib_bounded(input, limits.flate_output(&params))?;\n+        let inflated = decode_zlib_bounded(input, limits.inflate_limit(&params))?;\n         if params.algorithm() == PredictorAlgorithm::None {\n             return Ok(inflated);\n         }",
+          "patchLines": 31,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 25,
+          "deletions": 0,
+          "patch": "@@ -110,3 +110,28 @@ fn can_replace_stage_decoder_without_changing_chain_order_or_limits() {\n         }\n     );\n }\n+\n+#[test]\n+fn png_row_tags_do_not_count_against_decoded_stage_output_limit() {\n+    let dict =\n+        dictionary(b\"<< /Filter /FlateDecode /DecodeParms << /Predictor 12 /Columns 4 >> >>\");\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+    // zlib([0, b'a', b'b', b'c', b'd', 2, 0, 0, 0, 0]): Inflates to ten bytes across two tagged rows.\n+    let compressed = b\"\\x78\\x9c\\x63\\x48\\x4c\\x4a\\x4e\\x61\\x62\\x00\\x02\\x00\\x0b\\x9a\\x01\\x8d\";\n+\n+    assert_eq!(\n+        chain\n+            .decode(compressed, ByteOffset::new(0), 8)\n+            .unwrap()\n+            .as_ref(),\n+        b\"abcdabcd\"\n+    );\n+    assert!(matches!(\n+        chain.decode(compressed, ByteOffset::new(0), 7).unwrap_err(),\n+        FilterError::Stage {\n+            stage: 1,\n+            cause: FilterStageError::Flate(error),\n+            ..\n+        } if error.kind == FlateErrorKind::OutputLimitExceeded { limit: 5 }\n+    ));\n+}",
+          "patchLines": 29,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "ce18c1f705fdaae93111e5d472be0daec166419e",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-01T20:16:08+09:00",
+      "subject": "🐛 [Bug Fix]: #643 フィルタ配列の段数を制限する",
+      "body": "辞書から段を作る前に最大 16 段を検査する。検証済みの配列は読み取り専用の型に包み、後から上限を破れないようにする。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 24,
+          "deletions": 3,
+          "patch": "@@ -16,6 +16,9 @@ use error::{FilterError, FilterStageError};\n /// フィルタ出力の既定上限（段ごとに 100 MiB）。\n pub const DEFAULT_STAGE_OUTPUT_LIMIT: usize = 100 * 1024 * 1024;\n \n+/// 1 ストリームの展開段数の上限。\n+pub const MAX_FILTER_STAGES: usize = 16;\n+\n /// 1 個のフィルタ名と、そのフィルタにだけ渡すパラメータ。\n #[derive(Debug)]\n pub struct FilterStage<'a> {\n@@ -50,6 +53,17 @@ impl<'a> FilterStage<'a> {\n     }\n }\n \n+/// 元の配列順を保持する。要素数は [`MAX_FILTER_STAGES`] を超えない。\n+#[derive(Debug)]\n+pub struct FilterStages<'a>(Vec<FilterStage<'a>>);\n+\n+impl<'a> FilterStages<'a> {\n+    /// 検証済みの段を宣言順で借用する。\n+    pub fn as_slice(&self) -> &[FilterStage<'a>] {\n+        self.0.as_slice()\n+    }\n+}\n+\n /// 元の `/Filter` の形式を保持する。各段の名前とパラメータは辞書から借用する。\n #[derive(Debug)]\n pub enum FilterChain<'a> {\n@@ -58,7 +72,7 @@ pub enum FilterChain<'a> {\n     /// `/Filter /Name`。\n     Name(FilterStage<'a>),\n     /// `/Filter [/Name ...]`。1 要素でも配列として扱う。\n-    Array(Vec<FilterStage<'a>>),\n+    Array(FilterStages<'a>),\n }\n \n impl<'a> FilterChain<'a> {\n@@ -75,13 +89,20 @@ impl<'a> FilterChain<'a> {\n                 FilterStage::from_object(name, params.first()).map(Self::Name)\n             }\n             Some(PdfObject::Array(filters)) => {\n-                let params = Self::matching_params(params, filters.len())?;\n+                let count = filters.len();\n+                if count > MAX_FILTER_STAGES {\n+                    return Err(FilterError::TooManyStages {\n+                        limit: MAX_FILTER_STAGES,\n+                        actual: count,\n+                    });\n+                }\n+                let params = Self::matching_params(params, count)?;\n                 let stages = filters\n                     .iter()\n                     .enumerate()\n                     .map(|(i, filter)| FilterStage::from_object(filter, params.get(i)))\n                     .collect::<Result<_, _>>()?;\n-                Ok(Self::Array(stages))\n+                Ok(Self::Array(FilterStages(stages)))\n             }\n             Some(other) => Err(FilterError::InvalidFilterType(other.kind())),\n         }",
+          "patchLines": 60,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 0,
+          "patch": "@@ -28,6 +28,8 @@ pub enum FilterError {\n     InvalidDecodeParmsType(ObjectKind),\n     /// フィルタと渡されたパラメータの要素数が一致しない。\n     DecodeParmsCountMismatch { filters: usize, params: usize },\n+    /// 1 ストリームに指定されたフィルタ段数が上限を超える。\n+    TooManyStages { limit: usize, actual: usize },\n     /// 指定された段の展開が失敗した。\n     Stage {\n         /// PDF の配列順を 1 から数えた段番号。\n@@ -52,6 +54,9 @@ impl fmt::Display for FilterError {\n                     \"/Filter has {filters} entries but /DecodeParms has {params}\"\n                 )\n             }\n+            Self::TooManyStages { limit, actual } => {\n+                write!(out, \"/Filter has {actual} stages (limit: {limit})\")\n+            }\n             Self::Stage { stage, name, cause } => {\n                 write!(out, \"filter stage {stage} /\")?;\n                 for &byte in name.as_bytes() {",
+          "patchLines": 19,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/parse.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 25,
+          "deletions": 0,
+          "patch": "@@ -14,6 +14,7 @@ fn distinguishes_single_name_from_single_element_array() {\n     let FilterChain::Array(stages) = FilterChain::from_dictionary(&array).unwrap() else {\n         panic!(\"expected filter array\");\n     };\n+    let stages = stages.as_slice();\n     assert_eq!(stages.len(), 1);\n     assert_eq!(stages[0].name().as_bytes(), b\"FlateDecode\");\n     assert!(stages[0].params().is_none());\n@@ -57,3 +58,27 @@ fn rejects_invalid_entry_types() {\n         );\n     }\n }\n+\n+#[test]\n+fn rejects_more_than_the_maximum_number_of_filters_in_the_dictionary() {\n+    let at_limit = format!(\n+        \"<< /Filter [{}] >>\",\n+        \" /FlateDecode\".repeat(MAX_FILTER_STAGES)\n+    );\n+    let dict = dictionary(at_limit.as_bytes());\n+    let FilterChain::Array(stages) = FilterChain::from_dictionary(&dict).unwrap() else {\n+        panic!(\"expected a filter array\");\n+    };\n+    assert_eq!(stages.as_slice().len(), MAX_FILTER_STAGES);\n+\n+    let actual = MAX_FILTER_STAGES + 1;\n+    let over_limit = format!(\"<< /Filter [{}] >>\", \" /FlateDecode\".repeat(actual));\n+    let dict = dictionary(over_limit.as_bytes());\n+    assert_eq!(\n+        FilterChain::from_dictionary(&dict).unwrap_err(),\n+        FilterError::TooManyStages {\n+            limit: MAX_FILTER_STAGES,\n+            actual\n+        }\n+    );\n+}",
+          "patchLines": 36,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "e08f4105f12f49bce63b1485442cb01315abb2c7",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-01T20:16:23+09:00",
+      "subject": "📝 [Doc]: #643 PNG 行タグとフィルタ段数の上限を記載する",
+      "body": "",
+      "files": [
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 0,
+          "patch": "@@ -213,6 +213,8 @@\n         </div>\n       </div>\n       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>\n+      <p>PNG 予測子の行タグは復元結果に含まれないので、Flate 展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>\n+      <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>\n       <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85 と Flate（予測子を含む）です。画像やその他の未対応フィルタの展開は行いません。</p>\n     </section>\n   </div></main>",
+          "patchLines": 9,
           "truncated": false,
           "hunkOpeningLines": [
             {
