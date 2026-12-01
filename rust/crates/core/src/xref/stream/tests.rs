@@ -1,7 +1,10 @@
 use super::*;
+use crate::filter::chain::error::{FilterError, FilterStageError};
+use crate::filter::error::FlateErrorKind;
 use crate::object::free_object_number::FreeObjectNumber;
 use crate::object::generation_number::GenerationNumber;
 use crate::object::indirect_ref::IndirectRef;
+use crate::object::name::PdfName;
 use crate::object::object_id::ObjectId;
 use crate::xref::entry::XRefEntry;
 
@@ -436,7 +439,14 @@ fn reject_unsupported_filter() {
         b"abc",
     );
     let err = ParsedXRefStream::parse(&unsupported, ByteOffset::new(0)).unwrap_err();
-    assert_eq!(err.kind, XRefErrorKind::UnsupportedFilter);
+    assert_eq!(
+        err.kind,
+        XRefErrorKind::Filter(FilterError::Stage {
+            stage: 1,
+            name: PdfName::from("ASCIIHexDecode"),
+            cause: FilterStageError::Unsupported,
+        }),
+    );
 }
 
 #[test]
@@ -486,7 +496,14 @@ fn reject_corrupted_stream_data() {
         &corrupted,
     );
     let err = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();
-    assert_eq!(err.kind, XRefErrorKind::StreamDecodeFailed);
+    assert!(matches!(
+        err.kind,
+        XRefErrorKind::Filter(FilterError::Stage {
+            stage: 1,
+            cause: FilterStageError::Flate(_),
+            ..
+        })
+    ));
 }
 
 #[test]
@@ -499,7 +516,14 @@ fn reject_compressed_output_exceeding_xref_limit() {
         &compressed,
     );
     let err = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();
-    assert_eq!(err.kind, XRefErrorKind::StreamDecodeFailed);
+    assert!(matches!(
+        err.kind,
+        XRefErrorKind::Filter(FilterError::Stage {
+            stage: 1,
+            cause: FilterStageError::Flate(error),
+            ..
+        }) if error.kind == FlateErrorKind::OutputLimitExceeded { limit: 3 }
+    ));
 }
 
 #[test]
@@ -565,4 +589,42 @@ fn reject_invalid_decode_parms_type() {
             ..
         }
     ));
+}
+
+#[test]
+fn xref_cascade_keeps_intermediate_data_larger_than_final_record_size() {
+    // ASCII85(zlib(PNG tag + xref record)). The intermediate zlib data is longer than 4 bytes.
+    let pdf = make_stream_object(
+        10,
+        0,
+        "/Type /XRef /Size 2 /Index [1 1] /W [1 2 1] /Filter [/ASCII85Decode /FlateDecode] /DecodeParms [null << /Predictor 12 /Columns 4 >>]",
+        b"Gar8OA7T'J!!!E-!r~>",
+    );
+    let stream = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap();
+    assert_eq!(
+        stream.table().get(ObjectNumber::new(1).unwrap()),
+        Some(&XRefEntry::InUse {
+            offset: ByteOffset::new(256),
+            generation: GenerationNumber::new(0),
+        })
+    );
+}
+
+#[test]
+fn xref_cascade_reports_unsupported_filter_at_second_stage() {
+    let pdf = make_stream_object(
+        10,
+        0,
+        "/Type /XRef /Size 1 /W [1 1 1] /Filter [/ASCII85Decode /Unknown]",
+        b"z~>",
+    );
+    let error = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();
+    assert_eq!(
+        error.kind,
+        XRefErrorKind::Filter(FilterError::Stage {
+            stage: 2,
+            name: PdfName::from("Unknown"),
+            cause: FilterStageError::Unsupported,
+        }),
+    );
 }
