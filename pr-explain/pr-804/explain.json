@@ -1,0 +1,666 @@
+{
+  "version": 1,
+  "pr": 804,
+  "issue": 644,
+  "sha": "5513e4e96c8cd7c114c46b7820bf57073af077d5",
+  "overview": {
+    "title": "古い PDF で使われる LZW を Rust で展開する",
+    "lead": "符号の読み取り、辞書の復元、既存の予測子への受け渡しの順に読むと処理が追いやすい。",
+    "before": [
+      {
+        "text": "Rust のストリーム処理は /LZWDecode を未対応として返した。"
+      }
+    ],
+    "after": [
+      {
+        "text": "9〜12ビットの符号を戻して、xref や ObjStm の解析へ渡す。EarlyChange は0と1に対応する。"
+      },
+      {
+        "text": "EOD の欠落、未登録符号、上限超過を段の失敗として返し、途中の結果は渡さない。"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "path": "rust/crates/core/src/filter/chain/decoder.rs",
+      "name": "展開段",
+      "role": "フィルタ名を選び、圧縮解除の後に予測子を適用する。"
+    },
+    {
+      "path": "rust/crates/core/src/filter/lzw.rs",
+      "name": "展開ループ",
+      "role": "符号の幅と解釈、直前の列、出力上限を扱う。"
+    },
+    {
+      "path": "rust/crates/core/src/filter/lzw/code_reader.rs",
+      "name": "ビットの読み取り",
+      "role": "上位ビットから符号を抜き出し、余ったビットを残す。"
+    },
+    {
+      "path": "rust/crates/core/src/filter/lzw/dictionary.rs",
+      "name": "動的な辞書",
+      "role": "接頭辞と末尾バイトから列を復元する。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "decompress",
+      "from": "rust/crates/core/src/filter/chain/decoder.rs",
+      "to": "rust/crates/core/src/filter/lzw.rs",
+      "kind": "cmd",
+      "name": "LZW を展開",
+      "code": "lzw::decode",
+      "via": "call",
+      "payload": "圧縮データ、検証済みの EarlyChange、展開上限",
+      "returns": "予測子を戻す前のバイト列または LZW エラー",
+      "status": "added"
+    },
+    {
+      "id": "read-code",
+      "from": "rust/crates/core/src/filter/lzw.rs",
+      "to": "rust/crates/core/src/filter/lzw/code_reader.rs",
+      "kind": "qry",
+      "name": "次の符号を読む",
+      "code": "reader.read(width)",
+      "via": "call",
+      "payload": "次の符号の幅",
+      "returns": "符号、または入力の終わり",
+      "status": "added"
+    },
+    {
+      "id": "expand-phrase",
+      "from": "rust/crates/core/src/filter/lzw.rs",
+      "to": "rust/crates/core/src/filter/lzw/dictionary.rs",
+      "kind": "qry",
+      "name": "符号から列を復元",
+      "code": "expand_reversed",
+      "via": "call",
+      "payload": "登録済みの符号と作業領域",
+      "returns": "逆順の列と先頭バイト",
+      "status": "added"
+    }
+  ],
+  "flows": [
+    {
+      "id": "lzw-flow",
+      "label": "LZW で展開する流れ",
+      "steps": [
+        "decompress",
+        "read-code",
+        "expand-phrase"
+      ]
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "8871fc75f8e265fb3edd752a82ecbade69ce1abc",
+      "phase": "core",
+      "role": "Rust のフィルタチェーンに LZW を追加",
+      "why": "既存の xref と ObjStm の経路で、LZW 固有の失敗を区別しながら展開できるようにする。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "start": 4,
+          "end": 4,
+          "text": "モジュールの説明に LZW を追加する。名前で選べる圧縮方式の一覧が、展開できる範囲とそろう。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "start": 13,
+          "end": 15,
+          "text": "LZW の内部処理は非公開のまま、呼び出し側が失敗を判別するための型だけを再公開する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 8,
+          "end": 8,
+          "text": "段の選択側から LZW と検証済みの設定型を使えるようにする。辞書やビット読み取りの実装は展開器の内側に置く。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 38,
+          "end": 45,
+          "text": "段の出力上限と予測子の行幅を受け取り、PNG のときだけ収まる行数分のタグを上限へ足す。最終出力に含まれないタグのせいで正しいデータを拒否しない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 48,
+          "end": 65,
+          "text": "辞書がなければ展開だけを行う。辞書があれば共通の設定を読み、圧縮解除の後に必要な場合だけ逆変換する。Flate と LZW で順序や行タグの扱いをそろえる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 69,
+          "end": 72,
+          "text": "選択可能な展開器に Lzw を追加して、未対応フィルタと分ける。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 78,
+          "end": 81,
+          "text": "名前が LZWDecode の段を LZW 処理へ割り当てる。既存のフィルタチェーンを利用する xref と ObjStm にも適用される。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 96,
+          "end": 101,
+          "text": "Flate は zlib を渡し、展開と予測子のどちらの失敗も従来の Flate エラー分類を保つ。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 102,
+          "end": 111,
+          "text": "LZW の段だけが EarlyChange を検証する。LZW の符号列自体の失敗は Lzw、行の逆変換や設定の失敗は Predictor として段へ返す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 80,
+          "end": 96,
+          "text": "Flate 専用だった予測子の呼び出しを削除し、共通処理に移す。同じ逆変換とサイズ判定をもう一つ作る必要がなくなる。",
+          "side": "old"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 5,
+          "end": 5,
+          "text": "LzwError を段の公開エラー型から参照する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 18,
+          "end": 21,
+          "text": "LZW データの不正と予測子の失敗を別のケースで保持する。どちらも段番号とフィルタ名は上位の型が保持する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests.rs",
+          "start": 5,
+          "end": 5,
+          "text": "LZW を実際のストリーム辞書で選ぶテストを既存のチェーンテストに加える。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+          "start": 7,
+          "end": 32,
+          "text": "ASCII85 の後に LZW を適用し、2行のタグ込み10バイトを元の8バイトへ戻す。最終上限7では2行が収まらず、第2段の展開で止まる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+          "start": 35,
+          "end": 61,
+          "text": "整数2と名前型の EarlyChange を渡し、圧縮データを読む前に値不正と型不正を区別する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+          "start": 64,
+          "end": 88,
+          "text": "LZW として展開できる符号列を渡し、行頭が有効な Sub タグなら復元し、不正なら位置付きの Predictor エラーにする。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 1,
+          "end": 15,
+          "text": "ビットを読む側と辞書を別の部品にし、制御符号の番号を展開ループで扱う。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 16,
+          "end": 28,
+          "text": "EarlyChange の型と値、終端欠落、辞書にない符号、サイズ超過を分ける。呼び出し側はどの段で何が起きたか特定できる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 30,
+          "end": 49,
+          "text": "PDF の辞書から EarlyChange を読み、未指定なら1、指定があれば整数0か1に限定する。幅の計算に検証済みの2種類だけを渡す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 51,
+          "end": 63,
+          "text": "次に登録する符号と EarlyChange を足し、表現に要るビット数を求める。12ビットに上限を置き、満杯でも幅を13へ増やさない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 65,
+          "end": 83,
+          "text": "現在の幅から次の符号を読み、EOD は完了、ClearTable は辞書だけ初期化、それ以外は出力へ進める。読めない場合は欠落エラーで打ち切る。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 85,
+          "end": 97,
+          "text": "辞書・前の符号・一時領域・出力を分離して持つ。ClearTable は辞書と前の符号だけを消し、すでに展開した出力も入力の読み取り位置も保つ。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 99,
+          "end": 116,
+          "text": "次の登録番号自身を受けた場合だけ、直前の符号を復元元に使う。直前がない場合や他の未登録の符号はエラーにする。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 117,
+          "end": 125,
+          "text": "復元した列と KwKwK で追加する先頭バイトの合計を、残りの出力上限と比較する。収まるときだけ正順で出力する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 127,
+          "end": 132,
+          "text": "直前の符号＋今回の先頭バイトを辞書へ追加し、今回の符号を次の復元に備えて保持する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 135,
+          "end": 135,
+          "text": "展開器のテストを正常・境界・不正の観点で読み込む。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/code_reader.rs",
+          "start": 1,
+          "end": 19,
+          "text": "入力は借用し、次のバイト位置と余ったビットを保持する。符号ごとにデータを作り直さない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/code_reader.rs",
+          "start": 21,
+          "end": 23,
+          "text": "まだ残っているビットがあれば、直前に読み込んだバイトが次の符号の開始位置になる。破損時の相対位置に使う。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/code_reader.rs",
+          "start": 26,
+          "end": 33,
+          "text": "足りない分だけ後続のバイトを取り込み、古いビットは上位に残す。入力が尽きたら途中の符号は返さない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/code_reader.rs",
+          "start": 35,
+          "end": 39,
+          "text": "右シフトで必要な上位ビットを取り出し、低位に余ったビットだけを次回へ残す。9〜12ビットの境界をバイト境界と混同しない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/dictionary.rs",
+          "start": 1,
+          "end": 22,
+          "text": "0〜255 は値から直接取り出せるため格納しない。可変の辞書は258から連続し、長さから次の番号を計算できる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/dictionary.rs",
+          "start": 24,
+          "end": 29,
+          "text": "満杯では新規登録を止める。過去のコードを再利用できるよう、ClearTable まで上書きしない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/dictionary.rs",
+          "start": 31,
+          "end": 44,
+          "text": "番号から接尾バイトを集めて小さい接頭辞へたどる。単一バイトへ達したら復元でき、存在しない参照は None を返す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests.rs",
+          "start": 1,
+          "end": 11,
+          "text": "既知の圧縮バイト列から通常参照と KwKwK を含む ABABABA が得られることを確認する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests.rs",
+          "start": 13,
+          "end": 18,
+          "text": "途中の ClearTable と後続コードをバイト境界へ揃えずに格納し、古い辞書と前の符号を使わないことを確認する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests.rs",
+          "start": 20,
+          "end": 25,
+          "text": "先頭クリアなしの入力が読め、EOD より後ろのビットとバイトは結果に入らない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+          "start": 3,
+          "end": 21,
+          "text": "明示した幅と符号の組を MSB 順でパックし、展開器の幅切替ロジックと独立したテスト入力を作る。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+          "start": 23,
+          "end": 63,
+          "text": "EarlyChange の両設定で9→10、10→11、11→12ビットへ切り替わった直後に EOD を置く。誤った幅では解釈できないことも確認する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+          "start": 65,
+          "end": 86,
+          "text": "4095まで埋めてから既存の4095を再参照する。満杯で辞書を消さず、明示クリア後だけ新しい9ビット辞書へ戻る。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+          "start": 88,
+          "end": 101,
+          "text": "出力が上限と一緒なら成功し、特殊ケースの追加1バイトも上限に数える。データなしの上限0も確認する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/boundary.rs",
+          "start": 103,
+          "end": 135,
+          "text": "ストリーム辞書の EarlyChange 省略、1、0 を実際にパースし、それぞれの切替時点に合ったデータで展開する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/malformed.rs",
+          "start": 3,
+          "end": 14,
+          "text": "文字を出力できていても EOD がなければ結果を返さない。圧縮入力が空の場合も同じ理由になる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw/tests/malformed.rs",
+          "start": 16,
+          "end": 29,
+          "text": "次の登録番号を飛ばした符号と、クリア直後に直前の列を要求する符号を別の入力で拒否する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "start": 21,
+          "end": 21,
+          "text": "クレートの導入説明に、実際にサポートする ASCII85、Flate、LZW と共通予測子をそろえる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream/tests.rs",
+          "start": 465,
+          "end": 477,
+          "text": "実バイト列の ObjStm を LZW で展開し、ヘッダが指すオブジェクト10から整数42を読み出す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "start": 631,
+          "end": 650,
+          "text": "LZW と Sub 予測子で記録した xref を復元して、オフセット299と世代番号43を持つエントリを得る。",
+          "side": "new"
+        }
+      ],
+      "flows": [
+        "lzw-flow"
+      ]
+    },
+    {
+      "sha": "5513e4e96c8cd7c114c46b7820bf57073af077d5",
+      "phase": "fin",
+      "role": "辞書と符号の読み方を解説",
+      "why": "圧縮された符号列と、PDF に書く展開設定がどうつながるか追えるようにする。",
+      "notes": [
+        {
+          "path": "docs/guides/README.md",
+          "start": 22,
+          "end": 22,
+          "text": "解説一覧から既存の多段フィルタガイド内に追加した LZW 節へ直接移動できるようにする。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 145,
+          "end": 145,
+          "text": "目次に LZW の個別節を加え、既存の内容と同じ導線で参照できるようにする。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 217,
+          "end": 217,
+          "text": "PNG の行タグ分を圧縮解除の上限へ足す扱いが、両フィルタに共通であることを示す。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 219,
+          "end": 219,
+          "text": "Rust の対応する圧縮方式に LZW を追加し、予測子との関係を示す。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 221,
+          "end": 230,
+          "text": "LZW の仕組みを紹介し、EarlyChange と PNG 予測子を持つ PDF 辞書の例を色分けする。次の符号表は予測子なしの例と区別する。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 231,
+          "end": 242,
+          "text": "各符号を読み取ったときの出力と次の辞書項目を表にする。符号260は未登録でも特例で作れ、番号を飛ばす入力は拒否する。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 243,
+          "end": 253,
+          "text": "EarlyChange ごとの幅切替を対比し、符号の境界がバイト境界と揃わない点を説明する。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 254,
+          "end": 257,
+          "text": "辞書満杯で続行する規則と EOD 欠落のエラー方針を示す。",
+          "side": "new"
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "start": 159,
+          "end": 159,
+          "text": "欠落時に Rust で返す分類を既存の TypeScript の分類と区別して明示する。",
+          "side": "new"
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "start": 164,
+          "end": 164,
+          "text": "ObjStm の DecodeParms 制限は TypeScript の制限で、Rust は共通のチェーンを通ることを示す。",
+          "side": "new"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "lzw-width",
+      "label": "LZW の境界",
+      "file": "rust/crates/core/src/filter/lzw/tests/boundary.rs"
+    },
+    {
+      "id": "lzw-malformed",
+      "label": "壊れた圧縮入力",
+      "file": "rust/crates/core/src/filter/lzw/tests/malformed.rs"
+    },
+    {
+      "id": "lzw-chain",
+      "label": "多段フィルタと予測子",
+      "file": "rust/crates/core/src/filter/chain/tests/lzw.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "width",
+      "suite": "lzw-width",
+      "name": "grows_width_at_each_boundary_in_both_modes",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "EOD 自体にも切替後のビット幅が適用されることを保証する。",
+      "given": "両設定の切替直後に新しい幅で EOD を置いた符号列。",
+      "when": "符号列と明示した EarlyChange を渡して展開する。",
+      "then": "9→10、10→11、11→12ビットのすべてで指定数の文字を展開する。"
+    },
+    {
+      "id": "full",
+      "suite": "lzw-width",
+      "name": "keeps_all_dictionary_codes_until_explicit_clear",
+      "techniques": [
+        "state",
+        "boundary"
+      ],
+      "why": "満杯を暗黙のリセットだと誤認すると古い符号が読めなくなる。",
+      "given": "辞書が満杯のあとで4095を2回参照し、さらに ClearTable を含む入力。",
+      "when": "12ビット区間を読んでから ClearTable を処理する。",
+      "then": "既存の符号を両方読み、明示クリアの後に9ビットで新しい辞書を使う。"
+    },
+    {
+      "id": "no-eod",
+      "suite": "lzw-malformed",
+      "name": "rejects_missing_eod_even_if_literal_was_read",
+      "techniques": [
+        "error"
+      ],
+      "why": "読めた部分だけを xref のレコードとして扱わない。",
+      "given": "通常の文字まで読めるが終端がないバイト列。",
+      "when": "展開する。",
+      "then": "終端欠落を返し、部分的な出力は返さない。"
+    },
+    {
+      "id": "png",
+      "suite": "lzw-chain",
+      "name": "applies_png_predictor_to_lzw_in_its_own_cascade_stage",
+      "techniques": [
+        "boundary",
+        "regression"
+      ],
+      "why": "行タグ込みの上限と予測子を戻した後の上限を混同しない。",
+      "given": "ASCII85 と LZW で包んだ4バイト2行の PNG データ。",
+      "when": "最終上限を8と7に変えて読む。",
+      "then": "8なら abcdabcd を取得し、7なら第2段が上限超過を返す。"
+    }
+  ],
+  "impact": {
+    "title": "LZW 圧縮の PDF を読み取れる",
+    "lead": "古い PDF の参照表や、まとめて格納されたオブジェクトも展開の対象になる。",
+    "changed": {
+      "before": [
+        {
+          "text": "LZW で圧縮された参照表やオブジェクトは読めない。"
+        }
+      ],
+      "after": [
+        {
+          "text": "正しい圧縮データを読み取れる。壊れたデータは何段目で失敗したか分かる。"
+        }
+      ]
+    }
+  },
+  "primers": [
+    {
+      "kind": "language",
+      "id": "rust-option",
+      "category": "Rust · 型と分岐",
+      "label": "Option<T> と ?",
+      "gist": "値がないときに、呼び出し元へその場で戻る書き方です。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "Option<u16> は「16ビットの符号がある」Some(値) と「ない」None のどちらかです。式の末尾の ? は、Some なら中の値を取り、None なら今の関数から None を返します。"
+        },
+        {
+          "kind": "text",
+          "text": "例えば番号2の要素を items.get(2)? で読むと、3要素未満ならその場で None が返ります。添字で強制的に要素を取り出す必要はありません。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/lzw/code_reader.rs",
+            "start": 26,
+            "end": 39,
+            "text": "    /// 幅は LZW の 9〜12 ビット。入力が尽きた場合は `None`。\n    pub(super) fn read(&mut self, width: u32) -> Option<u16> {\n        while self.available < width {\n            let byte = self.input.get(self.next_byte)?;\n            self.pending = (self.pending << u8::BITS) | u32::from(*byte);\n            self.available += u8::BITS;\n            self.next_byte += 1;\n        }\n\n        self.available -= width;\n        let code = self.pending >> self.available;\n        self.pending &= (1 << self.available) - 1;\n        u16::try_from(code).ok()\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "この読み取りでは、次のバイトがない場合だけ get の結果が None になります。展開ループが、その不在を圧縮列の終了符号がないエラーに変えます。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/lzw/code_reader.rs",
+          "text": "次の入力バイトを確認してから符号の残りに足す。"
+        }
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "pdf-lzw",
+      "category": "PDF · ストリーム",
+      "label": "LZW の符号幅と Predictor",
+      "gist": "Filter は圧縮方式、DecodeParms はそのストリームの設定です。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Filter /LZWDecode\n   /DecodeParms << /EarlyChange 0 /Predictor 12 /Columns 4 >> >>"
+        },
+        {
+          "kind": "text",
+          "text": "/ で始まる語は PDF の名前で、<< と >> が辞書の境界です。EarlyChange 0 は幅切替の時点を選びます。予測子12と4列の設定はこの段にだけ渡り、LZW の後で PNG の行を復元します。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/chain/decoder.rs",
+            "start": 102,
+            "end": 112,
+            "text": "            Self::Lzw => {\n                let early_change =\n                    EarlyChange::from_params(params).map_err(FilterStageError::Lzw)?;\n                limits.decode_predictive(\n                    params,\n                    position,\n                    |limit| lzw::decode(input, early_change, limit).map_err(FilterStageError::Lzw),\n                    FilterStageError::Predictor,\n                )\n            }\n            Self::Unsupported => Err(FilterStageError::Unsupported),"
+          }
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-1 §7.4.4、リポジトリ内仕様 §3.2。EOD がない入力を部分成功にしないこととサイズ上限は pdfmod の方針です。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "text": "LZW の段が EarlyChange を読んでから共通の予測子処理へ渡す。"
+        }
+      ]
+    }
+  ]
+}
