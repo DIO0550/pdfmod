@@ -628,3 +628,23 @@ fn xref_cascade_reports_unsupported_filter_at_second_stage() {
         }),
     );
 }
+
+#[test]
+fn parses_lzw_xref_stream_with_png_predictor() {
+    // LZW([1, 1, 0, 42, 0]): PNG Sub を戻すと [1, 1, 43, 43]。
+    // XRef では種別 1、オフセット 299 (0x012b)、世代 43 の1レコードになる。
+    let pdf = make_stream_object(
+        10,
+        0,
+        "/Type /XRef /Size 2 /Index [1 1] /W [1 2 1] /Filter /LZWDecode /DecodeParms << /Predictor 11 /Columns 4 >>",
+        b"\x80\x00\x40\x20\x01\x50\x02\x02",
+    );
+    let stream = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap();
+    assert_eq!(
+        stream.table().get(ObjectNumber::new(1).unwrap()),
+        Some(&XRefEntry::InUse {
+            offset: ByteOffset::new(299),
+            generation: GenerationNumber::new(43),
+        })
+    );
+}

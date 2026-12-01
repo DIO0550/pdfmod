@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::filter::{error::FlateError, Ascii85Error};
+use crate::filter::{error::FlateError, Ascii85Error, LzwError};
 use crate::object::name::PdfName;
 use crate::object::object_kind::ObjectKind;
 
@@ -15,6 +15,10 @@ pub enum FilterStageError {
     Ascii85(Ascii85Error),
     /// zlib の展開または予測子の逆変換に失敗した。
     Flate(FlateError),
+    /// LZW の設定または符号の展開に失敗した。
+    Lzw(LzwError),
+    /// LZW 段で共通の予測子の設定または逆変換に失敗した。
+    Predictor(FlateError),
     /// 展開段から戻った出力が上限を超えた。
     OutputLimitExceeded { limit: usize },
 }

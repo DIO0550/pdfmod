@@ -2,6 +2,7 @@ use super::*;
 use crate::parser::Parser;
 
 mod decode;
+mod lzw;
 mod parse;
 
 fn dictionary(bytes: &[u8]) -> PdfDictionary {

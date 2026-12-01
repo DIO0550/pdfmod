@@ -462,3 +462,16 @@ fn reports_parameter_count_mismatch_in_object_stream() {
         }),
     );
 }
+
+#[test]
+fn parses_lzw_object_stream_with_default_parameters() {
+    // LZW(b"10 0 42")。
+    let pdf = make_objstm(
+        "/N 1 /First 5 /Filter /LZWDecode",
+        b"\x80\x0c\x46\x02\x01\x80\x80\x68\x32\x80\x80",
+    );
+    let stream = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap();
+    let (id, object) = stream.get_object(0).unwrap();
+    assert_eq!(id.object_number().value(), 10);
+    assert_eq!(object, PdfObject::from(42));
+}
