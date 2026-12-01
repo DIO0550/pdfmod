@@ -142,6 +142,7 @@
       <a href="#dictionary"><span>02</span>フィルタと設定の対応</a>
       <a href="#example"><span>03</span>バイト列を追う</a>
       <a href="#limits"><span>04</span>エラーとサイズ上限</a>
+      <a href="#lzw"><span>05</span>LZW の辞書と符号幅</a>
     </nav>
   </aside>
   <main id="top"><div class="wrap">
@@ -213,9 +214,47 @@
         </div>
       </div>
       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>
-      <p>PNG 予測子の行タグは復元結果に含まれないので、Flate 展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>
+      <p>PNG 予測子の行タグは復元結果に含まれないので、Flate・LZW の展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>
       <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>
-      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85 と Flate（予測子を含む）です。画像やその他の未対応フィルタの展開は行いません。</p>
+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、Flate、LZW です。Flate と LZW では共通の予測子を使います。画像やその他の未対応フィルタの展開は行いません。</p>
+    </section>
+    <section class="section" id="lzw">
+      <div class="section-heading"><span class="number">05</span><h2>LZW の辞書と符号幅</h2></div>
+      <p>LZW は、繰り返し現れるバイト列を短い番号に置き換える圧縮方式です。PDF にこの番号とバイト列の対応表が入っているわけではありません。読み手も同じ規則で対応表（辞書）を作り直します。</p>
+      <p>次はストリーム辞書の抜粋です。まず LZW の符号を展開し、それから PNG の予測子を逆変換します。</p>
+      <pre><code>&lt;&lt;
+  <span class="key">/Filter</span>      <span class="key">/LZWDecode</span>
+  <span class="key">/DecodeParms</span> &lt;&lt; <span class="key">/EarlyChange</span> <span class="value">0</span> <span class="key">/Predictor</span> <span class="value">12</span> <span class="key">/Columns</span> <span class="value">4</span> &gt;&gt;
+&gt;&gt;</code></pre>
+      <p>次の表は、予測子を使わない別の例です。符号を1つずつ読み、出力と辞書がどう変わるかを追います。</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="LZW の辞書の組み立て"><table>
+        <thead><tr><th scope="col">読んだ符号</th><th scope="col">今回の出力</th><th scope="col">辞書の変化</th></tr></thead>
+        <tbody>
+          <tr><td><code>256</code>（ClearTable）</td><td>なし</td><td>新しく作った項目と直前の列を消し、次の符号は9ビットで読む</td></tr>
+          <tr><td><code>65</code></td><td>A</td><td>直前の列がないので追加しない</td></tr>
+          <tr><td><code>66</code></td><td>B</td><td>258 → AB（直前の A ＋今回の先頭 B）</td></tr>
+          <tr><td><code>258</code></td><td>AB</td><td>259 → BA（直前の B ＋今回の先頭 A）</td></tr>
+          <tr><td><code>260</code></td><td>ABA</td><td>260 → ABA（直前の AB ＋その先頭 A）</td></tr>
+          <tr><td><code>257</code>（EOD）</td><td>なし</td><td>終了。ここまでの出力は ABABABA</td></tr>
+        </tbody>
+      </table></div>
+      <p><code>260</code> はその時点では未登録ですが、ちょうど次に登録される番号です。その場合だけ、直前の列とその先頭バイトから復元できます。これを KwKwK ケースと呼びます。<code>261</code> のように次の登録番号より先なら不正です。</p>
+      <div class="card">
+        <div class="card-label">次の登録番号がどこに達したら、次の符号の幅を変えるか</div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="EarlyChange と符号幅の切替"><table>
+          <thead><tr><th scope="col">幅の切替</th><th scope="col">EarlyChange 1（既定）</th><th scope="col">EarlyChange 0</th></tr></thead>
+          <tbody>
+            <tr><td>9 → 10 ビット</td><td>511</td><td>512</td></tr>
+            <tr><td>10 → 11 ビット</td><td>1023</td><td>1024</td></tr>
+            <tr><td>11 → 12 ビット</td><td>2047</td><td>2048</td></tr>
+          </tbody>
+        </table></div>
+        <p>符号はバイトの上位ビットから連続して読みます。9ビットの符号なら1バイト目の8ビットと2バイト目の最上位1ビットを使い、次の符号は2バイト目の途中から読みます。符号幅を変えるときも ClearTable の直後も、バイトの境目までは飛ばしません。</p>
+      </div>
+      <div class="grid">
+        <div class="note"><strong>満杯でも読み続ける</strong>辞書は符号4095までです。満杯になっても暗黙には消さず、既存の符号を12ビットで読み続けます。ClearTable が来たときだけ辞書と幅を初期状態に戻します。</div>
+        <div class="note error"><strong>壊れた入力は部分成功にしない</strong>pdfmod は EOD がない入力や展開上限を超える入力をエラーにします。先頭の ClearTable は省略でき、EOD の後ろの余りは読みません。</div>
+      </div>
     </section>
   </div></main>
 </body>
