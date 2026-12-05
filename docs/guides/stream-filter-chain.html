@@ -73,6 +73,7 @@
     pre code { font-size: inherit; background: none; padding: 0; color: inherit; }
     .key { color: #89e0ce; }
     .value { color: #ffd688; }
+    .syntax { color: #adc3ff; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
     .grid > * { min-width: 0; }
     .card { border: 1px solid var(--line); background: white; border-radius: 13px; padding: 24px; margin: 22px 0; }
@@ -128,6 +129,7 @@
       pre { background: #eef2f4; color: #182f3c; }
       .key { color: var(--teal); }
       .value { color: var(--amber); }
+      .syntax { color: var(--blue); }
       .table-wrap { overflow: visible; }
       a { color: inherit; }
     }
@@ -216,7 +218,7 @@
       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>
       <p>PNG 予測子の行タグは復元結果に含まれないので、Flate・LZW の展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>
       <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>
-      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、Flate、LZW です。Flate と LZW では共通の予測子を使います。画像やその他の未対応フィルタの展開は行いません。</p>
+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、Flate、LZW です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>
     </section>
     <section class="section" id="lzw">
       <div class="section-heading"><span class="number">05</span><h2>LZW の辞書と符号幅</h2></div>
@@ -226,6 +228,13 @@
   <span class="key">/Filter</span>      <span class="key">/LZWDecode</span>
   <span class="key">/DecodeParms</span> &lt;&lt; <span class="key">/EarlyChange</span> <span class="value">0</span> <span class="key">/Predictor</span> <span class="value">12</span> <span class="key">/Columns</span> <span class="value">4</span> &gt;&gt;
 &gt;&gt;</code></pre>
+      <div class="note"><strong>オブジェクトストリームの設定を別のオブジェクトに置く場合</strong>
+        <p>たとえば下の抜粋では、<code>3 0 R</code> が番号3・世代0のオブジェクトへの参照です。Rust の Resolver は参照先の <code>0</code> を読み、直接 <code>/EarlyChange 0</code> と書いた場合と同じ幅で展開します。参照先が整数の0・1以外の場合や、展開中のオブジェクトストリームへ戻る参照の場合はエラーです。</p>
+      </div>
+      <pre><code><span class="key">/DecodeParms</span> &lt;&lt; <span class="key">/EarlyChange</span> <span class="value">3 0</span> <span class="syntax">R</span> &gt;&gt;
+<span class="value">3 0</span> <span class="syntax">obj</span>
+  <span class="value">0</span>
+<span class="syntax">endobj</span></code></pre>
       <p>次の表は、予測子を使わない別の例です。符号を1つずつ読み、出力と辞書がどう変わるかを追います。</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="LZW の辞書の組み立て"><table>
         <thead><tr><th scope="col">読んだ符号</th><th scope="col">今回の出力</th><th scope="col">辞書の変化</th></tr></thead>
