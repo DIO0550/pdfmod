@@ -4,7 +4,7 @@
   "headBranch": "feature/644-rust-lzw-decode",
   "baseBranch": "main",
   "mergeBase": "2d965f5dfd2f0cf737f9ae83485f647737b5d5dd",
-  "head": "5513e4e96c8cd7c114c46b7820bf57073af077d5",
+  "head": "905ae17a30887457155b55726c92f6377c71b9fa",
   "groups": [
     {
       "label": "Rust",
@@ -19,10 +19,19 @@
           "target": null
         },
         {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 49,
+          "deletions": 17,
+          "changed": true,
+          "target": null
+        },
+        {
           "path": "rust/crates/core/src/filter/chain/decoder.rs",
           "status": "M",
           "oldPath": null,
-          "additions": 39,
+          "additions": 56,
           "deletions": 21,
           "changed": true,
           "target": null
@@ -31,7 +40,7 @@
           "path": "rust/crates/core/src/filter/chain/error.rs",
           "status": "M",
           "oldPath": null,
-          "additions": 5,
+          "additions": 27,
           "deletions": 1,
           "changed": true,
           "target": null
@@ -73,6 +82,42 @@
           "target": null
         },
         {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 18,
+          "deletions": 9,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 65,
+          "deletions": 45,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/resolver/authenticated_error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 7,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/resolver/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
           "path": "rust/crates/core/src/filter/chain/tests.rs",
           "status": "M",
           "oldPath": null,
@@ -82,10 +127,19 @@
           "target": "rust/crates/core/src/filter/chain.rs"
         },
         {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 21,
+          "deletions": 15,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/chain.rs"
+        },
+        {
           "path": "rust/crates/core/src/filter/chain/tests/lzw.rs",
           "status": "A",
           "oldPath": null,
-          "additions": 88,
+          "additions": 105,
           "deletions": 0,
           "changed": true,
           "target": "rust/crates/core/src/filter/chain.rs"
@@ -127,6 +181,15 @@
           "target": "rust/crates/core/src/object_stream.rs"
         },
         {
+          "path": "rust/crates/core/src/resolver/tests/compressed.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 106,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/resolver.rs"
+        },
+        {
           "path": "rust/crates/core/src/xref/stream/tests.rs",
           "status": "M",
           "oldPath": null,
@@ -157,7 +220,7 @@
           "path": "docs/guides/stream-filter-chain.html",
           "status": "M",
           "oldPath": null,
-          "additions": 41,
+          "additions": 50,
           "deletions": 2,
           "changed": true,
           "target": null
@@ -171,8 +234,8 @@
           "path": "docs/specs/07_compression_filters.md",
           "status": "M",
           "oldPath": null,
-          "additions": 2,
-          "deletions": 2,
+          "additions": 3,
+          "deletions": 3,
           "changed": true,
           "target": null
         }
@@ -188,6 +251,10 @@
       {
         "file": "rust/crates/core/src/filter/chain/tests/lzw.rs",
         "name": "distinguishes_predictor_failure_from_lzw_failure"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+        "name": "rejects_unsupported_predictor_bit_depth_for_lzw"
       },
       {
         "file": "rust/crates/core/src/filter/chain/tests/lzw.rs",
@@ -234,6 +301,18 @@
         "name": "parses_lzw_object_stream_with_default_parameters"
       },
       {
+        "file": "rust/crates/core/src/resolver/tests/compressed.rs",
+        "name": "lzw_object_stream_accepts_direct_and_indirect_early_change_zero"
+      },
+      {
+        "file": "rust/crates/core/src/resolver/tests/compressed.rs",
+        "name": "lzw_object_stream_detects_an_early_change_reference_back_into_itself"
+      },
+      {
+        "file": "rust/crates/core/src/resolver/tests/compressed.rs",
+        "name": "lzw_object_stream_validates_the_resolved_early_change_value"
+      },
+      {
         "file": "rust/crates/core/src/xref/stream/tests.rs",
         "name": "parses_lzw_xref_stream_with_png_predictor"
       }
@@ -241,9 +320,11 @@
     "removed": [],
     "files": [
       "rust/crates/core/src/filter.rs",
+      "rust/crates/core/src/filter/chain.rs",
       "rust/crates/core/src/filter/chain/decoder.rs",
       "rust/crates/core/src/filter/chain/error.rs",
       "rust/crates/core/src/filter/chain/tests.rs",
+      "rust/crates/core/src/filter/chain/tests/decode.rs",
       "rust/crates/core/src/filter/chain/tests/lzw.rs",
       "rust/crates/core/src/filter/lzw.rs",
       "rust/crates/core/src/filter/lzw/code_reader.rs",
@@ -252,7 +333,12 @@
       "rust/crates/core/src/filter/lzw/tests/boundary.rs",
       "rust/crates/core/src/filter/lzw/tests/malformed.rs",
       "rust/crates/core/src/lib.rs",
+      "rust/crates/core/src/object_stream.rs",
       "rust/crates/core/src/object_stream/tests.rs",
+      "rust/crates/core/src/resolver.rs",
+      "rust/crates/core/src/resolver/authenticated_error.rs",
+      "rust/crates/core/src/resolver/error.rs",
+      "rust/crates/core/src/resolver/tests/compressed.rs",
       "rust/crates/core/src/xref/stream/tests.rs"
     ]
   },
@@ -453,6 +539,174 @@
           "deletions": 2,
           "patch": "@@ -156,12 +156,12 @@ PDF で**最も広く使われる可逆圧縮フィルタ**です。\n \n | 項目 | 方針 |\n | :--- | :--- |\n-| EOD 欠落・途中切断・空入力 | `LZWDECODE_FAILED` エラー |\n+| EOD 欠落・途中切断・空入力 | TypeScript は `LZWDECODE_FAILED`、Rust は `LzwError::MissingEod` |\n | 先頭の ClearTable 省略 | 初期辞書のまま展開を許容 |\n | `/EarlyChange` の検証 | 整数の `0` または `1` のみ受理（未指定時は `1`） |\n | 展開サイズ上限 | 既定 **100 MiB**。出力追加前に確認し超過時はエラー |\n | Predictor 連携 | 展開後に `/FlateDecode` と共通の `Predictor` で逆変換（XRef ストリームでも同一経路を使用） |\n-| ObjStm の制限 | ObjStm の `/DecodeParms` 非対応制限は維持（LZW の既定パラメータによる展開は可能） |\n+| ObjStm の設定 | TypeScript は `/DecodeParms` 非対応（LZW の既定設定による展開のみ）。Rust は共通のフィルタチェーンを使用 |\n \n ---\n ",
           "patchLines": 15,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "34bbbf5d628b58006a626922563e4e0fc37a2efa",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-05T21:19:42+09:00",
+      "subject": "🐛 [Bug Fix]: #644 ObjStm の EarlyChange 参照を解決",
+      "body": "- LZW 段だけが参照先を読み、0 または 1 に限定する\n- 解析完了まで親を解決中として扱い、循環と不正値を区別する",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 49,
+          "deletions": 17,
+          "patch": "@@ -4,9 +4,11 @@ mod decoder;\n pub mod error;\n \n use std::borrow::Cow;\n+use std::rc::Rc;\n \n use crate::byte_offset::ByteOffset;\n use crate::object::dictionary::PdfDictionary;\n+use crate::object::indirect_ref::IndirectRef;\n use crate::object::name::PdfName;\n use crate::object::pdf_object::PdfObject;\n \n@@ -37,6 +39,14 @@ impl<'a> FilterStage<'a> {\n         self.params\n     }\n \n+    fn error_at(&self, index: usize, cause: FilterStageError) -> FilterError {\n+        FilterError::Stage {\n+            stage: index,\n+            name: self.name().clone(),\n+            cause,\n+        }\n+    }\n+\n     fn from_object(\n         filter: &'a PdfObject,\n         params: Option<&'a PdfObject>,\n@@ -145,25 +155,51 @@ impl<'a> FilterChain<'a> {\n         max_stage_output: usize,\n         max_final_output: usize,\n     ) -> Result<Cow<'input, [u8]>, FilterError> {\n+        self.decode_with_resolver(\n+            input,\n+            position,\n+            max_stage_output,\n+            max_final_output,\n+            |_| Ok(None),\n+            std::convert::identity,\n+        )\n+    }\n+\n+    /// ObjStm の Resolver を利用できるときだけ、LZW 段の EarlyChange 参照を解決する。\n+    pub(crate) fn decode_with_resolver<'input, E>(\n+        &self,\n+        input: &'input [u8],\n+        position: ByteOffset,\n+        max_stage_output: usize,\n+        max_final_output: usize,\n+        mut resolve: impl FnMut(IndirectRef) -> Result<Option<Rc<PdfObject>>, E>,\n+        map_filter_error: impl Fn(FilterError) -> E,\n+    ) -> Result<Cow<'input, [u8]>, E> {\n         self.decode_with(\n             input,\n             DecodeLimits::new(max_stage_output, max_final_output),\n-            |stage, data, limits| {\n-                StageDecoder::for_name(stage.name()).decode(data, stage.params(), position, limits)\n+            &map_filter_error,\n+            |index, stage, data, limits| {\n+                let decoder = StageDecoder::for_name(stage.name());\n+                let params = stage.params();\n+                let resolved = match decoder.early_change_reference(params) {\n+                    Some(reference) => resolve(reference)?,\n+                    None => None,\n+                };\n+                decoder\n+                    .decode(data, params, position, limits, resolved.as_deref())\n+                    .map_err(|cause| map_filter_error(stage.error_at(index, cause)))\n             },\n         )\n     }\n \n-    fn decode_with<'input>(\n+    fn decode_with<'input, E>(\n         &self,\n         input: &'input [u8],\n         limits: DecodeLimits,\n-        mut decode_stage: impl FnMut(\n-            &FilterStage<'_>,\n-            &[u8],\n-            DecodeLimits,\n-        ) -> Result<Vec<u8>, FilterStageError>,\n-    ) -> Result<Cow<'input, [u8]>, FilterError> {\n+        map_filter_error: impl Fn(FilterError) -> E,\n+        mut decode_stage: impl FnMut(usize, &FilterStage<'_>, &[u8], DecodeLimits) -> Result<Vec<u8>, E>,\n+    ) -> Result<Cow<'input, [u8]>, E> {\n         let stages = match self {\n             Self::Unfiltered => &[][..],\n             Self::Name(stage) => std::slice::from_ref(stage),\n@@ -174,16 +210,12 @@ impl<'a> FilterChain<'a> {\n         let mut stages = (1..).zip(stages).peekable();\n         while let Some((index, stage)) = stages.next() {\n             let limits = limits.for_stage(stages.peek().is_none());\n-            let stage_error = |cause| FilterError::Stage {\n-                stage: index,\n-                name: stage.name().clone(),\n-                cause,\n-            };\n-            let output = decode_stage(stage, &data, limits).map_err(stage_error)?;\n+            let output = decode_stage(index, stage, &data, limits)?;\n             if output.len() > limits.output() {\n-                return Err(stage_error(FilterStageError::OutputLimitExceeded {\n+                let cause = FilterStageError::OutputLimitExceeded {\n                     limit: limits.output(),\n-                }));\n+                };\n+                return Err(map_filter_error(stage.error_at(index, cause)));\n             }\n             data = Cow::Owned(output);\n         }",
+          "patchLines": 109,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 19,
+          "deletions": 2,
+          "patch": "@@ -8,7 +8,9 @@ use crate::filter::flate::decode_zlib_bounded;\n use crate::filter::lzw::{self, EarlyChange};\n use crate::filter::predictor::{decode_predictor, PredictorAlgorithm, PredictorParams};\n use crate::object::dictionary::PdfDictionary;\n+use crate::object::indirect_ref::IndirectRef;\n use crate::object::name::PdfName;\n+use crate::object::pdf_object::PdfObject;\n \n #[derive(Clone, Copy)]\n pub(super) struct DecodeLimits {\n@@ -82,12 +84,27 @@ impl StageDecoder {\n         }\n     }\n \n+    pub(super) fn early_change_reference(\n+        &self,\n+        params: Option<&PdfDictionary>,\n+    ) -> Option<IndirectRef> {\n+        if !matches!(self, Self::Lzw) {\n+            return None;\n+        }\n+        Self::early_change_value(params).and_then(PdfObject::as_reference)\n+    }\n+\n+    fn early_change_value(params: Option<&PdfDictionary>) -> Option<&PdfObject> {\n+        params?.get(b\"EarlyChange\".as_slice())\n+    }\n+\n     pub(super) fn decode(\n         &self,\n         input: &[u8],\n         params: Option<&PdfDictionary>,\n         position: ByteOffset,\n         limits: DecodeLimits,\n+        resolved_early_change: Option<&PdfObject>,\n     ) -> Result<Vec<u8>, FilterStageError> {\n         match self {\n             Self::Ascii85 => {\n@@ -100,8 +117,8 @@ impl StageDecoder {\n                 FilterStageError::Flate,\n             ),\n             Self::Lzw => {\n-                let early_change =\n-                    EarlyChange::from_params(params).map_err(FilterStageError::Lzw)?;\n+                let value = resolved_early_change.or_else(|| Self::early_change_value(params));\n+                let early_change = EarlyChange::from_value(value).map_err(FilterStageError::Lzw)?;\n                 limits.decode_predictive(\n                     params,\n                     position,",
+          "patchLines": 49,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 21,
+          "deletions": 15,
+          "patch": "@@ -84,21 +84,27 @@ fn can_replace_stage_decoder_without_changing_chain_order_or_limits() {\n     let chain = FilterChain::from_dictionary(&dict).unwrap();\n     let mut called = 0;\n     let error = chain\n-        .decode_with(b\"raw\", DecodeLimits::new(16, 4), |stage, input, limits| {\n-            called += 1;\n-            if called == 1 {\n-                assert_eq!(stage.name().as_bytes(), b\"First\");\n-                assert_eq!(limits.output(), 16);\n-                assert_eq!(input, b\"raw\");\n-                assert!(stage.params().is_none());\n-                return Ok(b\"first\".to_vec());\n-            }\n-            assert_eq!(stage.name().as_bytes(), b\"Second\");\n-            assert_eq!(limits.output(), 4);\n-            assert_eq!(input, b\"first\");\n-            assert!(stage.params().unwrap().get(b\"Columns\".as_slice()).is_some());\n-            Ok(b\"too long\".to_vec())\n-        })\n+        .decode_with(\n+            b\"raw\",\n+            DecodeLimits::new(16, 4),\n+            std::convert::identity,\n+            |index, stage, input, limits| {\n+                called += 1;\n+                assert_eq!(index, called);\n+                if called == 1 {\n+                    assert_eq!(stage.name().as_bytes(), b\"First\");\n+                    assert_eq!(limits.output(), 16);\n+                    assert_eq!(input, b\"raw\");\n+                    assert!(stage.params().is_none());\n+                    return Ok(b\"first\".to_vec());\n+                }\n+                assert_eq!(stage.name().as_bytes(), b\"Second\");\n+                assert_eq!(limits.output(), 4);\n+                assert_eq!(input, b\"first\");\n+                assert!(stage.params().unwrap().get(b\"Columns\".as_slice()).is_some());\n+                Ok(b\"too long\".to_vec())\n+            },\n+        )\n         .unwrap_err();\n     assert_eq!(called, 2);\n     assert_eq!(",
+          "patchLines": 43,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 17,
+          "deletions": 0,
+          "patch": "@@ -86,3 +86,20 @@ fn distinguishes_predictor_failure_from_lzw_failure() {\n             && error.position == ByteOffset::new(12)\n     ));\n }\n+\n+#[test]\n+fn rejects_unsupported_predictor_bit_depth_for_lzw() {\n+    let dict = dictionary(\n+        b\"<< /Filter /LZWDecode /DecodeParms << /Predictor 12 /BitsPerComponent 1 /Columns 8 >> >>\",\n+    );\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+    let input = b\"\\x80\\x00\\x00\\x10\\x10\"; // ClearTable, 0, 1, EOD.\n+    assert!(matches!(\n+        chain.decode(input, ByteOffset::new(0), 2).unwrap_err(),\n+        FilterError::Stage {\n+            stage: 1,\n+            cause: FilterStageError::Predictor(error),\n+            ..\n+        } if error.kind == FlateErrorKind::UnsupportedBitsPerComponent { actual: 1 }\n+    ));\n+}",
+          "patchLines": 21,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 3,
+          "patch": "@@ -3,8 +3,8 @@\n mod code_reader;\n mod dictionary;\n \n-use crate::object::dictionary::PdfDictionary;\n use crate::object::object_kind::ObjectKind;\n+use crate::object::pdf_object::PdfObject;\n \n use code_reader::CodeReader;\n use dictionary::Dictionary;\n@@ -34,8 +34,8 @@ pub(super) enum EarlyChange {\n }\n \n impl EarlyChange {\n-    pub(super) fn from_params(params: Option<&PdfDictionary>) -> Result<Self, LzwError> {\n-        let Some(value) = params.and_then(|dict| dict.get(b\"EarlyChange\".as_slice())) else {\n+    pub(super) fn from_value(value: Option<&PdfObject>) -> Result<Self, LzwError> {\n+        let Some(value) = value else {\n             return Ok(Self::Early);\n         };\n         match value.as_integer() {",
+          "patchLines": 21,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 18,
+          "deletions": 9,
+          "patch": "@@ -10,6 +10,7 @@ pub mod offset_table;\n mod tests;\n \n use std::borrow::Cow;\n+use std::rc::Rc;\n \n use crate::byte_offset::ByteOffset;\n use crate::filter::chain::{FilterChain, DEFAULT_STAGE_OUTPUT_LIMIT};\n@@ -18,6 +19,7 @@ use crate::lexer::token::Token;\n use crate::lexer::token_kind::TokenKind;\n use crate::lexer::Lexer;\n use crate::object::generation_number::GenerationNumber;\n+use crate::object::indirect_ref::IndirectRef;\n use crate::object::object_id::ObjectId;\n use crate::object::object_number::ObjectNumber;\n use crate::object::pdf_object::PdfObject;\n@@ -70,18 +72,20 @@ impl ObjectStream {\n             }\n         };\n \n-        Self::from_stream_internal(stream, offset)\n+        Self::from_stream(stream, offset)\n     }\n \n     /// 既にパース済みの [`PdfStream`] からオブジェクトストリームを構築する。\n     pub fn from_stream(stream: PdfStream, offset: ByteOffset) -> Result<Self, ObjectStreamError> {\n-        Self::from_stream_internal(stream, offset)\n+        Self::from_stream_resolving_parameters(stream, offset, |_| Ok(None))\n     }\n \n-    fn from_stream_internal(\n+    /// 参照解決の文脈を保持したまま、必要なストリーム設定を取得して展開する。\n+    pub(crate) fn from_stream_resolving_parameters<E: From<ObjectStreamError>>(\n         stream: PdfStream,\n         offset: ByteOffset,\n-    ) -> Result<Self, ObjectStreamError> {\n+        resolve: impl FnMut(IndirectRef) -> Result<Option<Rc<PdfObject>>, E>,\n+    ) -> Result<Self, E> {\n         let (dict, raw_data) = stream.into_parts();\n \n         // 1. 辞書メタデータの検証・抽出\n@@ -90,10 +94,14 @@ impl ObjectStream {\n         // 2. /Filter, /DecodeParms による復号\n         let chain = FilterChain::from_dictionary(&dict)\n             .map_err(|error| ObjectStreamError::from_filter(error, offset))?;\n-        let data = match chain\n-            .decode(&raw_data, offset, DEFAULT_STAGE_OUTPUT_LIMIT)\n-            .map_err(|error| ObjectStreamError::from_filter(error, offset))?\n-        {\n+        let data = match chain.decode_with_resolver(\n+            &raw_data,\n+            offset,\n+            DEFAULT_STAGE_OUTPUT_LIMIT,\n+            DEFAULT_STAGE_OUTPUT_LIMIT,\n+            resolve,\n+            |error| ObjectStreamError::from_filter(error, offset).into(),\n+        )? {\n             Cow::Borrowed(_) => raw_data,\n             Cow::Owned(decoded) => decoded,\n         };\n@@ -106,7 +114,8 @@ impl ObjectStream {\n                     data_len: data.len(),\n                 },\n                 offset,\n-            ));\n+            )\n+            .into());\n         }\n \n         // 4. オフセットテーブルの解析",
+          "patchLines": 70,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 65,
+          "deletions": 45,
+          "patch": "@@ -16,11 +16,12 @@ use crate::encrypt::object_key::{\n     AuthenticatedObjectState, EncryptedValueKind, ObjectDecryptionTarget,\n };\n use crate::file::header::PdfHeader;\n+use crate::object::stream::PdfStream;\n use crate::object::{\n     generation_number::GenerationNumber, indirect_ref::IndirectRef, object_id::ObjectId,\n     pdf_object::PdfObject,\n };\n-use crate::object_stream::ObjectStream;\n+use crate::object_stream::{error::ObjectStreamError, ObjectStream};\n use crate::parser::Parser;\n use crate::xref::{chain::XRefChain, entry::XRefEntry, table::XRefTable, trailer::Trailer};\n use authenticated_error::AuthenticatedResolveError;\n@@ -242,31 +243,58 @@ impl<'a> ObjectResolver<'a> {\n                     return Err(ResolveError::InvalidObjectStream(id));\n                 };\n                 let parent = ObjectId::new(stream_object, generation);\n-                Self::enter(parent, active)?;\n-                let result = self.read_indirect(parent, offset, active);\n-                active.pop();\n-                let body = result?;\n-                let PdfObject::Stream(stream) = body else {\n-                    return Err(ResolveError::InvalidObjectStream(parent));\n-                };\n-                let stream = ObjectStream::from_stream(stream, self.locate(parent, offset)?)\n-                    .map_err(ResolveError::ObjectStream)?;\n-                let index = usize::try_from(index_in_stream)\n-                    .map_err(|_| ResolveError::InvalidObjectStream(id))?;\n-                let (actual, object) = stream\n-                    .get_object(index)\n-                    .map_err(ResolveError::ObjectStream)?;\n-                if actual != id {\n-                    return Err(ResolveError::ObjectMismatch {\n-                        expected: id,\n-                        actual,\n-                    });\n-                }\n-                Ok(object)\n+                Self::with_active(parent, active, |active| {\n+                    let body = self.read_indirect(parent, offset, active)?;\n+                    let position = self.locate(parent, offset)?;\n+                    let PdfObject::Stream(stream) = body else {\n+                        return Err(ResolveError::InvalidObjectStream(parent));\n+                    };\n+                    Self::resolve_stream_object(\n+                        stream,\n+                        id,\n+                        index_in_stream,\n+                        position,\n+                        |reference| self.resolve_in(reference.target(), active),\n+                    )\n+                })\n             }\n         }\n     }\n \n+    fn with_active<T, E: From<ResolveError>>(\n+        id: ObjectId,\n+        active: &mut Vec<ObjectId>,\n+        read: impl FnOnce(&mut Vec<ObjectId>) -> Result<T, E>,\n+    ) -> Result<T, E> {\n+        Self::enter(id, active)?;\n+        let result = read(active);\n+        active.pop();\n+        result\n+    }\n+\n+    fn resolve_stream_object<E: From<ResolveError> + From<ObjectStreamError>>(\n+        stream: PdfStream,\n+        id: ObjectId,\n+        index: u32,\n+        position: ByteOffset,\n+        mut resolve: impl FnMut(IndirectRef) -> Result<Rc<PdfObject>, E>,\n+    ) -> Result<PdfObject, E> {\n+        let stream =\n+            ObjectStream::from_stream_resolving_parameters(stream, position, |reference| {\n+                resolve(reference).map(Some)\n+            })?;\n+        let index = usize::try_from(index).map_err(|_| ResolveError::InvalidObjectStream(id))?;\n+        let (actual, object) = stream.get_object(index)?;\n+        if actual != id {\n+            return Err(ResolveError::ObjectMismatch {\n+                expected: id,\n+                actual,\n+            }\n+            .into());\n+        }\n+        Ok(object)\n+    }\n+\n     fn check_generation(id: ObjectId, actual: GenerationNumber) -> Result<(), ResolveError> {\n         if id.generation_number() != actual {\n             return Err(ResolveError::GenerationMismatch {\n@@ -419,29 +447,21 @@ impl AuthenticatedObjectResolver<'_> {\n                     return Err(ResolveError::InvalidObjectStream(id).into());\n                 };\n                 let parent = ObjectId::new(stream_object, generation);\n-                ObjectResolver::enter(parent, active)?;\n-                let result = self.resolver.read_indirect(parent, offset, active);\n-                active.pop();\n-                let body = self.decrypt_resolved_object(parent, result?)?;\n-                let PdfObject::Stream(stream) = body else {\n-                    return Err(ResolveError::InvalidObjectStream(parent).into());\n-                };\n-                let stream =\n-                    ObjectStream::from_stream(stream, self.resolver.locate(parent, offset)?)\n-                        .map_err(ResolveError::ObjectStream)?;\n-                let index = usize::try_from(index_in_stream)\n-                    .map_err(|_| ResolveError::InvalidObjectStream(id))?;\n-                let (actual, object) = stream\n-                    .get_object(index)\n-                    .map_err(ResolveError::ObjectStream)?;\n-                if actual != id {\n-                    return Err(ResolveError::ObjectMismatch {\n-                        expected: id,\n-                        actual,\n-                    }\n-                    .into());\n-                }\n-                Ok(object)\n+                ObjectResolver::with_active(parent, active, |active| {\n+                    let body = self.resolver.read_indirect(parent, offset, active)?;\n+                    let body = self.decrypt_resolved_object(parent, body)?;\n+                    let PdfObject::Stream(stream) = body else {\n+                        return Err(ResolveError::InvalidObjectStream(parent).into());\n+                    };\n+                    let position = self.resolver.locate(parent, offset)?;\n+                    ObjectResolver::resolve_stream_object(\n+                        stream,\n+                        id,\n+                        index_in_stream,\n+                        position,\n+                        |reference| self.resolve_in(reference.target(), active),\n+                    )\n+                })\n             }\n         }\n     }",
+          "patchLines": 139,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver/authenticated_error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 7,
+          "deletions": 0,
+          "patch": "@@ -1,6 +1,7 @@\n //! 認証済みオブジェクト解決に固有の失敗。\n \n use crate::encrypt::object_key::{DecryptError, ObjectKeyError};\n+use crate::object_stream::error::ObjectStreamError;\n use crate::resolver::error::ResolveError;\n \n /// 認証済みの間接オブジェクト解決で発生する失敗。\n@@ -23,3 +24,9 @@ impl From<ResolveError> for AuthenticatedResolveError {\n         Self::Resolution(error)\n     }\n }\n+\n+impl From<ObjectStreamError> for AuthenticatedResolveError {\n+    fn from(error: ObjectStreamError) -> Self {\n+        ResolveError::from(error).into()\n+    }\n+}",
+          "patchLines": 18,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 0,
+          "patch": "@@ -64,3 +64,9 @@ impl From<ParseError> for ResolveError {\n         Self::Parse(error)\n     }\n }\n+\n+impl From<ObjectStreamError> for ResolveError {\n+    fn from(error: ObjectStreamError) -> Self {\n+        Self::ObjectStream(error)\n+    }\n+}",
+          "patchLines": 10,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/compressed.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 106,
+          "deletions": 0,
+          "patch": "@@ -95,3 +95,109 @@ fn parent_must_be_an_uncompressed_stream_with_matching_header() {\n         ));\n     }\n }\n+\n+fn lzw_object_stream(parameter: &str, referenced_value: &str) -> Vec<u8> {\n+    let mut pdf = PdfFixture::new();\n+    let param = pdf.object(3, 0, referenced_value);\n+\n+    // /EarlyChange 0 では先頭のリテラル255個を9ビット、直後の EOD を10ビットで読む。\n+    let mut raw = b\"1 0 42\".to_vec();\n+    raw.resize(255, b' ');\n+    let bits = [\"100000000\".to_owned()]\n+        .into_iter()\n+        .chain(raw.iter().map(|byte| format!(\"{byte:09b}\")))\n+        .chain([\"0100000001\".to_owned()])\n+        .collect::<String>();\n+    let compressed: Vec<u8> = bits\n+        .as_bytes()\n+        .chunks(8)\n+        .map(|chunk| {\n+            let value = chunk.iter().fold(0, |acc, bit| (acc << 1) | (bit - b'0'));\n+            value << (8 - chunk.len())\n+        })\n+        .collect();\n+    let parent = pdf.data.len();\n+    pdf.data.extend_from_slice(\n+        format!(\n+            \"8 0 obj\\n<< /Type /ObjStm /N 1 /First 4 /Filter [/LZWDecode] /DecodeParms [<< /EarlyChange {parameter} >>] /Length {} >>\\nstream\\n\",\n+            compressed.len()\n+        )\n+        .as_bytes(),\n+    );\n+    pdf.data.extend_from_slice(&compressed);\n+    pdf.data.extend_from_slice(b\"\\nendstream\\nendobj\\n\");\n+\n+    let start = pdf.data.len();\n+    // 1 と 4 は同じ ObjStm を指す。4 への参照は、展開中に親へ再入する。\n+    let rows = [\n+        (2, 8, 0),\n+        (1, u16::try_from(param).unwrap(), 0),\n+        (2, 8, 0),\n+        (1, u16::try_from(parent).unwrap(), 0),\n+    ];\n+    pdf.data.extend_from_slice(b\"9 0 obj\\n<< /Type /XRef /Size 10 /Root 1 0 R /W [1 2 1] /Index [1 1 3 2 8 1] /Length 16 >>\\nstream\\n\");\n+    for (kind, field, last) in rows {\n+        pdf.data.push(kind);\n+        pdf.data.extend(field.to_be_bytes());\n+        pdf.data.push(last);\n+    }\n+    pdf.data\n+        .extend_from_slice(format!(\"\\nendstream\\nendobj\\nstartxref\\n{start}\\n%%EOF\\n\").as_bytes());\n+    pdf.data\n+}\n+\n+#[test]\n+fn lzw_object_stream_accepts_direct_and_indirect_early_change_zero() {\n+    for parameter in [\"0\", \"3 0 R\"] {\n+        let pdf = lzw_object_stream(parameter, \"0\");\n+        let mut resolver = ObjectResolver::open(&pdf).unwrap();\n+        assert_eq!(\n+            *resolver.resolve(reference(1, 0)).unwrap(),\n+            PdfObject::from(42)\n+        );\n+    }\n+}\n+\n+#[test]\n+fn lzw_object_stream_validates_the_resolved_early_change_value() {\n+    use crate::filter::chain::error::{FilterError, FilterStageError};\n+    use crate::filter::LzwError;\n+    use crate::object::object_kind::ObjectKind;\n+    use crate::object_stream::error::ObjectStreamErrorKind;\n+\n+    for (value, expected) in [\n+        (\"2\", LzwError::InvalidEarlyChange { actual: 2 }),\n+        (\n+            \"/Bad\",\n+            LzwError::InvalidEarlyChangeType {\n+                actual: ObjectKind::Name,\n+            },\n+        ),\n+    ] {\n+        let pdf = lzw_object_stream(\"3 0 R\", value);\n+        let mut resolver = ObjectResolver::open(&pdf).unwrap();\n+        let error = resolver.resolve(reference(1, 0)).unwrap_err();\n+        assert!(matches!(error, ResolveError::ObjectStream(error)\n+            if matches!(error.kind, ObjectStreamErrorKind::Filter(FilterError::Stage {\n+                stage: 1, cause: FilterStageError::Lzw(cause), ..\n+            }) if cause == expected)));\n+    }\n+}\n+\n+#[test]\n+fn lzw_object_stream_detects_an_early_change_reference_back_into_itself() {\n+    let pdf = lzw_object_stream(\"4 0 R\", \"0\");\n+    let mut resolver = ObjectResolver::open(&pdf).unwrap();\n+    assert_eq!(\n+        resolver.resolve(reference(1, 0)).unwrap_err(),\n+        ResolveError::Cycle(vec![\n+            reference(8, 0).target(),\n+            reference(4, 0).target(),\n+            reference(8, 0).target(),\n+        ]),\n+    );\n+    assert_eq!(\n+        *resolver.resolve(reference(3, 0)).unwrap(),\n+        PdfObject::from(0)\n+    );\n+}",
+          "patchLines": 110,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "905ae17a30887457155b55726c92f6377c71b9fa",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-05T21:19:52+09:00",
+      "subject": "📝 [Doc]: #644 Predictor の対応範囲と移行手順を明記",
+      "body": "- 予測子の対応は8ビットに限ることと、参照による設定を解説する\n- FilterStageError の網羅的な match へ追加する分岐を示す",
+      "files": [
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 10,
+          "deletions": 1,
+          "patch": "@@ -73,6 +73,7 @@\n     pre code { font-size: inherit; background: none; padding: 0; color: inherit; }\n     .key { color: #89e0ce; }\n     .value { color: #ffd688; }\n+    .syntax { color: #adc3ff; }\n     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }\n     .grid > * { min-width: 0; }\n     .card { border: 1px solid var(--line); background: white; border-radius: 13px; padding: 24px; margin: 22px 0; }\n@@ -128,6 +129,7 @@\n       pre { background: #eef2f4; color: #182f3c; }\n       .key { color: var(--teal); }\n       .value { color: var(--amber); }\n+      .syntax { color: var(--blue); }\n       .table-wrap { overflow: visible; }\n       a { color: inherit; }\n     }\n@@ -216,7 +218,7 @@\n       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>\n       <p>PNG 予測子の行タグは復元結果に含まれないので、Flate・LZW の展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>\n       <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>\n-      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、Flate、LZW です。Flate と LZW では共通の予測子を使います。画像やその他の未対応フィルタの展開は行いません。</p>\n+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、Flate、LZW です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>\n     </section>\n     <section class=\"section\" id=\"lzw\">\n       <div class=\"section-heading\"><span class=\"number\">05</span><h2>LZW の辞書と符号幅</h2></div>\n@@ -226,6 +228,13 @@\n   <span class=\"key\">/Filter</span>      <span class=\"key\">/LZWDecode</span>\n   <span class=\"key\">/DecodeParms</span> &lt;&lt; <span class=\"key\">/EarlyChange</span> <span class=\"value\">0</span> <span class=\"key\">/Predictor</span> <span class=\"value\">12</span> <span class=\"key\">/Columns</span> <span class=\"value\">4</span> &gt;&gt;\n &gt;&gt;</code></pre>\n+      <div class=\"note\"><strong>オブジェクトストリームの設定を別のオブジェクトに置く場合</strong>\n+        <p>たとえば下の抜粋では、<code>3 0 R</code> が番号3・世代0のオブジェクトへの参照です。Rust の Resolver は参照先の <code>0</code> を読み、直接 <code>/EarlyChange 0</code> と書いた場合と同じ幅で展開します。参照先が整数の0・1以外の場合や、展開中のオブジェクトストリームへ戻る参照の場合はエラーです。</p>\n+      </div>\n+      <pre><code><span class=\"key\">/DecodeParms</span> &lt;&lt; <span class=\"key\">/EarlyChange</span> <span class=\"value\">3 0</span> <span class=\"syntax\">R</span> &gt;&gt;\n+<span class=\"value\">3 0</span> <span class=\"syntax\">obj</span>\n+  <span class=\"value\">0</span>\n+<span class=\"syntax\">endobj</span></code></pre>\n       <p>次の表は、予測子を使わない別の例です。符号を1つずつ読み、出力と辞書がどう変わるかを追います。</p>\n       <div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"LZW の辞書の組み立て\"><table>\n         <thead><tr><th scope=\"col\">読んだ符号</th><th scope=\"col\">今回の出力</th><th scope=\"col\">辞書の変化</th></tr></thead>",
+          "patchLines": 39,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": "  <style>",
+              "new": "  <style>"
+            },
+            {
+              "old": "  <style>",
+              "new": "  <style>"
+            },
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 2,
+          "patch": "@@ -160,8 +160,8 @@ PDF で**最も広く使われる可逆圧縮フィルタ**です。\n | 先頭の ClearTable 省略 | 初期辞書のまま展開を許容 |\n | `/EarlyChange` の検証 | 整数の `0` または `1` のみ受理（未指定時は `1`） |\n | 展開サイズ上限 | 既定 **100 MiB**。出力追加前に確認し超過時はエラー |\n-| Predictor 連携 | 展開後に `/FlateDecode` と共通の `Predictor` で逆変換（XRef ストリームでも同一経路を使用） |\n-| ObjStm の設定 | TypeScript は `/DecodeParms` 非対応（LZW の既定設定による展開のみ）。Rust は共通のフィルタチェーンを使用 |\n+| Predictor 連携 | 展開後に `/FlateDecode` と共通の `Predictor` で逆変換（XRef ストリームでも同一経路を使用）。Rust の逆変換は `/BitsPerComponent 8` のみ対応（省略時は 8） |\n+| ObjStm の設定 | TypeScript は `/DecodeParms` 非対応（LZW の既定設定による展開のみ）。Rust は共通のフィルタチェーンを使用。Resolver 経由では LZW 段の `/EarlyChange` に指定された間接参照を解決し、参照先を整数 `0` または `1` として検証する |\n \n ---\n ",
+          "patchLines": 11,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 22,
+          "deletions": 0,
+          "patch": "@@ -7,6 +7,28 @@ use crate::object::name::PdfName;\n use crate::object::object_kind::ObjectKind;\n \n /// フィルタの展開段が失敗した理由。\n+///\n+/// # LZW 追加時の移行\n+///\n+/// `Lzw` と `Predictor` の追加は、この列挙型を網羅する外部の `match` に対する\n+/// ソース互換性の変更です。既存の理由はそのまま扱い、新しい2つの理由を追加するか、\n+/// その用途で区別しない理由を共通のエラー処理に渡してください。\n+///\n+/// ```\n+/// use pdfmod_core::filter::chain::error::FilterStageError;\n+///\n+/// fn category(error: &FilterStageError) -> &'static str {\n+///     match error {\n+///         FilterStageError::Unsupported => \"unsupported\",\n+///         FilterStageError::Ascii85(_) => \"ascii85\",\n+///         FilterStageError::Flate(_) => \"flate\",\n+///         FilterStageError::OutputLimitExceeded { .. } => \"stage limit\",\n+///         FilterStageError::Lzw(_) => \"lzw\",\n+///         FilterStageError::Predictor(_) => \"predictor\",\n+///     }\n+/// }\n+/// assert_eq!(category(&FilterStageError::Unsupported), \"unsupported\");\n+/// ```\n #[derive(Debug, Clone, PartialEq, Eq)]\n pub enum FilterStageError {\n     /// 該当フィルタを実装していない。",
+          "patchLines": 29,
           "truncated": false
         }
       ]

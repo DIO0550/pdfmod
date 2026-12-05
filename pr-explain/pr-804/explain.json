@@ -2,7 +2,7 @@
   "version": 1,
   "pr": 804,
   "issue": 644,
-  "sha": "5513e4e96c8cd7c114c46b7820bf57073af077d5",
+  "sha": "905ae17a30887457155b55726c92f6377c71b9fa",
   "overview": {
     "title": "古い PDF で使われる LZW を Rust で展開する",
     "lead": "符号の読み取り、辞書の復元、既存の予測子への受け渡しの順に読むと処理が追いやすい。",
@@ -17,6 +17,9 @@
       },
       {
         "text": "EOD の欠落、未登録符号、上限超過を段の失敗として返し、途中の結果は渡さない。"
+      },
+      {
+        "text": "ObjStm で EarlyChange を参照指定すると、参照先の値を直接指定と同じ規則で検証する。"
       }
     ]
   },
@@ -502,6 +505,347 @@
           "side": "new"
         }
       ]
+    },
+    {
+      "sha": "34bbbf5d628b58006a626922563e4e0fc37a2efa",
+      "phase": "revise",
+      "role": "ObjStm を開く際に EarlyChange の参照を解決",
+      "why": "0を直接指定する場合と参照から得る場合に同じ設定を使い、親へ再入する参照は循環として止める。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 7,
+          "end": 7,
+          "side": "new",
+          "text": "参照解決の結果は RC で借りて使う。辞書や配列を展開器のためにコピーしない。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 11,
+          "end": 11,
+          "side": "new",
+          "text": "展開段には PDF の参照を対応する Resolver に渡すための型を持ち込む。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 42,
+          "end": 49,
+          "side": "new",
+          "text": "段番号・元のフィルタ名・失敗原因を共通メソッドで組にし、どの経路でも同じ文脈を返す。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 158,
+          "end": 177,
+          "side": "new",
+          "text": "従来の経路では参照解決を行わず同じ処理を呼ぶ。Resolver を持つ ObjStm だけが参照を実際にたどるクロージャを渡せる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 181,
+          "end": 191,
+          "side": "new",
+          "text": "順に呼ばれた展開段で名前を選び、LZW の設定が参照なら解決して、その結果を借用して渡す。参照解決そのものの失敗と展開エラーを別のまま伝える。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 196,
+          "end": 196,
+          "side": "new",
+          "text": "共通のループがエラー型を固定しないようにし、参照の循環などを途中でフィルタエラーに変えない。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 200,
+          "end": 202,
+          "side": "new",
+          "text": "各段の実行に位置を渡し、解決エラーを呼び出し元に、展開エラーを段番号付きで返せるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 213,
+          "end": 213,
+          "side": "new",
+          "text": "ここで段の実行結果を受け取る。個別の失敗への文脈追加は実行側で行われ、参照の失敗はそのまま返る。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 215,
+          "end": 215,
+          "side": "new",
+          "text": "展開器の戻り値が段の上限を超えた場合は、共通の上限エラーを作る。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 217,
+          "end": 218,
+          "side": "new",
+          "text": "上限超過を段番号とフィルタ名で包み、呼び出し側が使うエラー型へ変換する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 11,
+          "end": 11,
+          "side": "new",
+          "text": "LZW が参照先を必要とするときだけ、参照番号を呼び出し側へ返す型を導入する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 13,
+          "end": 13,
+          "side": "new",
+          "text": "辞書の値が整数か参照かを見るため、PDF オブジェクトを使う。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 87,
+          "end": 100,
+          "side": "new",
+          "text": "同じ辞書キーを、参照の取得と直値の読み取りで共有する。Flate などの段では EarlyChange を参照しない。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 107,
+          "end": 107,
+          "side": "new",
+          "text": "Resolver で取得できた値を借りる。直接指定や省略のために通常のパラメータ辞書も残す。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 120,
+          "end": 121,
+          "side": "new",
+          "text": "参照を解決できた場合はその値を使い、それ以外は辞書の直接値を使う。両方を同じ範囲・型の検査に渡す。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "start": 87,
+          "end": 107,
+          "side": "new",
+          "text": "展開段のテストで 1 始まりの段番号を受けることを追加確認する。途中出力の上限超過と段の順序の既存の確認も維持する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/lzw.rs",
+          "start": 89,
+          "end": 105,
+          "side": "new",
+          "text": "LZW と有効な PNG 予測子を指定した上で、ビット深度1を渡す。圧縮解除の失敗とは区別し、未対応ビット深度として返す。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 6,
+          "end": 6,
+          "side": "old",
+          "text": "辞書の走査を段の選択側に移したため、LZW の設定検証では辞書型を使わない。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 7,
+          "end": 7,
+          "side": "new",
+          "text": "直接指定でも参照から得た値でも、PDF の値を同じ入力にできるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/lzw.rs",
+          "start": 37,
+          "end": 38,
+          "side": "new",
+          "text": "存在しないときだけ既定値1を使う。参照先の型が不正でも既定値にせず、0または1の整数に限定する。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "start": 13,
+          "end": 13,
+          "side": "new",
+          "text": "参照済みの値を共有して使うため RC を受け取る。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "start": 22,
+          "end": 22,
+          "side": "new",
+          "text": "ObjStm を処理する間、対象の参照を上位の Resolver へ渡せるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "start": 75,
+          "end": 75,
+          "side": "new",
+          "text": "生の入力から読む公開 API は、元と同様に Resolver を持たない経路を呼ぶ。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "start": 80,
+          "end": 80,
+          "side": "new",
+          "text": "公開 API は参照の解決結果を渡さない。参照がある場合に直接値だったことにはしない。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "start": 83,
+          "end": 84,
+          "side": "new",
+          "text": "内部の ObjStm 入口だけが、参照解決の手段を受け取る。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "start": 87,
+          "end": 88,
+          "side": "new",
+          "text": "通常のフィルタ失敗と参照の循環を区別できるよう、参照を解決する処理と呼び出し元の失敗型を受け取る。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "start": 97,
+          "end": 104,
+          "side": "new",
+          "text": "フィルタの順序と上限は従来どおりで、EarlyChange の参照だけを必要になった段で解決する。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream.rs",
+          "start": 117,
+          "end": 118,
+          "side": "new",
+          "text": "展開後の First 境界チェックは変えず、段と同じ呼び出し側のエラー型に渡す。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "start": 19,
+          "end": 19,
+          "side": "new",
+          "text": "通常・認証済みの両経路でパース済みストリームを共有処理へ渡すため、PdfStream を使う。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "start": 24,
+          "end": 24,
+          "side": "new",
+          "text": "ストリーム固有のエラーを上位へ包んで返す型を使う。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "start": 246,
+          "end": 259,
+          "side": "new",
+          "text": "親 ObjStm を解決中のまま設定と中身を読む。設定から同じ親に戻った場合も循環として検出する。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "start": 264,
+          "end": 297,
+          "side": "new",
+          "text": "with_active が参照履歴への追加・削除を対にする。展開後の番号照合は共通処理へ移し、参照を取得する部分のみ各 Resolver から渡す。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "start": 450,
+          "end": 464,
+          "side": "new",
+          "text": "認証済み Resolver はストリームを復号してから共通処理に渡す。参照先が別の暗号化 ObjStm にある場合も認証済みの解決経路を通す。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/authenticated_error.rs",
+          "start": 4,
+          "end": 4,
+          "side": "new",
+          "text": "ObjStm の失敗を認証済みの解決に渡すために型を読み込む。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/authenticated_error.rs",
+          "start": 27,
+          "end": 32,
+          "side": "new",
+          "text": "ObjStm のパース失敗を Resolution に格納し、復号の失敗と区別する。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/error.rs",
+          "start": 67,
+          "end": 72,
+          "side": "new",
+          "text": "ObjStm で見つけた不正値を、既存の ObjectStream ケースに包んで失敗理由と位置を保つ。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/compressed.rs",
+          "start": 98,
+          "end": 177,
+          "side": "new",
+          "text": "実バイト列の PDF と xref を組み立て、幅が実際に変わる255リテラルを使う。直接の整数0と参照先の0で同じ値を取り出し、参照先の型・数値不正と同じ ObjStm への循環も確認する。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/compressed.rs",
+          "start": 98,
+          "end": 124,
+          "text": "フィルタ幅を独立したビット列で組み立て、EarlyChange 0 の設定でしか終端を読めないようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/compressed.rs",
+          "start": 126,
+          "end": 154,
+          "text": "xref と索引を組み立てる。オブジェクト4を同じ親の内部へ向け、別オブジェクトから親に戻る循環を作れるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/compressed.rs",
+          "start": 155,
+          "end": 180,
+          "text": "直接指定と間接指定の同値性に加え、参照先の整数2と名前をそれぞれ対応するエラーに分類する。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/compressed.rs",
+          "start": 181,
+          "end": 203,
+          "text": "設定が同じ親を必要とする状況では循環経路を返し、別の独立したオブジェクトの読み取りは続けられる。"
+        }
+      ]
+    },
+    {
+      "sha": "905ae17a30887457155b55726c92f6377c71b9fa",
+      "phase": "fin",
+      "role": "Predictor の対応範囲とエラー型の移行を補足",
+      "why": "PDF仕様の許容値と実装が使える設定を区別し、外部の網羅的な match が必要とする分岐を示す。",
+      "notes": [
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 76,
+          "end": 76,
+          "side": "new",
+          "text": "PDF 記述の構文語と参照末尾の R が、名前・整数とは別色になる。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 132,
+          "end": 132,
+          "side": "new",
+          "text": "印刷向けにも明るい背景に合う構文色を指定し、PDF の例を読み分けられるようにする。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 221,
+          "end": 221,
+          "side": "new",
+          "text": "Rust の Predictor は BitsPerComponent が8の場合だけ対応し、省略も8であることを、フィルタ一覧と同じ場所に記す。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 231,
+          "end": 237,
+          "side": "new",
+          "text": "間接参照の PDF 記述を色付きで示す。直接の0と同じ結果になる理由、不正値や親への循環で失敗する場合を説明する。"
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "start": 163,
+          "end": 164,
+          "side": "new",
+          "text": "LZW と Predictor を組み合わせるときの8ビット制限と、ObjStm の EarlyChange 参照を解決できる経路を明記する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 10,
+          "end": 31,
+          "side": "new",
+          "text": "従来の4種類だけを列挙する match はコンパイルできないことをRustdocに明記する。追加の2ケースを扱う例をdocテストで実際にコンパイルする。"
+        }
+      ]
     }
   ],
   "suites": [
@@ -519,6 +863,11 @@
       "id": "lzw-chain",
       "label": "多段フィルタと予測子",
       "file": "rust/crates/core/src/filter/chain/tests/lzw.rs"
+    },
+    {
+      "id": "lzw-ref",
+      "label": "ObjStm の設定参照",
+      "file": "rust/crates/core/src/resolver/tests/compressed.rs"
     }
   ],
   "tests": [
@@ -571,6 +920,19 @@
       "given": "ASCII85 と LZW で包んだ4バイト2行の PNG データ。",
       "when": "最終上限を8と7に変えて読む。",
       "then": "8なら abcdabcd を取得し、7なら第2段が上限超過を返す。"
+    },
+    {
+      "id": "lzw-indirect-zero",
+      "suite": "lzw-ref",
+      "name": "lzw_object_stream_accepts_direct_and_indirect_early_change_zero",
+      "techniques": [
+        "regression",
+        "boundary"
+      ],
+      "why": "設定を無視して既定の1を使っても成功する入力では参照解決を確認できない。",
+      "given": "EarlyChange 0 になる2通りの辞書と、幅切替に達するLZW符号列。",
+      "when": "Resolver で ObjStm 内のオブジェクトを取り出す。",
+      "then": "直接の0・参照先の0のどちらからも整数42を得る。"
     }
   ],
   "impact": {
@@ -645,14 +1007,18 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "rust/crates/core/src/filter/chain/decoder.rs",
-            "start": 102,
-            "end": 112,
-            "text": "            Self::Lzw => {\n                let early_change =\n                    EarlyChange::from_params(params).map_err(FilterStageError::Lzw)?;\n                limits.decode_predictive(\n                    params,\n                    position,\n                    |limit| lzw::decode(input, early_change, limit).map_err(FilterStageError::Lzw),\n                    FilterStageError::Predictor,\n                )\n            }\n            Self::Unsupported => Err(FilterStageError::Unsupported),"
+            "start": 119,
+            "end": 130,
+            "text": "            Self::Lzw => {\n                let value = resolved_early_change.or_else(|| Self::early_change_value(params));\n                let early_change = EarlyChange::from_value(value).map_err(FilterStageError::Lzw)?;\n                limits.decode_predictive(\n                    params,\n                    position,\n                    |limit| lzw::decode(input, early_change, limit).map_err(FilterStageError::Lzw),\n                    FilterStageError::Predictor,\n                )\n            }\n            Self::Unsupported => Err(FilterStageError::Unsupported),\n        }"
           }
         },
         {
           "kind": "spec",
           "text": "ISO 32000-1 §7.4.4、リポジトリ内仕様 §3.2。EOD がない入力を部分成功にしないこととサイズ上限は pdfmod の方針です。"
+        },
+        {
+          "kind": "text",
+          "text": "ObjStm を Resolver から読む場合、EarlyChange は整数への間接参照でも指定できます。Rust の Predictor は BitsPerComponent 8 のみに対応します。"
         }
       ],
       "occurrences": [
