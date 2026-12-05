@@ -1,6 +1,7 @@
 //! 認証済みオブジェクト解決に固有の失敗。
 
 use crate::encrypt::object_key::{DecryptError, ObjectKeyError};
+use crate::object_stream::error::ObjectStreamError;
 use crate::resolver::error::ResolveError;
 
 /// 認証済みの間接オブジェクト解決で発生する失敗。
@@ -21,5 +22,11 @@ pub enum AuthenticatedResolveError {
 impl From<ResolveError> for AuthenticatedResolveError {
     fn from(error: ResolveError) -> Self {
         Self::Resolution(error)
+    }
+}
+
+impl From<ObjectStreamError> for AuthenticatedResolveError {
+    fn from(error: ObjectStreamError) -> Self {
+        ResolveError::from(error).into()
     }
 }

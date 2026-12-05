@@ -4,9 +4,11 @@ mod decoder;
 pub mod error;
 
 use std::borrow::Cow;
+use std::rc::Rc;
 
 use crate::byte_offset::ByteOffset;
 use crate::object::dictionary::PdfDictionary;
+use crate::object::indirect_ref::IndirectRef;
 use crate::object::name::PdfName;
 use crate::object::pdf_object::PdfObject;
 
@@ -35,6 +37,14 @@ impl<'a> FilterStage<'a> {
     /// パラメータが省略または `null` なら `None`。
     pub fn params(&self) -> Option<&'a PdfDictionary> {
         self.params
+    }
+
+    fn error_at(&self, index: usize, cause: FilterStageError) -> FilterError {
+        FilterError::Stage {
+            stage: index,
+            name: self.name().clone(),
+            cause,
+        }
     }
 
     fn from_object(
@@ -145,25 +155,51 @@ impl<'a> FilterChain<'a> {
         max_stage_output: usize,
         max_final_output: usize,
     ) -> Result<Cow<'input, [u8]>, FilterError> {
+        self.decode_with_resolver(
+            input,
+            position,
+            max_stage_output,
+            max_final_output,
+            |_| Ok(None),
+            std::convert::identity,
+        )
+    }
+
+    /// ObjStm の Resolver を利用できるときだけ、LZW 段の EarlyChange 参照を解決する。
+    pub(crate) fn decode_with_resolver<'input, E>(
+        &self,
+        input: &'input [u8],
+        position: ByteOffset,
+        max_stage_output: usize,
+        max_final_output: usize,
+        mut resolve: impl FnMut(IndirectRef) -> Result<Option<Rc<PdfObject>>, E>,
+        map_filter_error: impl Fn(FilterError) -> E,
+    ) -> Result<Cow<'input, [u8]>, E> {
         self.decode_with(
             input,
             DecodeLimits::new(max_stage_output, max_final_output),
-            |stage, data, limits| {
-                StageDecoder::for_name(stage.name()).decode(data, stage.params(), position, limits)
+            &map_filter_error,
+            |index, stage, data, limits| {
+                let decoder = StageDecoder::for_name(stage.name());
+                let params = stage.params();
+                let resolved = match decoder.early_change_reference(params) {
+                    Some(reference) => resolve(reference)?,
+                    None => None,
+                };
+                decoder
+                    .decode(data, params, position, limits, resolved.as_deref())
+                    .map_err(|cause| map_filter_error(stage.error_at(index, cause)))
             },
         )
     }
 
-    fn decode_with<'input>(
+    fn decode_with<'input, E>(
         &self,
         input: &'input [u8],
         limits: DecodeLimits,
-        mut decode_stage: impl FnMut(
-            &FilterStage<'_>,
-            &[u8],
-            DecodeLimits,
-        ) -> Result<Vec<u8>, FilterStageError>,
-    ) -> Result<Cow<'input, [u8]>, FilterError> {
+        map_filter_error: impl Fn(FilterError) -> E,
+        mut decode_stage: impl FnMut(usize, &FilterStage<'_>, &[u8], DecodeLimits) -> Result<Vec<u8>, E>,
+    ) -> Result<Cow<'input, [u8]>, E> {
         let stages = match self {
             Self::Unfiltered => &[][..],
             Self::Name(stage) => std::slice::from_ref(stage),
@@ -174,16 +210,12 @@ impl<'a> FilterChain<'a> {
         let mut stages = (1..).zip(stages).peekable();
         while let Some((index, stage)) = stages.next() {
             let limits = limits.for_stage(stages.peek().is_none());
-            let stage_error = |cause| FilterError::Stage {
-                stage: index,
-                name: stage.name().clone(),
-                cause,
-            };
-            let output = decode_stage(stage, &data, limits).map_err(stage_error)?;
+            let output = decode_stage(index, stage, &data, limits)?;
             if output.len() > limits.output() {
-                return Err(stage_error(FilterStageError::OutputLimitExceeded {
+                let cause = FilterStageError::OutputLimitExceeded {
                     limit: limits.output(),
-                }));
+                };
+                return Err(map_filter_error(stage.error_at(index, cause)));
             }
             data = Cow::Owned(output);
         }

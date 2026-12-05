@@ -95,3 +95,109 @@ fn parent_must_be_an_uncompressed_stream_with_matching_header() {
         ));
     }
 }
+
+fn lzw_object_stream(parameter: &str, referenced_value: &str) -> Vec<u8> {
+    let mut pdf = PdfFixture::new();
+    let param = pdf.object(3, 0, referenced_value);
+
+    // /EarlyChange 0 では先頭のリテラル255個を9ビット、直後の EOD を10ビットで読む。
+    let mut raw = b"1 0 42".to_vec();
+    raw.resize(255, b' ');
+    let bits = ["100000000".to_owned()]
+        .into_iter()
+        .chain(raw.iter().map(|byte| format!("{byte:09b}")))
+        .chain(["0100000001".to_owned()])
+        .collect::<String>();
+    let compressed: Vec<u8> = bits
+        .as_bytes()
+        .chunks(8)
+        .map(|chunk| {
+            let value = chunk.iter().fold(0, |acc, bit| (acc << 1) | (bit - b'0'));
+            value << (8 - chunk.len())
+        })
+        .collect();
+    let parent = pdf.data.len();
+    pdf.data.extend_from_slice(
+        format!(
+            "8 0 obj\n<< /Type /ObjStm /N 1 /First 4 /Filter [/LZWDecode] /DecodeParms [<< /EarlyChange {parameter} >>] /Length {} >>\nstream\n",
+            compressed.len()
+        )
+        .as_bytes(),
+    );
+    pdf.data.extend_from_slice(&compressed);
+    pdf.data.extend_from_slice(b"\nendstream\nendobj\n");
+
+    let start = pdf.data.len();
+    // 1 と 4 は同じ ObjStm を指す。4 への参照は、展開中に親へ再入する。
+    let rows = [
+        (2, 8, 0),
+        (1, u16::try_from(param).unwrap(), 0),
+        (2, 8, 0),
+        (1, u16::try_from(parent).unwrap(), 0),
+    ];
+    pdf.data.extend_from_slice(b"9 0 obj\n<< /Type /XRef /Size 10 /Root 1 0 R /W [1 2 1] /Index [1 1 3 2 8 1] /Length 16 >>\nstream\n");
+    for (kind, field, last) in rows {
+        pdf.data.push(kind);
+        pdf.data.extend(field.to_be_bytes());
+        pdf.data.push(last);
+    }
+    pdf.data
+        .extend_from_slice(format!("\nendstream\nendobj\nstartxref\n{start}\n%%EOF\n").as_bytes());
+    pdf.data
+}
+
+#[test]
+fn lzw_object_stream_accepts_direct_and_indirect_early_change_zero() {
+    for parameter in ["0", "3 0 R"] {
+        let pdf = lzw_object_stream(parameter, "0");
+        let mut resolver = ObjectResolver::open(&pdf).unwrap();
+        assert_eq!(
+            *resolver.resolve(reference(1, 0)).unwrap(),
+            PdfObject::from(42)
+        );
+    }
+}
+
+#[test]
+fn lzw_object_stream_validates_the_resolved_early_change_value() {
+    use crate::filter::chain::error::{FilterError, FilterStageError};
+    use crate::filter::LzwError;
+    use crate::object::object_kind::ObjectKind;
+    use crate::object_stream::error::ObjectStreamErrorKind;
+
+    for (value, expected) in [
+        ("2", LzwError::InvalidEarlyChange { actual: 2 }),
+        (
+            "/Bad",
+            LzwError::InvalidEarlyChangeType {
+                actual: ObjectKind::Name,
+            },
+        ),
+    ] {
+        let pdf = lzw_object_stream("3 0 R", value);
+        let mut resolver = ObjectResolver::open(&pdf).unwrap();
+        let error = resolver.resolve(reference(1, 0)).unwrap_err();
+        assert!(matches!(error, ResolveError::ObjectStream(error)
+            if matches!(error.kind, ObjectStreamErrorKind::Filter(FilterError::Stage {
+                stage: 1, cause: FilterStageError::Lzw(cause), ..
+            }) if cause == expected)));
+    }
+}
+
+#[test]
+fn lzw_object_stream_detects_an_early_change_reference_back_into_itself() {
+    let pdf = lzw_object_stream("4 0 R", "0");
+    let mut resolver = ObjectResolver::open(&pdf).unwrap();
+    assert_eq!(
+        resolver.resolve(reference(1, 0)).unwrap_err(),
+        ResolveError::Cycle(vec![
+            reference(8, 0).target(),
+            reference(4, 0).target(),
+            reference(8, 0).target(),
+        ]),
+    );
+    assert_eq!(
+        *resolver.resolve(reference(3, 0)).unwrap(),
+        PdfObject::from(0)
+    );
+}

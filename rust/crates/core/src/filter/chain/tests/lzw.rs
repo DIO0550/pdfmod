@@ -86,3 +86,20 @@ fn distinguishes_predictor_failure_from_lzw_failure() {
             && error.position == ByteOffset::new(12)
     ));
 }
+
+#[test]
+fn rejects_unsupported_predictor_bit_depth_for_lzw() {
+    let dict = dictionary(
+        b"<< /Filter /LZWDecode /DecodeParms << /Predictor 12 /BitsPerComponent 1 /Columns 8 >> >>",
+    );
+    let chain = FilterChain::from_dictionary(&dict).unwrap();
+    let input = b"\x80\x00\x00\x10\x10"; // ClearTable, 0, 1, EOD.
+    assert!(matches!(
+        chain.decode(input, ByteOffset::new(0), 2).unwrap_err(),
+        FilterError::Stage {
+            stage: 1,
+            cause: FilterStageError::Predictor(error),
+            ..
+        } if error.kind == FlateErrorKind::UnsupportedBitsPerComponent { actual: 1 }
+    ));
+}

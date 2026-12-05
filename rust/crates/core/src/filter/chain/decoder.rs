@@ -8,7 +8,9 @@ use crate::filter::flate::decode_zlib_bounded;
 use crate::filter::lzw::{self, EarlyChange};
 use crate::filter::predictor::{decode_predictor, PredictorAlgorithm, PredictorParams};
 use crate::object::dictionary::PdfDictionary;
+use crate::object::indirect_ref::IndirectRef;
 use crate::object::name::PdfName;
+use crate::object::pdf_object::PdfObject;
 
 #[derive(Clone, Copy)]
 pub(super) struct DecodeLimits {
@@ -82,12 +84,27 @@ impl StageDecoder {
         }
     }
 
+    pub(super) fn early_change_reference(
+        &self,
+        params: Option<&PdfDictionary>,
+    ) -> Option<IndirectRef> {
+        if !matches!(self, Self::Lzw) {
+            return None;
+        }
+        Self::early_change_value(params).and_then(PdfObject::as_reference)
+    }
+
+    fn early_change_value(params: Option<&PdfDictionary>) -> Option<&PdfObject> {
+        params?.get(b"EarlyChange".as_slice())
+    }
+
     pub(super) fn decode(
         &self,
         input: &[u8],
         params: Option<&PdfDictionary>,
         position: ByteOffset,
         limits: DecodeLimits,
+        resolved_early_change: Option<&PdfObject>,
     ) -> Result<Vec<u8>, FilterStageError> {
         match self {
             Self::Ascii85 => {
@@ -100,8 +117,8 @@ impl StageDecoder {
                 FilterStageError::Flate,
             ),
             Self::Lzw => {
-                let early_change =
-                    EarlyChange::from_params(params).map_err(FilterStageError::Lzw)?;
+                let value = resolved_early_change.or_else(|| Self::early_change_value(params));
+                let early_change = EarlyChange::from_value(value).map_err(FilterStageError::Lzw)?;
                 limits.decode_predictive(
                     params,
                     position,

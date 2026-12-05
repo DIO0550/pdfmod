@@ -64,3 +64,9 @@ impl From<ParseError> for ResolveError {
         Self::Parse(error)
     }
 }
+
+impl From<ObjectStreamError> for ResolveError {
+    fn from(error: ObjectStreamError) -> Self {
+        Self::ObjectStream(error)
+    }
+}

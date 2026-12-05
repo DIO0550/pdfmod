@@ -3,8 +3,8 @@
 mod code_reader;
 mod dictionary;
 
-use crate::object::dictionary::PdfDictionary;
 use crate::object::object_kind::ObjectKind;
+use crate::object::pdf_object::PdfObject;
 
 use code_reader::CodeReader;
 use dictionary::Dictionary;
@@ -34,8 +34,8 @@ pub(super) enum EarlyChange {
 }
 
 impl EarlyChange {
-    pub(super) fn from_params(params: Option<&PdfDictionary>) -> Result<Self, LzwError> {
-        let Some(value) = params.and_then(|dict| dict.get(b"EarlyChange".as_slice())) else {
+    pub(super) fn from_value(value: Option<&PdfObject>) -> Result<Self, LzwError> {
+        let Some(value) = value else {
             return Ok(Self::Early);
         };
         match value.as_integer() {
