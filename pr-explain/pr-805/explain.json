@@ -1,0 +1,303 @@
+{
+  "version": 1,
+  "pr": 805,
+  "sha": "969e579574e7fc2f93cf399ff3b6c2e69ef59cc9",
+  "overview": {
+    "title": "ASCII85 が許す値と拒む値を隣り合わせで確かめる",
+    "lead": "復元処理は PR #803 で導入済み。今回は境界と、単独のフィルタとして呼んだ場合の振る舞いをテストにし、対応するPDF例を既存の解説に追加する。",
+    "before": [
+      {
+        "text": "通常の末尾や明らかなオーバーフローは検証済み。32ビットで表せる上限の直前直後と、フィルタ名を単独で宣言する公開経路の正常・異常はテストに並んでいなかった。"
+      }
+    ],
+    "after": [
+      {
+        "text": "最大値と次の値、末尾2〜4文字での上位バイト、PDFにおける空白の範囲、終端欠落時の失敗が根拠付きで検証される。復元器の動作は従来どおり。"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+      "name": "ASCII85 デコーダの境界",
+      "role": "符号列を直接渡し、復元されたバイト列と構造化エラーを測る。"
+    },
+    {
+      "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+      "name": "PDF のフィルタ指定",
+      "role": "実際のPDF辞書を解析し、単独フィルタの振る舞いを測る。"
+    },
+    {
+      "path": "docs/guides/stream-filter-chain.html",
+      "name": "PDF の図解",
+      "role": "途中のバイト列と終端を辞書の記述に結び付ける。"
+    },
+    {
+      "path": "docs/guides/README.md",
+      "name": "図解への入口",
+      "role": "既存ガイドの対象範囲と実装の対応を一覧に載せる。"
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "62be504f2c4cfa1f7295b01d996c70e2253b0a31",
+      "phase": "core",
+      "role": "既存の復元処理を境界と公開経路から検証する",
+      "why": "通常例を通すだけでは、最大値の取りこぼしや境界直後の桁あふれが見えないため。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+          "start": 27,
+          "end": 31,
+          "text": "最後の桁だけが異なる二つの5桁を復元する。2³²−1 は全バイトが FF になり、2³² は GroupOverflow になることで比較条件の境目を確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+          "start": 34,
+          "end": 41,
+          "text": "2・3・4文字の末尾を渡し、出力長の上限を期待する長さと同じにする。上位の FF が一つ、二つ、三つと残り、仮のパディング分を出力に含めないことを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+          "start": 43,
+          "end": 43,
+          "text": "4文字の s8W- は補う前には小さいが、u を補うと4バイトに収まらない。末尾でも GroupOverflow を返すことを固定する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+          "start": 54,
+          "end": 54,
+          "text": "垂直タブ 0x0B はPDFの空白ではない。一般的な空白判定に置き換えて黙って読み飛ばさないように InvalidByte を確認する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "start": 10,
+          "end": 15,
+          "text": "単一の /Filter 名を持つ辞書をパースし、9バイトの符号列を渡す。別のフィルタを必要とせず、Hello の5バイトを得られることを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "start": 16,
+          "end": 23,
+          "text": "同じデータから終端の2文字だけを除く。正常な部分を返さず、フィルタ名と第1段を保持した MissingEndMarker として返ることを確かめる。"
+        }
+      ]
+    },
+    {
+      "sha": "969e579574e7fc2f93cf399ff3b6c2e69ef59cc9",
+      "phase": "fin",
+      "role": "PDF上の表記と復元されるバイト列を結び付ける",
+      "why": "既存の多段フィルタの解説に、ASCII85単独の動きまで自分で追える教材を置くため。",
+      "notes": [
+        {
+          "path": "docs/guides/README.md",
+          "start": 22,
+          "end": 22,
+          "text": "既存の多段フィルタの項目にASCII85の節への直リンクを追加し、対象IssueとRust側の復元器を一覧からたどれるようにする。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 148,
+          "end": 148,
+          "text": "目次の06から新しいASCII85の節へ直接移動できる。既存の節番号は変えない。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 269,
+          "end": 275,
+          "text": "符号化後は終端を含めて9バイト、復元後は5バイトの抜粋を掲載する。/Length と復元後の長さが異なることが分かる。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 276,
+          "end": 285,
+          "text": "10進数との類比で85進数を導入し、通常の5桁、末尾の2桁、z の三つを出力と対で示す。空白の読み飛ばしと、終端が必ず連続した2文字であることも区別する。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 286,
+          "end": 289,
+          "text": "4バイトに収まる最大値のすぐ上を例示し、切り詰める正常な末尾と、エラーになる値や終端欠落を区別する。"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "digits",
+      "label": "ASCII85 の桁",
+      "file": "rust/crates/core/src/filter/ascii85/tests.rs"
+    },
+    {
+      "id": "filter",
+      "label": "PDF の単独フィルタ",
+      "file": "rust/crates/core/src/filter/chain/tests/decode.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "max",
+      "suite": "digits",
+      "name": "accepts_the_largest_four_byte_value_and_rejects_the_next_value",
+      "why": "値が表現可能な範囲の上端を数値で確かめる。",
+      "given": "s8W-! と s8W-\" を用意する。",
+      "when": "それぞれ4バイト上限で復元する。",
+      "then": "前者は FF FF FF FF。後者は GroupOverflow。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+        "start": 27,
+        "end": 31,
+        "text": "#[test]\nfn accepts_the_largest_four_byte_value_and_rejects_the_next_value() {\n    assert_eq!(decode(b\"s8W-!~>\", 4).unwrap(), u32::MAX.to_be_bytes());\n    assert_eq!(decode(b\"s8W-\\\"~>\", 4), Err(Ascii85Error::GroupOverflow));\n}"
+      },
+      "techniques": [
+        "boundary",
+        "error"
+      ]
+    },
+    {
+      "id": "tails",
+      "suite": "digits",
+      "name": "preserves_high_bytes_at_every_partial_group_length",
+      "why": "パディングが値や出力幅を壊すのを防ぐ。",
+      "given": "FF が1〜3バイトになる末尾と、パディングすると範囲外になる4桁を用意する。",
+      "when": "各末尾を規定の出力幅で復元する。",
+      "then": "上位の FF だけが残る。範囲外になる末尾は GroupOverflow。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+        "start": 33,
+        "end": 44,
+        "text": "#[test]\nfn preserves_high_bytes_at_every_partial_group_length() {\n    for (input, expected) in [\n        (b\"rr~>\".as_slice(), b\"\\xff\".as_slice()),\n        (b\"s8N~>\", b\"\\xff\\xff\"),\n        (b\"s8W*~>\", b\"\\xff\\xff\\xff\"),\n    ] {\n        assert_eq!(decode(input, expected.len()).unwrap(), expected);\n    }\n\n    assert_eq!(decode(b\"s8W-~>\", 3), Err(Ascii85Error::GroupOverflow));\n}"
+      },
+      "techniques": [
+        "boundary",
+        "error"
+      ]
+    },
+    {
+      "id": "spaces",
+      "suite": "digits",
+      "name": "rejects_malformed_groups_and_end_markers",
+      "why": "PDF の空白と、一般的なテキストの空白を混同しないため。",
+      "given": "終端の前に垂直タブ 0x0B を置く。",
+      "when": "入力を復元する。",
+      "then": "黙って無視せず InvalidByte にする。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+        "start": 46,
+        "end": 60,
+        "text": "#[test]\nfn rejects_malformed_groups_and_end_markers() {\n    for (input, expected) in [\n        (b\"uuuuu~>\".as_slice(), Ascii85Error::GroupOverflow),\n        (b\"uuuu~>\", Ascii85Error::GroupOverflow),\n        (b\"!z~>\", Ascii85Error::MisplacedZeroGroup),\n        (b\"!~>\", Ascii85Error::IncompleteGroup),\n        (b\"v~>\", Ascii85Error::InvalidByte(b'v')),\n        (b\"\\x0b~>\", Ascii85Error::InvalidByte(0x0b)),\n        (b\"z\", Ascii85Error::MissingEndMarker),\n        (b\"~ >\", Ascii85Error::MissingEndMarker),\n    ] {\n        assert_eq!(decode(input, 16), Err(expected), \"input: {input:?}\");\n    }\n}"
+      },
+      "techniques": [
+        "error"
+      ]
+    },
+    {
+      "id": "standalone",
+      "suite": "filter",
+      "name": "decodes_standalone_ascii85_and_reports_missing_end_marker",
+      "why": "多段に頼らずPDFのフィルタ名を処理し、異常の位置も保つことを確かめる。",
+      "given": "/Filter に ASCII85Decode だけを指定する。",
+      "when": "同じ符号列を終端あり・なしの2通りで渡す。",
+      "then": "終端ありは Hello、終端なしは第1段の失敗。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+        "start": 9,
+        "end": 24,
+        "text": "#[test]\nfn decodes_standalone_ascii85_and_reports_missing_end_marker() {\n    let dict = dictionary(b\"<< /Filter /ASCII85Decode >>\");\n    let chain = FilterChain::from_dictionary(&dict).unwrap();\n\n    let decoded = chain.decode(b\"87cURDZ~>\", ByteOffset::new(0), 5).unwrap();\n    assert_eq!(decoded.as_ref(), b\"Hello\");\n    assert_eq!(\n        chain.decode(b\"87cURDZ\", ByteOffset::new(0), 5).unwrap_err(),\n        FilterError::Stage {\n            stage: 1,\n            name: PdfName::from(\"ASCII85Decode\"),\n            cause: FilterStageError::Ascii85(Ascii85Error::MissingEndMarker),\n        }\n    );\n}"
+      },
+      "techniques": [
+        "equivalence",
+        "error"
+      ]
+    }
+  ],
+  "impact": {
+    "title": "既存のPDFの読み込み結果は変わらない",
+    "lead": "既に使われているASCII85の復元処理に対し、今後の変更で壊れやすい境界を確認できるようにした。",
+    "kept": [
+      {
+        "text": "正しい終端のあるストリームを元のバイトに戻す。終端がなければ途中結果は返さない。",
+        "tests": [
+          "standalone"
+        ]
+      },
+      {
+        "text": "4バイトの最大値までは受理し、それを超える値は拒否する。",
+        "tests": [
+          "max",
+          "tails"
+        ]
+      }
+    ]
+  },
+  "primers": [
+    {
+      "id": "byte-string",
+      "kind": "language",
+      "category": "Rust · バイト列",
+      "label": "バイト文字列と16進エスケープ",
+      "gist": "文字の見た目ではなく、入力と出力のバイトを直接書く。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "文字列の前の b は、Unicode の文字列ではなくバイト列を作る記号。例えば b\"AB\" の中には 0x41 と 0x42 が入り、b\"\\xff\" の中には 0xFF が1つ入る。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+            "start": 34,
+            "end": 43,
+            "text": "fn preserves_high_bytes_at_every_partial_group_length() {\n    for (input, expected) in [\n        (b\"rr~>\".as_slice(), b\"\\xff\".as_slice()),\n        (b\"s8N~>\", b\"\\xff\\xff\"),\n        (b\"s8W*~>\", b\"\\xff\\xff\\xff\"),\n    ] {\n        assert_eq!(decode(input, expected.len()).unwrap(), expected);\n    }\n\n    assert_eq!(decode(b\"s8W-~>\", 3), Err(Ascii85Error::GroupOverflow));"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "長さが異なる配列を一つの表に並べるため、最初の組で .as_slice() を使う。各要素は固定長配列ではなく、長さを持った借用バイト列として読まれる。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+          "text": "末尾の長さそれぞれで、FF を出力する具体的なバイト列を表す。"
+        }
+      ]
+    },
+    {
+      "id": "ascii85-pdf",
+      "kind": "pdf",
+      "category": "PDF · ストリーム",
+      "label": "/ASCII85Decode",
+      "gist": "印字可能な5文字を最大4バイトへ戻すフィルタ。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Length 9 /Filter /ASCII85Decode >>\nstream\n87cURDZ~>\nendstream"
+        },
+        {
+          "kind": "text",
+          "text": "辞書の /Length は符号化後の長さ。87cUR から Hell を読み、末尾の DZ に u を補って先頭1バイトの o を読む。~> はデータの終端で、出力には入らない。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/ascii85.rs",
+            "start": 42,
+            "end": 56,
+            "text": "    fn finish(mut self, output: &mut Output) -> Result<(), Ascii85Error> {\n        if self.digits == 0 {\n            return Ok(());\n        }\n        if self.digits == 1 {\n            return Err(Ascii85Error::IncompleteGroup);\n        }\n\n        let output_len = self.digits - 1;\n        while self.digits < GROUP_DIGITS {\n            self.push(RADIX - 1)?;\n        }\n        let bytes = self.value.to_be_bytes();\n        let prefix = bytes.get(..output_len).ok_or(Ascii85Error::GroupOverflow)?;\n        output.append(prefix)"
+          }
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-1 §7.4.3、docs/specs/07_compression_filters.md §3.3。段の出力上限は pdfmod の方針。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "text": "末尾の切り詰め、空白、32ビット境界を図解する。"
+        }
+      ]
+    }
+  ]
+}

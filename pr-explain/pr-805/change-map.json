@@ -1,0 +1,160 @@
+{
+  "version": 2,
+  "pr": 805,
+  "headBranch": "test/645-rust-ascii85-coverage",
+  "baseBranch": "main",
+  "mergeBase": "f038c26f6a3c7d49738d6f2510f8a61f685f3de7",
+  "head": "969e579574e7fc2f93cf399ff3b6c2e69ef59cc9",
+  "groups": [
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 20,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/ascii85.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 17,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/chain.rs"
+        }
+      ]
+    },
+    {
+      "label": "PDF 仕様の解説",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "changed": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 23,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "rust/crates/core/src/filter/ascii85/tests.rs",
+        "name": "accepts_the_largest_four_byte_value_and_rejects_the_next_value"
+      },
+      {
+        "file": "rust/crates/core/src/filter/ascii85/tests.rs",
+        "name": "preserves_high_bytes_at_every_partial_group_length"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/decode.rs",
+        "name": "decodes_standalone_ascii85_and_reports_missing_end_marker"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/filter/ascii85/tests.rs",
+      "rust/crates/core/src/filter/chain/tests/decode.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "62be504f2c4cfa1f7295b01d996c70e2253b0a31",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-05T23:24:31+09:00",
+      "subject": "🧪 [Tests]: #645 ASCII85 の数値境界を検証する",
+      "body": "- 32ビット最大値と直後の値、末尾の各長さ、垂直タブの拒否を検証する\n- 単一フィルタ指定での復元と終端欠落のエラーを確認する\n\n背景:\nASCII85 は多段フィルタ対応の #803 で導入済みだが、\n4バイトに収まる正確な境界と単独指定は直接検証していなかった。\n\n採用理由:\n境界に隣接する符号列を直接比較し、単独指定はPDF辞書から通す。\n\n影響とトレードオフ:\n既存の復元器とエラー処理には変更を加えない。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter/ascii85/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 20,
+          "deletions": 0,
+          "patch": "@@ -24,6 +24,25 @@ fn zero_groups_and_partial_groups_respect_output_limit() {\n     );\n }\n \n+#[test]\n+fn accepts_the_largest_four_byte_value_and_rejects_the_next_value() {\n+    assert_eq!(decode(b\"s8W-!~>\", 4).unwrap(), u32::MAX.to_be_bytes());\n+    assert_eq!(decode(b\"s8W-\\\"~>\", 4), Err(Ascii85Error::GroupOverflow));\n+}\n+\n+#[test]\n+fn preserves_high_bytes_at_every_partial_group_length() {\n+    for (input, expected) in [\n+        (b\"rr~>\".as_slice(), b\"\\xff\".as_slice()),\n+        (b\"s8N~>\", b\"\\xff\\xff\"),\n+        (b\"s8W*~>\", b\"\\xff\\xff\\xff\"),\n+    ] {\n+        assert_eq!(decode(input, expected.len()).unwrap(), expected);\n+    }\n+\n+    assert_eq!(decode(b\"s8W-~>\", 3), Err(Ascii85Error::GroupOverflow));\n+}\n+\n #[test]\n fn rejects_malformed_groups_and_end_markers() {\n     for (input, expected) in [\n@@ -32,6 +51,7 @@ fn rejects_malformed_groups_and_end_markers() {\n         (b\"!z~>\", Ascii85Error::MisplacedZeroGroup),\n         (b\"!~>\", Ascii85Error::IncompleteGroup),\n         (b\"v~>\", Ascii85Error::InvalidByte(b'v')),\n+        (b\"\\x0b~>\", Ascii85Error::InvalidByte(0x0b)),\n         (b\"z\", Ascii85Error::MissingEndMarker),\n         (b\"~ >\", Ascii85Error::MissingEndMarker),\n     ] {",
+          "patchLines": 34,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 17,
+          "deletions": 0,
+          "patch": "@@ -6,6 +6,23 @@ const CASCADE: &[u8] = b\"<< /Filter [/ASCII85Decode /FlateDecode] /DecodeParms [\n // ASCII85(zlib([0, b'a', b'b', b'c', b'd', 2, 0, 0, 0, 0])).\n const DATA: &[u8] = b\"Gar879M/&g@K6H0$^q*U~>\";\n \n+#[test]\n+fn decodes_standalone_ascii85_and_reports_missing_end_marker() {\n+    let dict = dictionary(b\"<< /Filter /ASCII85Decode >>\");\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+\n+    let decoded = chain.decode(b\"87cURDZ~>\", ByteOffset::new(0), 5).unwrap();\n+    assert_eq!(decoded.as_ref(), b\"Hello\");\n+    assert_eq!(\n+        chain.decode(b\"87cURDZ\", ByteOffset::new(0), 5).unwrap_err(),\n+        FilterError::Stage {\n+            stage: 1,\n+            name: PdfName::from(\"ASCII85Decode\"),\n+            cause: FilterStageError::Ascii85(Ascii85Error::MissingEndMarker),\n+        }\n+    );\n+}\n+\n #[test]\n fn decodes_ascii85_then_flate_and_applies_only_second_stage_params() {\n     let dict = dictionary(CASCADE);",
+          "patchLines": 24,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "969e579574e7fc2f93cf399ff3b6c2e69ef59cc9",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-05T23:25:13+09:00",
+      "subject": "📝 [Doc]: #645 ASCII85 の末尾と境界を図解する",
+      "body": "- ストリームの実例から、5文字単位と末尾の復元を説明する\n- 終端や32ビットの境界を既存の多段フィルタ解説へ追加する\n\n背景:\nASCII85 をどの順で適用するかは説明していたが、\n文字列からバイト列に戻す手順は載せていなかった。\n\n採用理由:\n同じガイドから単独指定と多段指定の両方を確認できるようにする。\n\n影響とトレードオフ:\n既存の節順を保ち、ASCII85 の節と目次・一覧のリンクを足す。",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -19,7 +19,7 @@ PDF機能の実装に合わせて、仕様の読み方と実装の振る舞い\n | [暗号化辞書](encryption-dictionary.html) | Standard の6組と方式ごとの型・生成処理、crypt filter と Identity、鍵長の単位正規化、符号なし権限、未対応辞書の保持、間接参照と解析の境界、旧形式のMD5とRC4、リビジョン6のSHA-2、AESのIV・パディング・権限ブロック、[R2〜R4のファイル暗号鍵導出](encryption-dictionary.html#legacy-file-key)、[R5・R6のファイル暗号鍵と権限検証](encryption-dictionary.html#aes256-file-key)、[パスワード認証（Algorithm 6 / 7 / 11 / 12）と役割判定](encryption-dictionary.html#password-auth)、[オブジェクトの復号鍵と認証済みResolverへの適用（Algorithm 1 / 1.A）](encryption-dictionary.html#object-key)、[TypeScriptの暗号処理](encryption-dictionary.html#ts-crypto) | [Issue #651](https://github.com/DIO0550/pdfmod/issues/651) / [Issue #639](https://github.com/DIO0550/pdfmod/issues/639) / [Issue #640](https://github.com/DIO0550/pdfmod/issues/640) / [Issue #641](https://github.com/DIO0550/pdfmod/issues/641) / [Issue #642](https://github.com/DIO0550/pdfmod/issues/642) / [Issue #662](https://github.com/DIO0550/pdfmod/issues/662) / [Issue #663](https://github.com/DIO0550/pdfmod/issues/663) / [Issue #675](https://github.com/DIO0550/pdfmod/issues/675) / [Issue #676](https://github.com/DIO0550/pdfmod/issues/676) / [Issue #683](https://github.com/DIO0550/pdfmod/issues/683) / `packages/core/src/pdf/encryption/index.ts` / `rust/crates/core/src/encrypt/` / `rust/crates/core/src/resolver.rs` / [Issue #652](https://github.com/DIO0550/pdfmod/issues/652) / `packages/core/src/pdf/encryption/crypto/` |\n | [拡張グラフィックス状態](ext-gstate.html) | gs の名前解決、各パラメータ、Font の辞書指定、透明度、q/Q、警告と回復 | [Issue #667](https://github.com/DIO0550/pdfmod/issues/667) / `packages/core/src/content-stream/ext-gstate/index.ts` |\n | [パターンとシェーディング](patterns-shadings.html) | PatternType・ShadingType、着色と基底色、scn / SCN / sh、間接参照、Functionの未評価保持、警告と回復 | [Issue #677](https://github.com/DIO0550/pdfmod/issues/677) / `packages/core/src/content-stream/paint-resources/` / `packages/core/src/document/resources/pattern/` / `packages/core/src/document/resources/shading/` |\n-| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / `rust/crates/core/src/filter/chain.rs` |\n+| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw)、[ASCII85 の末尾と数値境界](stream-filter-chain.html#ascii85) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / [Issue #645](https://github.com/DIO0550/pdfmod/issues/645) / `rust/crates/core/src/filter/chain.rs` / `rust/crates/core/src/filter/ascii85.rs` |\n \n ## 読み方\n ",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 23,
+          "deletions": 0,
+          "patch": "@@ -145,6 +145,7 @@\n       <a href=\"#example\"><span>03</span>バイト列を追う</a>\n       <a href=\"#limits\"><span>04</span>エラーとサイズ上限</a>\n       <a href=\"#lzw\"><span>05</span>LZW の辞書と符号幅</a>\n+      <a href=\"#ascii85\"><span>06</span>ASCII85 の5文字と4バイト</a>\n     </nav>\n   </aside>\n   <main id=\"top\"><div class=\"wrap\">\n@@ -265,6 +266,28 @@\n         <div class=\"note error\"><strong>壊れた入力は部分成功にしない</strong>pdfmod は EOD がない入力や展開上限を超える入力をエラーにします。先頭の ClearTable は省略でき、EOD の後ろの余りは読みません。</div>\n       </div>\n     </section>\n+    <section class=\"section\" id=\"ascii85\">\n+      <div class=\"section-heading\"><span class=\"number\">06</span><h2>ASCII85 の5文字と4バイト</h2></div>\n+      <p>ASCII85 は、任意のバイト列を印字できる文字で表します。暗号化でも圧縮でもありません。次のPDFストリームの抜粋では、<code>/Filter</code> にフィルタを1つだけ指定します。<code>/Length 9</code> は終端マーカーを含む符号化後のバイト数で、復元結果は5バイトの <code>Hello</code> です。</p>\n+      <pre><code>&lt;&lt; <span class=\"key\">/Length</span> <span class=\"value\">9</span> <span class=\"key\">/Filter</span> <span class=\"key\">/ASCII85Decode</span> &gt;&gt;\n+<span class=\"syntax\">stream</span>\n+87cURDZ<span class=\"syntax\">~&gt;</span>\n+<span class=\"syntax\">endstream</span></code></pre>\n+      <p><code>!</code> が桁の値0、<code>u</code> が84です。10進数の桁を足すときに「それまでの値 × 10 ＋ 次の桁」とするのと同じ要領で、ASCII85 は85を掛けます。5桁分の値ができたら、上位のバイトから順に4バイトへ戻します。</p>\n+      <div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"ASCII85でHelloを復元する手順\"><table>\n+        <thead><tr><th scope=\"col\">読み取る文字</th><th scope=\"col\">復元の手順</th><th scope=\"col\">出力</th></tr></thead>\n+        <tbody>\n+          <tr><td><code>87cUR</code></td><td>5桁をそのまま変換</td><td><code>Hell</code></td></tr>\n+          <tr><td><code>DZ</code> の後に <code>~&gt;</code></td><td><code>u</code> を足して <code>DZuuu</code> にし、元の2桁から1を引いた分だけ上位バイトを残す</td><td><code>o</code></td></tr>\n+          <tr><td><code>z</code>（別の例）</td><td>グループの先頭なら、5桁のゼロ <code>!!!!!</code> の代わりに使える</td><td><code>00 00 00 00</code>（16進数）</td></tr>\n+        </tbody>\n+      </table></div>\n+      <p>最後が2・3・4桁なら、それぞれ1・2・3バイトを残します。1桁だけでは不正です。桁の間にあるPDFの空白は無視しますが、<code>~&gt;</code> は連続した2文字で、<code>~ &gt;</code> では終端になりません。</p>\n+      <div class=\"grid\">\n+        <div class=\"note\"><strong>4バイトに収まるか</strong><code>s8W-!</code> は最大値 <code>FF FF FF FF</code> です。末尾を次の桁 <code>&quot;</code> に変えると1だけ大きくなり、4バイトでは表せないので不正です。</div>\n+        <div class=\"note error\"><strong>壊れた入力は途中まで返さない</strong>pdfmod の Rust 実装は必須の終端がないと失敗を返します。グループ途中の <code>z</code> や、出力上限を超えた場合も部分成功にはしません。</div>\n+      </div>\n+    </section>\n   </div></main>\n </body>\n </html>",
+          "patchLines": 37,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "docs/guides/README.md",
+      "status": "kept"
+    }
+  ]
+}
