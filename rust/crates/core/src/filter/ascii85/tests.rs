@@ -25,6 +25,25 @@ fn zero_groups_and_partial_groups_respect_output_limit() {
 }
 
 #[test]
+fn accepts_the_largest_four_byte_value_and_rejects_the_next_value() {
+    assert_eq!(decode(b"s8W-!~>", 4).unwrap(), u32::MAX.to_be_bytes());
+    assert_eq!(decode(b"s8W-\"~>", 4), Err(Ascii85Error::GroupOverflow));
+}
+
+#[test]
+fn preserves_high_bytes_at_every_partial_group_length() {
+    for (input, expected) in [
+        (b"rr~>".as_slice(), b"\xff".as_slice()),
+        (b"s8N~>", b"\xff\xff"),
+        (b"s8W*~>", b"\xff\xff\xff"),
+    ] {
+        assert_eq!(decode(input, expected.len()).unwrap(), expected);
+    }
+
+    assert_eq!(decode(b"s8W-~>", 3), Err(Ascii85Error::GroupOverflow));
+}
+
+#[test]
 fn rejects_malformed_groups_and_end_markers() {
     for (input, expected) in [
         (b"uuuuu~>".as_slice(), Ascii85Error::GroupOverflow),
@@ -32,6 +51,7 @@ fn rejects_malformed_groups_and_end_markers() {
         (b"!z~>", Ascii85Error::MisplacedZeroGroup),
         (b"!~>", Ascii85Error::IncompleteGroup),
         (b"v~>", Ascii85Error::InvalidByte(b'v')),
+        (b"\x0b~>", Ascii85Error::InvalidByte(0x0b)),
         (b"z", Ascii85Error::MissingEndMarker),
         (b"~ >", Ascii85Error::MissingEndMarker),
     ] {

@@ -145,6 +145,7 @@
       <a href="#example"><span>03</span>バイト列を追う</a>
       <a href="#limits"><span>04</span>エラーとサイズ上限</a>
       <a href="#lzw"><span>05</span>LZW の辞書と符号幅</a>
+      <a href="#ascii85"><span>06</span>ASCII85 の5文字と4バイト</a>
     </nav>
   </aside>
   <main id="top"><div class="wrap">
@@ -263,6 +264,28 @@
       <div class="grid">
         <div class="note"><strong>満杯でも読み続ける</strong>辞書は符号4095までです。満杯になっても暗黙には消さず、既存の符号を12ビットで読み続けます。ClearTable が来たときだけ辞書と幅を初期状態に戻します。</div>
         <div class="note error"><strong>壊れた入力は部分成功にしない</strong>pdfmod は EOD がない入力や展開上限を超える入力をエラーにします。先頭の ClearTable は省略でき、EOD の後ろの余りは読みません。</div>
+      </div>
+    </section>
+    <section class="section" id="ascii85">
+      <div class="section-heading"><span class="number">06</span><h2>ASCII85 の5文字と4バイト</h2></div>
+      <p>ASCII85 は、任意のバイト列を印字できる文字で表します。暗号化でも圧縮でもありません。次のPDFストリームの抜粋では、<code>/Filter</code> にフィルタを1つだけ指定します。<code>/Length 9</code> は終端マーカーを含む符号化後のバイト数で、復元結果は5バイトの <code>Hello</code> です。</p>
+      <pre><code>&lt;&lt; <span class="key">/Length</span> <span class="value">9</span> <span class="key">/Filter</span> <span class="key">/ASCII85Decode</span> &gt;&gt;
+<span class="syntax">stream</span>
+87cURDZ<span class="syntax">~&gt;</span>
+<span class="syntax">endstream</span></code></pre>
+      <p><code>!</code> が桁の値0、<code>u</code> が84です。10進数の桁を足すときに「それまでの値 × 10 ＋ 次の桁」とするのと同じ要領で、ASCII85 は85を掛けます。5桁分の値ができたら、上位のバイトから順に4バイトへ戻します。</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="ASCII85でHelloを復元する手順"><table>
+        <thead><tr><th scope="col">読み取る文字</th><th scope="col">復元の手順</th><th scope="col">出力</th></tr></thead>
+        <tbody>
+          <tr><td><code>87cUR</code></td><td>5桁をそのまま変換</td><td><code>Hell</code></td></tr>
+          <tr><td><code>DZ</code> の後に <code>~&gt;</code></td><td><code>u</code> を足して <code>DZuuu</code> にし、元の2桁から1を引いた分だけ上位バイトを残す</td><td><code>o</code></td></tr>
+          <tr><td><code>z</code>（別の例）</td><td>グループの先頭なら、5桁のゼロ <code>!!!!!</code> の代わりに使える</td><td><code>00 00 00 00</code>（16進数）</td></tr>
+        </tbody>
+      </table></div>
+      <p>最後が2・3・4桁なら、それぞれ1・2・3バイトを残します。1桁だけでは不正です。桁の間にあるPDFの空白は無視しますが、<code>~&gt;</code> は連続した2文字で、<code>~ &gt;</code> では終端になりません。</p>
+      <div class="grid">
+        <div class="note"><strong>4バイトに収まるか</strong><code>s8W-!</code> は最大値 <code>FF FF FF FF</code> です。末尾を次の桁 <code>&quot;</code> に変えると1だけ大きくなり、4バイトでは表せないので不正です。</div>
+        <div class="note error"><strong>壊れた入力は途中まで返さない</strong>pdfmod の Rust 実装は必須の終端がないと失敗を返します。グループ途中の <code>z</code> や、出力上限を超えた場合も部分成功にはしません。</div>
       </div>
     </section>
   </div></main>
