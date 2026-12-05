@@ -16,11 +16,12 @@ use crate::encrypt::object_key::{
     AuthenticatedObjectState, EncryptedValueKind, ObjectDecryptionTarget,
 };
 use crate::file::header::PdfHeader;
+use crate::object::stream::PdfStream;
 use crate::object::{
     generation_number::GenerationNumber, indirect_ref::IndirectRef, object_id::ObjectId,
     pdf_object::PdfObject,
 };
-use crate::object_stream::ObjectStream;
+use crate::object_stream::{error::ObjectStreamError, ObjectStream};
 use crate::parser::Parser;
 use crate::xref::{chain::XRefChain, entry::XRefEntry, table::XRefTable, trailer::Trailer};
 use authenticated_error::AuthenticatedResolveError;
@@ -242,29 +243,56 @@ impl<'a> ObjectResolver<'a> {
                     return Err(ResolveError::InvalidObjectStream(id));
                 };
                 let parent = ObjectId::new(stream_object, generation);
-                Self::enter(parent, active)?;
-                let result = self.read_indirect(parent, offset, active);
-                active.pop();
-                let body = result?;
-                let PdfObject::Stream(stream) = body else {
-                    return Err(ResolveError::InvalidObjectStream(parent));
-                };
-                let stream = ObjectStream::from_stream(stream, self.locate(parent, offset)?)
-                    .map_err(ResolveError::ObjectStream)?;
-                let index = usize::try_from(index_in_stream)
-                    .map_err(|_| ResolveError::InvalidObjectStream(id))?;
-                let (actual, object) = stream
-                    .get_object(index)
-                    .map_err(ResolveError::ObjectStream)?;
-                if actual != id {
-                    return Err(ResolveError::ObjectMismatch {
-                        expected: id,
-                        actual,
-                    });
-                }
-                Ok(object)
+                Self::with_active(parent, active, |active| {
+                    let body = self.read_indirect(parent, offset, active)?;
+                    let position = self.locate(parent, offset)?;
+                    let PdfObject::Stream(stream) = body else {
+                        return Err(ResolveError::InvalidObjectStream(parent));
+                    };
+                    Self::resolve_stream_object(
+                        stream,
+                        id,
+                        index_in_stream,
+                        position,
+                        |reference| self.resolve_in(reference.target(), active),
+                    )
+                })
             }
         }
+    }
+
+    fn with_active<T, E: From<ResolveError>>(
+        id: ObjectId,
+        active: &mut Vec<ObjectId>,
+        read: impl FnOnce(&mut Vec<ObjectId>) -> Result<T, E>,
+    ) -> Result<T, E> {
+        Self::enter(id, active)?;
+        let result = read(active);
+        active.pop();
+        result
+    }
+
+    fn resolve_stream_object<E: From<ResolveError> + From<ObjectStreamError>>(
+        stream: PdfStream,
+        id: ObjectId,
+        index: u32,
+        position: ByteOffset,
+        mut resolve: impl FnMut(IndirectRef) -> Result<Rc<PdfObject>, E>,
+    ) -> Result<PdfObject, E> {
+        let stream =
+            ObjectStream::from_stream_resolving_parameters(stream, position, |reference| {
+                resolve(reference).map(Some)
+            })?;
+        let index = usize::try_from(index).map_err(|_| ResolveError::InvalidObjectStream(id))?;
+        let (actual, object) = stream.get_object(index)?;
+        if actual != id {
+            return Err(ResolveError::ObjectMismatch {
+                expected: id,
+                actual,
+            }
+            .into());
+        }
+        Ok(object)
     }
 
     fn check_generation(id: ObjectId, actual: GenerationNumber) -> Result<(), ResolveError> {
@@ -419,29 +447,21 @@ impl AuthenticatedObjectResolver<'_> {
                     return Err(ResolveError::InvalidObjectStream(id).into());
                 };
                 let parent = ObjectId::new(stream_object, generation);
-                ObjectResolver::enter(parent, active)?;
-                let result = self.resolver.read_indirect(parent, offset, active);
-                active.pop();
-                let body = self.decrypt_resolved_object(parent, result?)?;
-                let PdfObject::Stream(stream) = body else {
-                    return Err(ResolveError::InvalidObjectStream(parent).into());
-                };
-                let stream =
-                    ObjectStream::from_stream(stream, self.resolver.locate(parent, offset)?)
-                        .map_err(ResolveError::ObjectStream)?;
-                let index = usize::try_from(index_in_stream)
-                    .map_err(|_| ResolveError::InvalidObjectStream(id))?;
-                let (actual, object) = stream
-                    .get_object(index)
-                    .map_err(ResolveError::ObjectStream)?;
-                if actual != id {
-                    return Err(ResolveError::ObjectMismatch {
-                        expected: id,
-                        actual,
-                    }
-                    .into());
-                }
-                Ok(object)
+                ObjectResolver::with_active(parent, active, |active| {
+                    let body = self.resolver.read_indirect(parent, offset, active)?;
+                    let body = self.decrypt_resolved_object(parent, body)?;
+                    let PdfObject::Stream(stream) = body else {
+                        return Err(ResolveError::InvalidObjectStream(parent).into());
+                    };
+                    let position = self.resolver.locate(parent, offset)?;
+                    ObjectResolver::resolve_stream_object(
+                        stream,
+                        id,
+                        index_in_stream,
+                        position,
+                        |reference| self.resolve_in(reference.target(), active),
+                    )
+                })
             }
         }
     }

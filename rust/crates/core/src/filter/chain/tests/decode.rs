@@ -84,21 +84,27 @@ fn can_replace_stage_decoder_without_changing_chain_order_or_limits() {
     let chain = FilterChain::from_dictionary(&dict).unwrap();
     let mut called = 0;
     let error = chain
-        .decode_with(b"raw", DecodeLimits::new(16, 4), |stage, input, limits| {
-            called += 1;
-            if called == 1 {
-                assert_eq!(stage.name().as_bytes(), b"First");
-                assert_eq!(limits.output(), 16);
-                assert_eq!(input, b"raw");
-                assert!(stage.params().is_none());
-                return Ok(b"first".to_vec());
-            }
-            assert_eq!(stage.name().as_bytes(), b"Second");
-            assert_eq!(limits.output(), 4);
-            assert_eq!(input, b"first");
-            assert!(stage.params().unwrap().get(b"Columns".as_slice()).is_some());
-            Ok(b"too long".to_vec())
-        })
+        .decode_with(
+            b"raw",
+            DecodeLimits::new(16, 4),
+            std::convert::identity,
+            |index, stage, input, limits| {
+                called += 1;
+                assert_eq!(index, called);
+                if called == 1 {
+                    assert_eq!(stage.name().as_bytes(), b"First");
+                    assert_eq!(limits.output(), 16);
+                    assert_eq!(input, b"raw");
+                    assert!(stage.params().is_none());
+                    return Ok(b"first".to_vec());
+                }
+                assert_eq!(stage.name().as_bytes(), b"Second");
+                assert_eq!(limits.output(), 4);
+                assert_eq!(input, b"first");
+                assert!(stage.params().unwrap().get(b"Columns".as_slice()).is_some());
+                Ok(b"too long".to_vec())
+            },
+        )
         .unwrap_err();
     assert_eq!(called, 2);
     assert_eq!(

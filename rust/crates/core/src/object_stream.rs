@@ -10,6 +10,7 @@ pub mod offset_table;
 mod tests;
 
 use std::borrow::Cow;
+use std::rc::Rc;
 
 use crate::byte_offset::ByteOffset;
 use crate::filter::chain::{FilterChain, DEFAULT_STAGE_OUTPUT_LIMIT};
@@ -18,6 +19,7 @@ use crate::lexer::token::Token;
 use crate::lexer::token_kind::TokenKind;
 use crate::lexer::Lexer;
 use crate::object::generation_number::GenerationNumber;
+use crate::object::indirect_ref::IndirectRef;
 use crate::object::object_id::ObjectId;
 use crate::object::object_number::ObjectNumber;
 use crate::object::pdf_object::PdfObject;
@@ -70,18 +72,20 @@ impl ObjectStream {
             }
         };
 
-        Self::from_stream_internal(stream, offset)
+        Self::from_stream(stream, offset)
     }
 
     /// 既にパース済みの [`PdfStream`] からオブジェクトストリームを構築する。
     pub fn from_stream(stream: PdfStream, offset: ByteOffset) -> Result<Self, ObjectStreamError> {
-        Self::from_stream_internal(stream, offset)
+        Self::from_stream_resolving_parameters(stream, offset, |_| Ok(None))
     }
 
-    fn from_stream_internal(
+    /// 参照解決の文脈を保持したまま、必要なストリーム設定を取得して展開する。
+    pub(crate) fn from_stream_resolving_parameters<E: From<ObjectStreamError>>(
         stream: PdfStream,
         offset: ByteOffset,
-    ) -> Result<Self, ObjectStreamError> {
+        resolve: impl FnMut(IndirectRef) -> Result<Option<Rc<PdfObject>>, E>,
+    ) -> Result<Self, E> {
         let (dict, raw_data) = stream.into_parts();
 
         // 1. 辞書メタデータの検証・抽出
@@ -90,10 +94,14 @@ impl ObjectStream {
         // 2. /Filter, /DecodeParms による復号
         let chain = FilterChain::from_dictionary(&dict)
             .map_err(|error| ObjectStreamError::from_filter(error, offset))?;
-        let data = match chain
-            .decode(&raw_data, offset, DEFAULT_STAGE_OUTPUT_LIMIT)
-            .map_err(|error| ObjectStreamError::from_filter(error, offset))?
-        {
+        let data = match chain.decode_with_resolver(
+            &raw_data,
+            offset,
+            DEFAULT_STAGE_OUTPUT_LIMIT,
+            DEFAULT_STAGE_OUTPUT_LIMIT,
+            resolve,
+            |error| ObjectStreamError::from_filter(error, offset).into(),
+        )? {
             Cow::Borrowed(_) => raw_data,
             Cow::Owned(decoded) => decoded,
         };
@@ -106,7 +114,8 @@ impl ObjectStream {
                     data_len: data.len(),
                 },
                 offset,
-            ));
+            )
+            .into());
         }
 
         // 4. オフセットテーブルの解析

@@ -156,12 +156,12 @@ PDF で**最も広く使われる可逆圧縮フィルタ**です。
 
 | 項目 | 方針 |
 | :--- | :--- |
-| EOD 欠落・途中切断・空入力 | `LZWDECODE_FAILED` エラー |
+| EOD 欠落・途中切断・空入力 | TypeScript は `LZWDECODE_FAILED`、Rust は `LzwError::MissingEod` |
 | 先頭の ClearTable 省略 | 初期辞書のまま展開を許容 |
 | `/EarlyChange` の検証 | 整数の `0` または `1` のみ受理（未指定時は `1`） |
 | 展開サイズ上限 | 既定 **100 MiB**。出力追加前に確認し超過時はエラー |
-| Predictor 連携 | 展開後に `/FlateDecode` と共通の `Predictor` で逆変換（XRef ストリームでも同一経路を使用） |
-| ObjStm の制限 | ObjStm の `/DecodeParms` 非対応制限は維持（LZW の既定パラメータによる展開は可能） |
+| Predictor 連携 | 展開後に `/FlateDecode` と共通の `Predictor` で逆変換（XRef ストリームでも同一経路を使用）。Rust の逆変換は `/BitsPerComponent 8` のみ対応（省略時は 8） |
+| ObjStm の設定 | TypeScript は `/DecodeParms` 非対応（LZW の既定設定による展開のみ）。Rust は共通のフィルタチェーンを使用。Resolver 経由では LZW 段の `/EarlyChange` に指定された間接参照を解決し、参照先を整数 `0` または `1` として検証する |
 
 ---
 
