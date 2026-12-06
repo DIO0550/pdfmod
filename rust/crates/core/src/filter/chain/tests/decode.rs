@@ -7,6 +7,23 @@ const CASCADE: &[u8] = b"<< /Filter [/ASCII85Decode /FlateDecode] /DecodeParms [
 const DATA: &[u8] = b"Gar879M/&g@K6H0$^q*U~>";
 
 #[test]
+fn decodes_standalone_ascii85_and_reports_missing_end_marker() {
+    let dict = dictionary(b"<< /Filter /ASCII85Decode >>");
+    let chain = FilterChain::from_dictionary(&dict).unwrap();
+
+    let decoded = chain.decode(b"87cURDZ~>", ByteOffset::new(0), 5).unwrap();
+    assert_eq!(decoded.as_ref(), b"Hello");
+    assert_eq!(
+        chain.decode(b"87cURDZ", ByteOffset::new(0), 5).unwrap_err(),
+        FilterError::Stage {
+            stage: 1,
+            name: PdfName::from("ASCII85Decode"),
+            cause: FilterStageError::Ascii85(Ascii85Error::MissingEndMarker),
+        }
+    );
+}
+
+#[test]
 fn decodes_ascii85_then_flate_and_applies_only_second_stage_params() {
     let dict = dictionary(CASCADE);
     let chain = FilterChain::from_dictionary(&dict).unwrap();
