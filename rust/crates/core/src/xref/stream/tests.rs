@@ -430,12 +430,39 @@ fn reject_invalid_index_array() {
 }
 
 #[test]
+fn parses_ascii_hex_xref_and_enforces_final_record_length() {
+    let dict = "/Type /XRef /Size 2 /Index [1 1] /W [1 1 1] /Filter /ASCIIHexDecode";
+    let pdf = make_stream_object(10, 0, dict, b"01 2A 00>");
+    let parsed = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap();
+    assert_eq!(
+        parsed.table().get(ObjectNumber::new(1).unwrap()),
+        Some(&XRefEntry::InUse {
+            offset: ByteOffset::new(42),
+            generation: GenerationNumber::new(0),
+        })
+    );
+
+    let pdf = make_stream_object(10, 0, dict, b"01 2A 00 F>");
+    let err = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();
+    assert_eq!(
+        err.kind,
+        XRefErrorKind::Filter(FilterError::Stage {
+            stage: 1,
+            name: PdfName::from("ASCIIHexDecode"),
+            cause: FilterStageError::AsciiHex(crate::filter::AsciiHexError::OutputLimitExceeded {
+                limit: 3,
+            }),
+        })
+    );
+}
+
+#[test]
 fn reject_unsupported_filter() {
     // TC-17: 未対応のフィルタ
     let unsupported = make_stream_object(
         10,
         0,
-        "/Type /XRef /Size 1 /W [1 1 1] /Filter /ASCIIHexDecode",
+        "/Type /XRef /Size 1 /W [1 1 1] /Filter /Unknown",
         b"abc",
     );
     let err = ParsedXRefStream::parse(&unsupported, ByteOffset::new(0)).unwrap_err();
@@ -443,7 +470,7 @@ fn reject_unsupported_filter() {
         err.kind,
         XRefErrorKind::Filter(FilterError::Stage {
             stage: 1,
-            name: PdfName::from("ASCIIHexDecode"),
+            name: PdfName::from("Unknown"),
             cause: FilterStageError::Unsupported,
         }),
     );

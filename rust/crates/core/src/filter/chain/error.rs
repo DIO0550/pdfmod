@@ -2,17 +2,14 @@
 
 use std::fmt;
 
-use crate::filter::{error::FlateError, Ascii85Error, LzwError};
+use crate::filter::{error::FlateError, Ascii85Error, AsciiHexError, LzwError};
 use crate::object::name::PdfName;
 use crate::object::object_kind::ObjectKind;
 
 /// フィルタの展開段が失敗した理由。
 ///
-/// # LZW 追加時の移行
-///
-/// `Lzw` と `Predictor` の追加は、この列挙型を網羅する外部の `match` に対する
-/// ソース互換性の変更です。既存の理由はそのまま扱い、新しい2つの理由を追加するか、
-/// その用途で区別しない理由を共通のエラー処理に渡してください。
+/// 新しいフィルタのエラー種別が追加された場合、この列挙型を網羅する外部の
+/// `match` には対応する分岐が必要です。
 ///
 /// ```
 /// use pdfmod_core::filter::chain::error::FilterStageError;
@@ -21,6 +18,7 @@ use crate::object::object_kind::ObjectKind;
 ///     match error {
 ///         FilterStageError::Unsupported => "unsupported",
 ///         FilterStageError::Ascii85(_) => "ascii85",
+///         FilterStageError::AsciiHex(_) => "asciihex",
 ///         FilterStageError::Flate(_) => "flate",
 ///         FilterStageError::OutputLimitExceeded { .. } => "stage limit",
 ///         FilterStageError::Lzw(_) => "lzw",
@@ -35,6 +33,8 @@ pub enum FilterStageError {
     Unsupported,
     /// ASCII85 の展開に失敗した。
     Ascii85(Ascii85Error),
+    /// ASCIIHex の展開に失敗した。
+    AsciiHex(AsciiHexError),
     /// zlib の展開または予測子の逆変換に失敗した。
     Flate(FlateError),
     /// LZW の設定または符号の展開に失敗した。
