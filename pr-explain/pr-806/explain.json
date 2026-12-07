@@ -1,0 +1,666 @@
+{
+  "version": 1,
+  "pr": 806,
+  "issue": 646,
+  "sha": "47520abea0dbaeeb8ecaaf1ce99291d3fabc2d2d",
+  "overview": {
+    "title": "16進テキストからPDFのストリームを復元する",
+    "lead": "修正前は、辞書が ASCIIHex を指定すると展開前に未対応として止まっていた。修正後は PDF の空白を飛ばして2桁を1バイトに戻し、終端や出力上限の不正は展開段ごとに報告する。",
+    "before": [
+      {
+        "text": "相互参照ストリームやオブジェクトストリームが ASCIIHex を指定すると未対応になる。"
+      }
+    ],
+    "after": [
+      {
+        "text": "正しい16進テキストをバイト列へ戻し、次のフィルタまたはストリームの読み手へ渡す。"
+      },
+      {
+        "text": "終端がない、数字でないバイトがある、出力上限に収まらない、の3つを区別する。"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "path": "rust/crates/core/src/filter/chain/decoder.rs",
+      "name": "辞書上の名前から展開方式を選ぶ",
+      "role": "現在段の名前と残せるバイト数を受け取り、エラー時は失敗理由を展開段に返す。"
+    },
+    {
+      "path": "rust/crates/core/src/filter/ascii_hex.rs",
+      "name": "16進数字をバイト列へ戻す",
+      "role": "空白を読み飛ばし、保留中の上位桁と次の数字を組み合わせる。終端で残った上位桁だけを補完する。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/byte_ops.rs",
+      "name": "桁の値と組み合わせを共有する",
+      "role": "1文字の数字としての値と、上位・下位の4ビットを1バイトに合わせる処理を担う。字句の区切りや上限は判断しない。"
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "66228bcd3e6c06b31f812038397da93d47e14cdb",
+      "phase": "core",
+      "role": "16進ストリームの展開と検証を追加する",
+      "why": "同じ数字の規則を再実装せずに、ストリーム固有の終端・段のエラー・出力上限を扱う。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "start": 4,
+          "end": 4,
+          "text": "利用可能な展開方式に ASCIIHex を追加し、辞書の配列順に処理する既存の責務は維持する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "start": 9,
+          "end": 11,
+          "text": "実際に展開する関数はフィルタ内部に閉じたまま、利用者の失敗分岐に必要なエラー型だけを公開する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 1,
+          "end": 4,
+          "text": "数字の値・ペア合成と PDF の空白判定は、字句解析でも使われている関数を呼び、両者で同じバイト規則を適用する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 6,
+          "end": 15,
+          "text": "終端前に読んだ不正バイト、終端の欠落、出力上限の超過を別の値にし、呼び出し側でエラーの種類と付随情報を判別できるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 17,
+          "end": 30,
+          "text": "出力と上限をまとめ、復元した1バイトを追加する前に長さを比較する。2桁の通常経路にも、終端で補完する経路にも同じ制限が効く。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 32,
+          "end": 41,
+          "text": "現在のフィルタ段の入力を借り、出力だけを新しく作る。上位桁はまだ読んでいないので保留を空にして、入力を先頭から走査する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 42,
+          "end": 47,
+          "text": "終端を見つけた時だけ、保留していた上位桁があれば下位にゼロを置く。上限違反がなければそこで結果を返し、残りは読まない。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 48,
+          "end": 52,
+          "text": "PDF 上の空白は桁と数えず、次の入力へ進む。数字でない場合はそのバイトを保持したエラーを返す。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 53,
+          "end": 60,
+          "text": "保留中の値があれば取り出して現在の桁と合成し、なければ現在の桁を保留する。走査が尽きるまで終端分岐に入らなければ、出力済みの分も返さず失敗する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 62,
+          "end": 63,
+          "text": "デコーダだけを呼び出す下位テストをテストビルドに接続し、辞書などを必要とせず規則の境界を確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+          "start": 3,
+          "end": 20,
+          "text": "通常の Hello と大文字小文字を混ぜたバイナリ、6種類の空白、最後の1桁を比較し、文字列として解釈せずバイト規則を適用することを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+          "start": 22,
+          "end": 44,
+          "text": "最初の終端より後を読まないことと、終端より前の空入力・欠落・不正文字を区別することを確かめる。開きの < と垂直タブも不正として固定する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+          "start": 46,
+          "end": 56,
+          "text": "通常の1バイトとゼロ補完で増える1バイトの両方を出力限界に当て、どちらも上限超過になることを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 6,
+          "end": 6,
+          "text": "フィルタ段の選択処理から、ASCIIHex 専用の実装を参照する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 73,
+          "end": 73,
+          "text": "辞書で選ばれた展開方式に ASCIIHex を表す値を設け、ASCII85 とは異なる経路にする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 83,
+          "end": 83,
+          "text": "実際のPDF名 ASCIIHexDecode を読み取った場合にだけ、ASCIIHex の処理を選択する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 116,
+          "end": 118,
+          "text": "現在段の入力と実効上限を渡して展開する。予測子は適用せず、失敗時は型付きの原因を呼び出し側へ渡す。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 5,
+          "end": 5,
+          "text": "公開の展開段エラーに ASCIIHex 固有の原因を載せるため、新しい原因型を取り込む。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 11,
+          "end": 12,
+          "text": "外部がこの列挙型を網羅している場合、新しい方式の失敗にも分岐が必要なことを説明する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 21,
+          "end": 21,
+          "text": "ドキュメントテストの外部 match に ASCIIHex 分岐を足し、新しい網羅例を実際にコンパイルする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 36,
+          "end": 37,
+          "text": "ASCIIHex と方式固有の失敗をひとまとめに保持し、未対応方式や他のストリーム異常と区別できるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests.rs",
+          "start": 4,
+          "end": 4,
+          "text": "辞書から組み立てた複数段を対象とするテストを登録する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/ascii_hex.rs",
+          "start": 4,
+          "end": 16,
+          "text": "PDF辞書の指定どおりにASCIIHexを先に実行し、得たzlibバイト列からFlateが A を出すことを確かめる。中間出力は最終結果より長い。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/ascii_hex.rs",
+          "start": 18,
+          "end": 31,
+          "text": "第1段は正常に 41 を出し、第2段は終端なしで失敗させる。報告が実際に失敗した第2段を示すことを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/byte_ops.rs",
+          "start": 42,
+          "end": 42,
+          "text": "数字を0から15へ変換する既存関数をクレート内で参照可能にし、ストリームで同じ規則を使う。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/byte_ops.rs",
+          "start": 51,
+          "end": 51,
+          "text": "2つの4ビット値を組み合わせる規則が、16進文字列とストリームの双方に適用されることを記録する。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/byte_ops.rs",
+          "start": 59,
+          "end": 59,
+          "text": "合成関数もクレート内から参照できるようにする。外部APIへは出さず、既存の計算を変えない。"
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "start": 21,
+          "end": 21,
+          "text": "ライブラリ全体の対応済み機能に ASCIIHex を含め、ほかの未実装フィルタと区別する。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream/tests.rs",
+          "start": 324,
+          "end": 332,
+          "text": "オブジェクト番号と値を入れたASCIIHexストリームを読み、復元後に番号10と整数42を取り出せることを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream/tests.rs",
+          "start": 335,
+          "end": 335,
+          "text": "ASCIIHex は未対応でなくなるので、未対応テストの辞書を未知の名前に変更する。"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream/tests.rs",
+          "start": 341,
+          "end": 341,
+          "text": "失敗結果が辞書に書いた未知の名前を保持することを引き続き確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "start": 432,
+          "end": 446,
+          "text": "ASCIIHexで符号化した3バイトの相互参照レコードを読み、オブジェクト1のオフセット42と世代0を復元する。"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "start": 447,
+          "end": 458,
+          "text": "末尾に F を足すと補完で4バイト目ができる。相互参照表が要求する3バイト上限のエラーとして返ることを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "start": 465,
+          "end": 465,
+          "text": "ASCIIHex の代わりに未知の名前で未対応経路を検証し、対応追加の影響を切り分ける。"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "start": 473,
+          "end": 473,
+          "text": "未対応のエラーが辞書に指定した名前を保持していることを確かめる。"
+        }
+      ]
+    },
+    {
+      "sha": "47520abea0dbaeeb8ecaaf1ce99291d3fabc2d2d",
+      "phase": "fin",
+      "role": "1つのPDF例で桁と終端を説明する",
+      "why": "入力のバイト数、復元したバイト数、最後の奇数桁の扱いを同じ例で比較できるようにする。",
+      "notes": [
+        {
+          "path": "docs/guides/README.md",
+          "start": 22,
+          "end": 22,
+          "text": "既存の多段フィルタの案内に #646 と直接リンクを足し、方式別の説明を同じページから辿れるようにする。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 149,
+          "end": 149,
+          "text": "既存の目次に第7節へのリンクを足し、ASCII85 の次に ASCIIHex を読めるようにする。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 223,
+          "end": 223,
+          "text": "現在のRustパイプラインが実行する方式にASCIIHexを追加し、予測子を使う方式とは明確に分ける。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 292,
+          "end": 300,
+          "text": "二桁と1バイトの対応と、/Length が符号化後の5バイトを数えることを、色分けしたPDF抜粋で示す。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 301,
+          "end": 308,
+          "text": "同じ入力を1組目、空白、終端時の補完に分けて、復元結果の 41 と 50 がどこから来るかを示す。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 309,
+          "end": 313,
+          "text": "16進文字列では開く < が必要だがストリームでは不正になる。欠落した終端や、補完後に上限を超える場合は出力を返さないことを区別して示す。"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "digits",
+      "label": "16進ストリームのバイト規則",
+      "file": "rust/crates/core/src/filter/ascii_hex/tests.rs"
+    },
+    {
+      "id": "stages",
+      "label": "ストリーム辞書と多段処理",
+      "file": "rust/crates/core/src/filter/chain/tests/ascii_hex.rs"
+    },
+    {
+      "id": "xref",
+      "label": "相互参照ストリームの復元",
+      "file": "rust/crates/core/src/xref/stream/tests.rs"
+    },
+    {
+      "id": "objects",
+      "label": "オブジェクトストリームの復元",
+      "file": "rust/crates/core/src/object_stream/tests.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "pairs",
+      "suite": "digits",
+      "name": "decodes_hex_digit_pairs_including_non_text_bytes",
+      "techniques": [
+        "equivalence"
+      ],
+      "why": "文字列として解釈せず任意のバイトを保持する。",
+      "given": "Hello の文字列と、大文字・小文字が混ざった16進列。",
+      "when": "終端付きで展開する。",
+      "then": "いずれも元のバイト列になり、00やFFも変わらない。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "start": 3,
+        "end": 10,
+        "text": "#[test]\nfn decodes_hex_digit_pairs_including_non_text_bytes() {\n    assert_eq!(decode(b\"48656C6C6F>\", 5).unwrap(), b\"Hello\");\n    assert_eq!(\n        decode(b\"00aBcDeFfF>\", 5).unwrap(),\n        [0, 0xab, 0xcd, 0xef, 0xff]\n    );\n}"
+      }
+    },
+    {
+      "id": "spaces",
+      "suite": "digits",
+      "name": "ignores_all_six_pdf_whitespace_bytes_even_within_a_pair",
+      "techniques": [
+        "equivalence"
+      ],
+      "why": "PDFの空白は桁と数えない。",
+      "given": "6種類の空白を16進列の途中に置く。",
+      "when": "上限2で展開する。",
+      "then": "桁の対応がずれず AB になる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "start": 12,
+        "end": 15,
+        "text": "#[test]\nfn ignores_all_six_pdf_whitespace_bytes_even_within_a_pair() {\n    assert_eq!(decode(b\"\\x004\\t1\\n4\\x0c2\\r >\", 2).unwrap(), b\"AB\");\n}"
+      }
+    },
+    {
+      "id": "marker",
+      "suite": "digits",
+      "name": "stops_at_the_first_end_marker_and_accepts_empty_output",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "終端の後をフィルタに渡さず、空の結果も許す。",
+      "given": "終端直後に不正文字またはさらに数字がある。",
+      "when": "先頭から展開する。",
+      "then": "最初の終端までの A、または空だけを返す。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "start": 22,
+        "end": 26,
+        "text": "#[test]\nfn stops_at_the_first_end_marker_and_accepts_empty_output() {\n    assert_eq!(decode(b\"41>G\", 1).unwrap(), b\"A\");\n    assert!(decode(b\" \\n>42\", 0).unwrap().is_empty());\n}"
+      }
+    },
+    {
+      "id": "invalid",
+      "suite": "digits",
+      "name": "rejects_non_hex_bytes_including_an_opening_delimiter_and_vertical_tab",
+      "techniques": [
+        "error"
+      ],
+      "why": "一般的な空白の扱いや16進文字列の区切りと混同しない。",
+      "given": "G、開きの <、垂直タブを終端より前に置く。",
+      "when": "入力ごとに展開する。",
+      "then": "それぞれの不正バイトを保持して失敗する。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "start": 35,
+        "end": 44,
+        "text": "#[test]\nfn rejects_non_hex_bytes_including_an_opening_delimiter_and_vertical_tab() {\n    for (input, invalid) in [\n        (b\"41G>\".as_slice(), b'G'),\n        (b\"<41>\", b'<'),\n        (b\"4\\x0b1>\", 0x0b),\n    ] {\n        assert_eq!(decode(input, 2), Err(AsciiHexError::InvalidByte(invalid)));\n    }\n}"
+      }
+    },
+    {
+      "id": "odd",
+      "suite": "digits",
+      "name": "pads_an_odd_digit_on_the_right_at_the_end_marker",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "空白の後に終端が来ても保留桁は捨てない。",
+      "given": "41 f と空白の後に > が来る。",
+      "when": "上限2で展開する。",
+      "then": "ASCIIの A と 0xF0 が出る。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "start": 17,
+        "end": 20,
+        "text": "#[test]\nfn pads_an_odd_digit_on_the_right_at_the_end_marker() {\n    assert_eq!(decode(b\"41 f \\n>\", 2).unwrap(), [b'A', 0xf0]);\n}"
+      }
+    },
+    {
+      "id": "eof",
+      "suite": "digits",
+      "name": "rejects_missing_end_marker_even_with_complete_pairs",
+      "techniques": [
+        "error"
+      ],
+      "why": "2桁が揃うこととストリームが終わることは別。",
+      "given": "空、偶数桁、奇数桁の3種類に終端がない。",
+      "when": "それぞれを展開する。",
+      "then": "いずれも終端欠落になる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "start": 28,
+        "end": 33,
+        "text": "#[test]\nfn rejects_missing_end_marker_even_with_complete_pairs() {\n    for input in [b\"\".as_slice(), b\"41 \", b\"41f\"] {\n        assert_eq!(decode(input, 2), Err(AsciiHexError::MissingEndMarker));\n    }\n}"
+      }
+    },
+    {
+      "id": "limit",
+      "suite": "digits",
+      "name": "enforces_the_output_limit_for_both_complete_and_padded_bytes",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "補完で生まれたバイトにも上限を適用する。",
+      "given": "通常ペアに上限0、通常ペアと保留1桁に上限1。",
+      "when": "各入力を終端まで展開する。",
+      "then": "両方で上限超過を報告する。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "start": 46,
+        "end": 56,
+        "text": "#[test]\nfn enforces_the_output_limit_for_both_complete_and_padded_bytes() {\n    assert_eq!(\n        decode(b\"41>\", 0),\n        Err(AsciiHexError::OutputLimitExceeded { limit: 0 })\n    );\n    assert_eq!(\n        decode(b\"41f>\", 1),\n        Err(AsciiHexError::OutputLimitExceeded { limit: 1 })\n    );\n}"
+      }
+    },
+    {
+      "id": "cascade",
+      "suite": "stages",
+      "name": "decodes_ascii_hex_before_passing_binary_data_to_flate",
+      "techniques": [
+        "state"
+      ],
+      "why": "中間バイト列は最終出力より長い。",
+      "given": "ASCIIHexに続けてFlateを指定した辞書と、zlibの16進テキスト。",
+      "when": "中間上限12、最終上限1で展開する。",
+      "then": "最後に A が得られる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/ascii_hex.rs",
+        "start": 4,
+        "end": 16,
+        "text": "#[test]\nfn decodes_ascii_hex_before_passing_binary_data_to_flate() {\n    let dict = dictionary(b\"<< /Filter [/ASCIIHexDecode /FlateDecode] >>\");\n    let chain = FilterChain::from_dictionary(&dict).unwrap();\n    // \"A\" を格納した zlib ストリームを 16 進表記にしたもの。\n    let input = b\"7801010100FEFF4100420042>\";\n\n    let decoded = chain\n        .decode_with_final_limit(input, ByteOffset::new(0), 12, 1)\n        .unwrap();\n    assert_eq!(decoded.as_ref(), b\"A\");\n}\n"
+      }
+    },
+    {
+      "id": "stage",
+      "suite": "stages",
+      "name": "reports_ascii_hex_failure_at_the_correct_stage",
+      "techniques": [
+        "error"
+      ],
+      "why": "同じフィルタ名が複数回出ると段番号が必要。",
+      "given": "第1段の出力 41 に終端がない。",
+      "when": "ASCIIHexを2段適用する。",
+      "then": "第2段のASCIIHex終端欠落になる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/ascii_hex.rs",
+        "start": 18,
+        "end": 31,
+        "text": "fn reports_ascii_hex_failure_at_the_correct_stage() {\n    let dict = dictionary(b\"<< /Filter [/ASCIIHexDecode /ASCIIHexDecode] >>\");\n    let chain = FilterChain::from_dictionary(&dict).unwrap();\n\n    // 第1段の出力は b\"41\"。第2段のデータには終端がない。\n    assert_eq!(\n        chain.decode(b\"3431>\", ByteOffset::new(0), 2).unwrap_err(),\n        FilterError::Stage {\n            stage: 2,\n            name: PdfName::from(\"ASCIIHexDecode\"),\n            cause: FilterStageError::AsciiHex(AsciiHexError::MissingEndMarker),\n        }\n    );\n}"
+      }
+    },
+    {
+      "id": "records",
+      "suite": "xref",
+      "name": "parses_ascii_hex_xref_and_enforces_final_record_length",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "相互参照表の期待サイズが最終段に伝わる。",
+      "given": "1行3バイトの辞書と、3または4バイトになる入力。",
+      "when": "相互参照ストリームを読む。",
+      "then": "3バイトでオフセット42、4バイトで出力上限超過になる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/xref/stream/tests.rs",
+        "start": 432,
+        "end": 458,
+        "text": "#[test]\nfn parses_ascii_hex_xref_and_enforces_final_record_length() {\n    let dict = \"/Type /XRef /Size 2 /Index [1 1] /W [1 1 1] /Filter /ASCIIHexDecode\";\n    let pdf = make_stream_object(10, 0, dict, b\"01 2A 00>\");\n    let parsed = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap();\n    assert_eq!(\n        parsed.table().get(ObjectNumber::new(1).unwrap()),\n        Some(&XRefEntry::InUse {\n            offset: ByteOffset::new(42),\n            generation: GenerationNumber::new(0),\n        })\n    );\n\n    let pdf = make_stream_object(10, 0, dict, b\"01 2A 00 F>\");\n    let err = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();\n    assert_eq!(\n        err.kind,\n        XRefErrorKind::Filter(FilterError::Stage {\n            stage: 1,\n            name: PdfName::from(\"ASCIIHexDecode\"),\n            cause: FilterStageError::AsciiHex(crate::filter::AsciiHexError::OutputLimitExceeded {\n                limit: 3,\n            }),\n        })\n    );\n}\n"
+      }
+    },
+    {
+      "id": "objects",
+      "suite": "objects",
+      "name": "parses_objects_in_ascii_hex_stream",
+      "techniques": [
+        "regression"
+      ],
+      "why": "デコーダだけでなく実際の利用経路を確認する。",
+      "given": "番号10に整数42を格納したASCIIHexストリーム。",
+      "when": "オブジェクトストリームを解析して最初の要素を取る。",
+      "then": "番号と値を取り出せる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/object_stream/tests.rs",
+        "start": 324,
+        "end": 332,
+        "text": "#[test]\nfn parses_objects_in_ascii_hex_stream() {\n    let pdf = make_objstm(\"/N 1 /First 5 /Filter /ASCIIHexDecode\", b\"31302030203432>\");\n    let stream = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap();\n    let (id, object) = stream.get_object(0).unwrap();\n    assert_eq!(id.object_number().value(), 10);\n    assert_eq!(object, PdfObject::from(42));\n}\n"
+      }
+    }
+  ],
+  "impact": {
+    "title": "16進テキストで格納されたデータを扱える",
+    "lead": "正しく終わるPDFデータは復元し、終端や内容が壊れている場合は途中結果を返さず失敗を知らせる。",
+    "changed": {
+      "before": [
+        {
+          "text": "16進ストリームを指定したPDFは、未対応のため展開できなかった。"
+        }
+      ],
+      "after": [
+        {
+          "text": "有効な16進ストリームからPDFの参照表や埋め込まれたオブジェクトを読み込める。"
+        }
+      ]
+    },
+    "added": [
+      {
+        "label": "最後が奇数桁でも終端がある",
+        "before": [],
+        "after": [
+          {
+            "text": "最後の数字の右にゼロを足し、最後の1バイトにする。"
+          }
+        ],
+        "tests": [
+          "odd"
+        ]
+      },
+      {
+        "label": "正しい数字が並んでいるが終端がない",
+        "before": [],
+        "after": [
+          {
+            "text": "読み込めた分だけを返さず、終端がなかったことを報告する。"
+          }
+        ],
+        "tests": [
+          "eof",
+          "stage"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "text": "復元後の大きさがストリーム種別の上限に収まらない場合は、途中までの結果を使わない。",
+        "tests": [
+          "limit",
+          "records"
+        ]
+      }
+    ]
+  },
+  "primers": [
+    {
+      "kind": "language",
+      "id": "opt-take",
+      "category": "Rust · 値の保留",
+      "label": "Option::take と match",
+      "gist": "値が入っているかを調べつつ、元の変数から値を取り出して空にする。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "Option は箱のような型で、値があるときは Some(値)、ないときは None です。take() は中身を古い箱として返し、元の箱を None にします。match は、その返り値がどちらかで処理を分けます。"
+        },
+        {
+          "kind": "declaration",
+          "code": "let mut pending = Some(4);\nassert_eq!(pending.take(), Some(4));\nassert_eq!(pending, None);"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/ascii_hex.rs",
+            "start": 48,
+            "end": 59,
+            "text": "        if ByteKind::is_whitespace(byte) {\n            continue;\n        }\n\n        let nibble = hex_value(byte).ok_or(AsciiHexError::InvalidByte(byte))?;\n        match high.take() {\n            Some(high) => output.push(combine_pair(high, nibble))?,\n            None => high = Some(nibble),\n        }\n    }\n\n    Err(AsciiHexError::MissingEndMarker)"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "4 を読んだとき、箱が空なので 4 を保留します。次に 1 を読むと、take() で 4 を取り出し、空にした上で 41 を出力します。次の数字は新しい組の先頭として扱われます。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "lineRange": {
+            "start": 52,
+            "end": 56
+          },
+          "text": "上位桁の保留と、ペアが完成した後のリセットを同じ分岐で扱う。"
+        }
+      ],
+      "seeAlso": [
+        "stream-hex"
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "stream-hex",
+      "category": "PDF · ストリーム",
+      "label": "ASCIIHexDecode と終端",
+      "gist": "2文字の16進数字を元の1バイトへ戻し、> が来たところで止まる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Length 5 /Filter /ASCIIHexDecode >>\nstream\n41 5>\nendstream"
+        },
+        {
+          "kind": "text",
+          "text": "この抜粋では /Filter が復元方式を選び、/Length はデータ部の 41 5> を空白込みで5バイトと数えます。41 は A、最後の 5 は右に 0 を足して 50、つまり P になります。辞書の外のストリーム本体に < は付きません。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/ascii_hex.rs",
+            "start": 41,
+            "end": 50,
+            "text": "    for &byte in input {\n        if byte == b'>' {\n            if let Some(high) = high {\n                output.push(combine_pair(high, 0))?;\n            }\n            return Ok(output.bytes);\n        }\n        if ByteKind::is_whitespace(byte) {\n            continue;\n        }"
+          }
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-1 §7.4.2 とリポジトリ内仕様書 §3.4。終端欠落を部分成功にしないことと出力サイズの上限は、このRustデコーダの取り扱いです。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "lineRange": {
+            "start": 116,
+            "end": 118
+          },
+          "text": "現在段としてASCIIHexデコーダを呼び、失敗理由をフィルタ側にそろえる。"
+        }
+      ],
+      "seeAlso": [
+        "opt-take"
+      ]
+    }
+  ]
+}

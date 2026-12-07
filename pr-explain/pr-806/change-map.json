@@ -1,0 +1,376 @@
+{
+  "version": 2,
+  "pr": 806,
+  "headBranch": "feature/646-rust-asciihex",
+  "baseBranch": "main",
+  "mergeBase": "d2a2ea86ea811787478823eab0f1f432d9bd789b",
+  "head": "47520abea0dbaeeb8ecaaf1ce99291d3fabc2d2d",
+  "groups": [
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 63,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 6,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/byte_ops.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 3,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 56,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/ascii_hex.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/chain.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/ascii_hex.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 31,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/chain.rs"
+        },
+        {
+          "path": "rust/crates/core/src/object_stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 11,
+          "deletions": 2,
+          "changed": true,
+          "target": "rust/crates/core/src/object_stream.rs"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 29,
+          "deletions": 2,
+          "changed": true,
+          "target": "rust/crates/core/src/xref/stream.rs"
+        }
+      ]
+    },
+    {
+      "label": "PDF 仕様の解説",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "changed": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 24,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "name": "decodes_hex_digit_pairs_including_non_text_bytes"
+      },
+      {
+        "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "name": "enforces_the_output_limit_for_both_complete_and_padded_bytes"
+      },
+      {
+        "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "name": "ignores_all_six_pdf_whitespace_bytes_even_within_a_pair"
+      },
+      {
+        "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "name": "pads_an_odd_digit_on_the_right_at_the_end_marker"
+      },
+      {
+        "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "name": "rejects_missing_end_marker_even_with_complete_pairs"
+      },
+      {
+        "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "name": "rejects_non_hex_bytes_including_an_opening_delimiter_and_vertical_tab"
+      },
+      {
+        "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "name": "stops_at_the_first_end_marker_and_accepts_empty_output"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/ascii_hex.rs",
+        "name": "decodes_ascii_hex_before_passing_binary_data_to_flate"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/ascii_hex.rs",
+        "name": "reports_ascii_hex_failure_at_the_correct_stage"
+      },
+      {
+        "file": "rust/crates/core/src/object_stream/tests.rs",
+        "name": "parses_objects_in_ascii_hex_stream"
+      },
+      {
+        "file": "rust/crates/core/src/xref/stream/tests.rs",
+        "name": "parses_ascii_hex_xref_and_enforces_final_record_length"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/filter.rs",
+      "rust/crates/core/src/filter/ascii_hex.rs",
+      "rust/crates/core/src/filter/ascii_hex/tests.rs",
+      "rust/crates/core/src/filter/chain/decoder.rs",
+      "rust/crates/core/src/filter/chain/error.rs",
+      "rust/crates/core/src/filter/chain/tests.rs",
+      "rust/crates/core/src/filter/chain/tests/ascii_hex.rs",
+      "rust/crates/core/src/lexer/byte_ops.rs",
+      "rust/crates/core/src/lib.rs",
+      "rust/crates/core/src/object_stream/tests.rs",
+      "rust/crates/core/src/xref/stream/tests.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "66228bcd3e6c06b31f812038397da93d47e14cdb",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-07T22:14:27+09:00",
+      "subject": "✨ [New Feature]: #646 Rust の ASCIIHexDecode を実装する",
+      "body": "- 16進数字2桁を1バイトへ戻し、終端で奇数桁を右に0補完する\n- フィルタ連鎖に追加し、終端欠落・不正文字・出力上限を区別する\n\n背景:\nRust のストリーム展開は ASCIIHexDecode を未対応としていた。\n\n採用理由:\n字句解析と数字変換・ペア合成だけを共有すると、ストリーム用の\nエラーや出力上限を文字列トークンの読み進めと混同せずに済む。\n\n影響とトレードオフ:\n終端がない入力は途中成功にせず、展開段の専用エラーを返す。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "patch": "@@ -1,11 +1,14 @@\n //! PDF ストリームフィルタ（`/Filter`）による復号を扱うモジュール。\n //!\n //! ISO 32000-1:2008 §7.4（`docs/specs/07_compression_filters.md`）に対応する。\n-//! `chain` が辞書を読み、ASCII85、Flate、LZW（Predictor を含む）を配列順に展開する。\n+//! `chain` が辞書を読み、ASCII85、ASCIIHex、Flate、LZW を配列順に展開する。\n \n mod ascii85;\n pub use ascii85::Ascii85Error;\n \n+mod ascii_hex;\n+pub use ascii_hex::AsciiHexError;\n+\n pub mod chain;\n pub mod error;\n pub mod flate;",
+          "patchLines": 16,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 63,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,63 @@\n+//! PDF `/ASCIIHexDecode` の展開（ISO 32000-1 §7.4.2）。\n+\n+use crate::lexer::byte_kind::ByteKind;\n+use crate::lexer::byte_ops::{combine_pair, hex_value};\n+\n+/// ASCIIHex 展開が失敗した理由。\n+#[derive(Debug, Clone, Copy, PartialEq, Eq)]\n+pub enum AsciiHexError {\n+    /// 16 進数字でも PDF の空白でもないバイトを終端より前で読んだ。\n+    InvalidByte(u8),\n+    /// 終端の `>` を読む前に入力が尽きた。\n+    MissingEndMarker,\n+    /// 展開後のバイト数が上限を超える。\n+    OutputLimitExceeded { limit: usize },\n+}\n+\n+struct Output {\n+    bytes: Vec<u8>,\n+    limit: usize,\n+}\n+\n+impl Output {\n+    fn push(&mut self, byte: u8) -> Result<(), AsciiHexError> {\n+        if self.bytes.len() >= self.limit {\n+            return Err(AsciiHexError::OutputLimitExceeded { limit: self.limit });\n+        }\n+        self.bytes.push(byte);\n+        Ok(())\n+    }\n+}\n+\n+/// `>` で終わる ASCIIHex ストリームを `limit` バイトまで展開する。\n+/// 終端より前に不正文字があるか、終端がないか、上限を超えた場合はエラーを返す。\n+pub(super) fn decode(input: &[u8], limit: usize) -> Result<Vec<u8>, AsciiHexError> {\n+    let mut output = Output {\n+        bytes: Vec::new(),\n+        limit,\n+    };\n+    let mut high = None;\n+\n+    for &byte in input {\n+        if byte == b'>' {\n+            if let Some(high) = high {\n+                output.push(combine_pair(high, 0))?;\n+            }\n+            return Ok(output.bytes);\n+        }\n+        if ByteKind::is_whitespace(byte) {\n+            continue;\n+        }\n+\n+        let nibble = hex_value(byte).ok_or(AsciiHexError::InvalidByte(byte))?;\n+        match high.take() {\n+            Some(high) => output.push(combine_pair(high, nibble))?,\n+            None => high = Some(nibble),\n+        }\n+    }\n+\n+    Err(AsciiHexError::MissingEndMarker)\n+}\n+\n+#[cfg(test)]\n+mod tests;",
+          "patchLines": 64,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 56,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,56 @@\n+use super::{decode, AsciiHexError};\n+\n+#[test]\n+fn decodes_hex_digit_pairs_including_non_text_bytes() {\n+    assert_eq!(decode(b\"48656C6C6F>\", 5).unwrap(), b\"Hello\");\n+    assert_eq!(\n+        decode(b\"00aBcDeFfF>\", 5).unwrap(),\n+        [0, 0xab, 0xcd, 0xef, 0xff]\n+    );\n+}\n+\n+#[test]\n+fn ignores_all_six_pdf_whitespace_bytes_even_within_a_pair() {\n+    assert_eq!(decode(b\"\\x004\\t1\\n4\\x0c2\\r >\", 2).unwrap(), b\"AB\");\n+}\n+\n+#[test]\n+fn pads_an_odd_digit_on_the_right_at_the_end_marker() {\n+    assert_eq!(decode(b\"41 f \\n>\", 2).unwrap(), [b'A', 0xf0]);\n+}\n+\n+#[test]\n+fn stops_at_the_first_end_marker_and_accepts_empty_output() {\n+    assert_eq!(decode(b\"41>G\", 1).unwrap(), b\"A\");\n+    assert!(decode(b\" \\n>42\", 0).unwrap().is_empty());\n+}\n+\n+#[test]\n+fn rejects_missing_end_marker_even_with_complete_pairs() {\n+    for input in [b\"\".as_slice(), b\"41 \", b\"41f\"] {\n+        assert_eq!(decode(input, 2), Err(AsciiHexError::MissingEndMarker));\n+    }\n+}\n+\n+#[test]\n+fn rejects_non_hex_bytes_including_an_opening_delimiter_and_vertical_tab() {\n+    for (input, invalid) in [\n+        (b\"41G>\".as_slice(), b'G'),\n+        (b\"<41>\", b'<'),\n+        (b\"4\\x0b1>\", 0x0b),\n+    ] {\n+        assert_eq!(decode(input, 2), Err(AsciiHexError::InvalidByte(invalid)));\n+    }\n+}\n+\n+#[test]\n+fn enforces_the_output_limit_for_both_complete_and_padded_bytes() {\n+    assert_eq!(\n+        decode(b\"41>\", 0),\n+        Err(AsciiHexError::OutputLimitExceeded { limit: 0 })\n+    );\n+    assert_eq!(\n+        decode(b\"41f>\", 1),\n+        Err(AsciiHexError::OutputLimitExceeded { limit: 1 })\n+    );\n+}",
+          "patchLines": 57,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 0,
+          "patch": "@@ -3,6 +3,7 @@\n use super::error::FilterStageError;\n use crate::byte_offset::ByteOffset;\n use crate::filter::ascii85;\n+use crate::filter::ascii_hex;\n use crate::filter::error::FlateError;\n use crate::filter::flate::decode_zlib_bounded;\n use crate::filter::lzw::{self, EarlyChange};\n@@ -69,6 +70,7 @@ impl DecodeLimits {\n \n pub(super) enum StageDecoder {\n     Ascii85,\n+    AsciiHex,\n     Flate,\n     Lzw,\n     Unsupported,\n@@ -78,6 +80,7 @@ impl StageDecoder {\n     pub(super) fn for_name(name: &PdfName) -> Self {\n         match name.as_bytes() {\n             b\"ASCII85Decode\" => Self::Ascii85,\n+            b\"ASCIIHexDecode\" => Self::AsciiHex,\n             b\"FlateDecode\" => Self::Flate,\n             b\"LZWDecode\" => Self::Lzw,\n             _ => Self::Unsupported,\n@@ -110,6 +113,9 @@ impl StageDecoder {\n             Self::Ascii85 => {\n                 ascii85::decode(input, limits.output()).map_err(FilterStageError::Ascii85)\n             }\n+            Self::AsciiHex => {\n+                ascii_hex::decode(input, limits.output()).map_err(FilterStageError::AsciiHex)\n+            }\n             Self::Flate => limits.decode_predictive(\n                 params,\n                 position,",
+          "patchLines": 34,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 6,
+          "patch": "@@ -2,17 +2,14 @@\n \n use std::fmt;\n \n-use crate::filter::{error::FlateError, Ascii85Error, LzwError};\n+use crate::filter::{error::FlateError, Ascii85Error, AsciiHexError, LzwError};\n use crate::object::name::PdfName;\n use crate::object::object_kind::ObjectKind;\n \n /// フィルタの展開段が失敗した理由。\n ///\n-/// # LZW 追加時の移行\n-///\n-/// `Lzw` と `Predictor` の追加は、この列挙型を網羅する外部の `match` に対する\n-/// ソース互換性の変更です。既存の理由はそのまま扱い、新しい2つの理由を追加するか、\n-/// その用途で区別しない理由を共通のエラー処理に渡してください。\n+/// 新しいフィルタのエラー種別が追加された場合、この列挙型を網羅する外部の\n+/// `match` には対応する分岐が必要です。\n ///\n /// ```\n /// use pdfmod_core::filter::chain::error::FilterStageError;\n@@ -21,6 +18,7 @@ use crate::object::object_kind::ObjectKind;\n ///     match error {\n ///         FilterStageError::Unsupported => \"unsupported\",\n ///         FilterStageError::Ascii85(_) => \"ascii85\",\n+///         FilterStageError::AsciiHex(_) => \"asciihex\",\n ///         FilterStageError::Flate(_) => \"flate\",\n ///         FilterStageError::OutputLimitExceeded { .. } => \"stage limit\",\n ///         FilterStageError::Lzw(_) => \"lzw\",\n@@ -35,6 +33,8 @@ pub enum FilterStageError {\n     Unsupported,\n     /// ASCII85 の展開に失敗した。\n     Ascii85(Ascii85Error),\n+    /// ASCIIHex の展開に失敗した。\n+    AsciiHex(AsciiHexError),\n     /// zlib の展開または予測子の逆変換に失敗した。\n     Flate(FlateError),\n     /// LZW の設定または符号の展開に失敗した。",
+          "patchLines": 38,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "patch": "@@ -1,6 +1,7 @@\n use super::*;\n use crate::parser::Parser;\n \n+mod ascii_hex;\n mod decode;\n mod lzw;\n mod parse;",
+          "patchLines": 8,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/ascii_hex.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 31,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,31 @@\n+use super::*;\n+use crate::filter::AsciiHexError;\n+\n+#[test]\n+fn decodes_ascii_hex_before_passing_binary_data_to_flate() {\n+    let dict = dictionary(b\"<< /Filter [/ASCIIHexDecode /FlateDecode] >>\");\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+    // \"A\" を格納した zlib ストリームを 16 進表記にしたもの。\n+    let input = b\"7801010100FEFF4100420042>\";\n+\n+    let decoded = chain\n+        .decode_with_final_limit(input, ByteOffset::new(0), 12, 1)\n+        .unwrap();\n+    assert_eq!(decoded.as_ref(), b\"A\");\n+}\n+\n+#[test]\n+fn reports_ascii_hex_failure_at_the_correct_stage() {\n+    let dict = dictionary(b\"<< /Filter [/ASCIIHexDecode /ASCIIHexDecode] >>\");\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+\n+    // 第1段の出力は b\"41\"。第2段のデータには終端がない。\n+    assert_eq!(\n+        chain.decode(b\"3431>\", ByteOffset::new(0), 2).unwrap_err(),\n+        FilterError::Stage {\n+            stage: 2,\n+            name: PdfName::from(\"ASCIIHexDecode\"),\n+            cause: FilterStageError::AsciiHex(AsciiHexError::MissingEndMarker),\n+        }\n+    );\n+}",
+          "patchLines": 32,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lexer/byte_ops.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 3,
+          "patch": "@@ -39,7 +39,7 @@ pub(crate) fn keyword_end_at(input: &[u8], pos: usize, keyword: &[u8]) -> Option\n /// # 契約\n /// - 16 進数字なら `Some(0-15)`、それ以外のバイトでは `None` を返す全域関数。\n /// - 任意の入力に対して panic しない（lexer 層の panic 不在契約）。\n-pub(super) fn hex_value(b: u8) -> Option<u8> {\n+pub(crate) fn hex_value(b: u8) -> Option<u8> {\n     match b {\n         b'0'..=b'9' => Some(b - b'0'),\n         b'a'..=b'f' => Some(b - b'a' + 10),\n@@ -48,7 +48,7 @@ pub(super) fn hex_value(b: u8) -> Option<u8> {\n     }\n }\n \n-/// PDF §7.3.4.3 16 進ペア合成: 上位 4bit と下位 4bit から 1 バイトを合成する純関数。\n+/// 上位 4bit と下位 4bit から 1 バイトを合成する（PDF §7.3.4.3 / §7.4.2）。\n ///\n /// # 契約\n /// - 引数は 0-15 ニブル前提（`hex_value` 後）。\n@@ -56,7 +56,7 @@ pub(super) fn hex_value(b: u8) -> Option<u8> {\n /// - `hex_value(b)` 経由の通常呼び出しでは到達不能だが、純関数として外から呼ばれる場合の安全性のため。\n /// - release ビルドでは `debug_assert` が消えるため、lexer 層の panic 不在契約\n ///   （任意入力で panic しない）には影響しない。\n-pub(super) fn combine_pair(high_nibble: u8, low_nibble: u8) -> u8 {\n+pub(crate) fn combine_pair(high_nibble: u8, low_nibble: u8) -> u8 {\n     debug_assert!(\n         high_nibble < 0x10 && low_nibble < 0x10,\n         \"combine_pair: ニブル値は 0-15 範囲のみ\"",
+          "patchLines": 27,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -18,7 +18,7 @@\n //! crypt filter に基づくオブジェクト復号鍵の選択を提供し、MD5・SHA-2・RC4・AES を内部に持つ。\n //! PDF 読み込み時の復号は未実装。\n //! `file` はヘッダ解析と startxref の末尾スキャンを提供する。\n-//! `filter` は ASCII85、Flate、LZW の展開と Predictor（PNG / TIFF）の適用を提供する。\n+//! `filter` は ASCII85、ASCIIHex、Flate、LZW の展開と Predictor（PNG / TIFF）の適用を提供する。\n //! 他のフィルタは後続 PR で追加する。\n //! `xref` は xref エントリとテーブルの表現に加え、従来型 xref テーブルと相互参照ストリームの解析、\n //! トレイラの解析を提供する。",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/object_stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 11,
+          "deletions": 2,
+          "patch": "@@ -321,15 +321,24 @@ fn error_stream_in_object_stream() {\n     assert_eq!(err2.kind, ObjectStreamErrorKind::StreamInObjectStream);\n }\n \n+#[test]\n+fn parses_objects_in_ascii_hex_stream() {\n+    let pdf = make_objstm(\"/N 1 /First 5 /Filter /ASCIIHexDecode\", b\"31302030203432>\");\n+    let stream = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap();\n+    let (id, object) = stream.get_object(0).unwrap();\n+    assert_eq!(id.object_number().value(), 10);\n+    assert_eq!(object, PdfObject::from(42));\n+}\n+\n #[test]\n fn error_unsupported_filter() {\n-    let pdf = make_objstm(\"/N 1 /First 5 /Filter /ASCIIHexDecode\", b\"10 0 1\");\n+    let pdf = make_objstm(\"/N 1 /First 5 /Filter /Unknown\", b\"10 0 1\");\n     let err = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();\n     assert_eq!(\n         err.kind,\n         ObjectStreamErrorKind::Filter(FilterError::Stage {\n             stage: 1,\n-            name: PdfName::from(\"ASCIIHexDecode\"),\n+            name: PdfName::from(\"Unknown\"),\n             cause: FilterStageError::Unsupported,\n         }),\n     );",
+          "patchLines": 27,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 29,
+          "deletions": 2,
+          "patch": "@@ -429,13 +429,40 @@ fn reject_invalid_index_array() {\n     assert_eq!(err.kind, XRefErrorKind::InvalidIndexArray);\n }\n \n+#[test]\n+fn parses_ascii_hex_xref_and_enforces_final_record_length() {\n+    let dict = \"/Type /XRef /Size 2 /Index [1 1] /W [1 1 1] /Filter /ASCIIHexDecode\";\n+    let pdf = make_stream_object(10, 0, dict, b\"01 2A 00>\");\n+    let parsed = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap();\n+    assert_eq!(\n+        parsed.table().get(ObjectNumber::new(1).unwrap()),\n+        Some(&XRefEntry::InUse {\n+            offset: ByteOffset::new(42),\n+            generation: GenerationNumber::new(0),\n+        })\n+    );\n+\n+    let pdf = make_stream_object(10, 0, dict, b\"01 2A 00 F>\");\n+    let err = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();\n+    assert_eq!(\n+        err.kind,\n+        XRefErrorKind::Filter(FilterError::Stage {\n+            stage: 1,\n+            name: PdfName::from(\"ASCIIHexDecode\"),\n+            cause: FilterStageError::AsciiHex(crate::filter::AsciiHexError::OutputLimitExceeded {\n+                limit: 3,\n+            }),\n+        })\n+    );\n+}\n+\n #[test]\n fn reject_unsupported_filter() {\n     // TC-17: 未対応のフィルタ\n     let unsupported = make_stream_object(\n         10,\n         0,\n-        \"/Type /XRef /Size 1 /W [1 1 1] /Filter /ASCIIHexDecode\",\n+        \"/Type /XRef /Size 1 /W [1 1 1] /Filter /Unknown\",\n         b\"abc\",\n     );\n     let err = ParsedXRefStream::parse(&unsupported, ByteOffset::new(0)).unwrap_err();\n@@ -443,7 +470,7 @@ fn reject_unsupported_filter() {\n         err.kind,\n         XRefErrorKind::Filter(FilterError::Stage {\n             stage: 1,\n-            name: PdfName::from(\"ASCIIHexDecode\"),\n+            name: PdfName::from(\"Unknown\"),\n             cause: FilterStageError::Unsupported,\n         }),\n     );",
+          "patchLines": 51,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "47520abea0dbaeeb8ecaaf1ce99291d3fabc2d2d",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-07T22:14:36+09:00",
+      "subject": "📝 [Doc]: #646 ASCIIHex の2桁と終端を図解する",
+      "body": "- 多段フィルタの解説に16進ペアと奇数桁の例を載せる\n\n背景:\nストリームの符号化後と復元後の長さや、16進文字列との境界が見えにくい。\n\n採用理由:\n1つのPDF抜粋を桁ごとに追い、空白と終端の役割を示す。\n\n影響とトレードオフ:\n既存の解説内に追記し、実行コードや外部アセットを追加しない。",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -19,7 +19,7 @@ PDF機能の実装に合わせて、仕様の読み方と実装の振る舞い\n | [暗号化辞書](encryption-dictionary.html) | Standard の6組と方式ごとの型・生成処理、crypt filter と Identity、鍵長の単位正規化、符号なし権限、未対応辞書の保持、間接参照と解析の境界、旧形式のMD5とRC4、リビジョン6のSHA-2、AESのIV・パディング・権限ブロック、[R2〜R4のファイル暗号鍵導出](encryption-dictionary.html#legacy-file-key)、[R5・R6のファイル暗号鍵と権限検証](encryption-dictionary.html#aes256-file-key)、[パスワード認証（Algorithm 6 / 7 / 11 / 12）と役割判定](encryption-dictionary.html#password-auth)、[オブジェクトの復号鍵と認証済みResolverへの適用（Algorithm 1 / 1.A）](encryption-dictionary.html#object-key)、[TypeScriptの暗号処理](encryption-dictionary.html#ts-crypto) | [Issue #651](https://github.com/DIO0550/pdfmod/issues/651) / [Issue #639](https://github.com/DIO0550/pdfmod/issues/639) / [Issue #640](https://github.com/DIO0550/pdfmod/issues/640) / [Issue #641](https://github.com/DIO0550/pdfmod/issues/641) / [Issue #642](https://github.com/DIO0550/pdfmod/issues/642) / [Issue #662](https://github.com/DIO0550/pdfmod/issues/662) / [Issue #663](https://github.com/DIO0550/pdfmod/issues/663) / [Issue #675](https://github.com/DIO0550/pdfmod/issues/675) / [Issue #676](https://github.com/DIO0550/pdfmod/issues/676) / [Issue #683](https://github.com/DIO0550/pdfmod/issues/683) / `packages/core/src/pdf/encryption/index.ts` / `rust/crates/core/src/encrypt/` / `rust/crates/core/src/resolver.rs` / [Issue #652](https://github.com/DIO0550/pdfmod/issues/652) / `packages/core/src/pdf/encryption/crypto/` |\n | [拡張グラフィックス状態](ext-gstate.html) | gs の名前解決、各パラメータ、Font の辞書指定、透明度、q/Q、警告と回復 | [Issue #667](https://github.com/DIO0550/pdfmod/issues/667) / `packages/core/src/content-stream/ext-gstate/index.ts` |\n | [パターンとシェーディング](patterns-shadings.html) | PatternType・ShadingType、着色と基底色、scn / SCN / sh、間接参照、Functionの未評価保持、警告と回復 | [Issue #677](https://github.com/DIO0550/pdfmod/issues/677) / `packages/core/src/content-stream/paint-resources/` / `packages/core/src/document/resources/pattern/` / `packages/core/src/document/resources/shading/` |\n-| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw)、[ASCII85 の末尾と数値境界](stream-filter-chain.html#ascii85) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / [Issue #645](https://github.com/DIO0550/pdfmod/issues/645) / `rust/crates/core/src/filter/chain.rs` / `rust/crates/core/src/filter/ascii85.rs` |\n+| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw)、[ASCII85 の末尾と数値境界](stream-filter-chain.html#ascii85)、[ASCIIHex の桁と終端](stream-filter-chain.html#asciihex) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / [Issue #645](https://github.com/DIO0550/pdfmod/issues/645) / [Issue #646](https://github.com/DIO0550/pdfmod/issues/646) / `rust/crates/core/src/filter/chain.rs` / `rust/crates/core/src/filter/ascii_hex.rs` |\n \n ## 読み方\n ",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 24,
+          "deletions": 1,
+          "patch": "@@ -146,6 +146,7 @@\n       <a href=\"#limits\"><span>04</span>エラーとサイズ上限</a>\n       <a href=\"#lzw\"><span>05</span>LZW の辞書と符号幅</a>\n       <a href=\"#ascii85\"><span>06</span>ASCII85 の5文字と4バイト</a>\n+      <a href=\"#asciihex\"><span>07</span>ASCIIHex の2桁と1バイト</a>\n     </nav>\n   </aside>\n   <main id=\"top\"><div class=\"wrap\">\n@@ -219,7 +220,7 @@\n       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>\n       <p>PNG 予測子の行タグは復元結果に含まれないので、Flate・LZW の展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>\n       <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>\n-      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、Flate、LZW です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>\n+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、ASCIIHex、Flate、LZW です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>\n     </section>\n     <section class=\"section\" id=\"lzw\">\n       <div class=\"section-heading\"><span class=\"number\">05</span><h2>LZW の辞書と符号幅</h2></div>\n@@ -288,6 +289,28 @@\n         <div class=\"note error\"><strong>壊れた入力は途中まで返さない</strong>pdfmod の Rust 実装は必須の終端がないと失敗を返します。グループ途中の <code>z</code> や、出力上限を超えた場合も部分成功にはしません。</div>\n       </div>\n     </section>\n+    <section class=\"section\" id=\"asciihex\">\n+      <div class=\"section-heading\"><span class=\"number\">07</span><h2>ASCIIHex の2桁と1バイト</h2></div>\n+      <p>ASCIIHex は、1バイトを印字できる16進数字2文字で表す方法です。暗号化や圧縮ではありません。1桁は0〜15を表し（4ビット）、先に読んだ桁が上位、次の桁が下位になります。たとえば <code>41</code> は <code>4 × 16 + 1 = 65</code> なので、ASCII では <code>A</code> に当たります。復元結果は文字列に限定されず、<code>FF</code> などの任意のバイトを含められます。</p>\n+      <p>次は PDF ストリームの抜粋です。<code>/Filter</code> は復元方法を指定します。<code>/Length 5</code> は、空白と終端を含む <code>41 5&gt;</code> の5バイトで、復元後の長さではありません。</p>\n+      <pre><code>&lt;&lt; <span class=\"key\">/Length</span> <span class=\"value\">5</span> <span class=\"key\">/Filter</span> <span class=\"key\">/ASCIIHexDecode</span> &gt;&gt;\n+<span class=\"syntax\">stream</span>\n+<span class=\"value\">41 5</span><span class=\"syntax\">&gt;</span>\n+<span class=\"syntax\">endstream</span></code></pre>\n+      <div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"ASCIIHex の読み取り順\"><table>\n+        <thead><tr><th scope=\"col\">入力</th><th scope=\"col\">処理</th><th scope=\"col\">出力</th></tr></thead>\n+        <tbody>\n+          <tr><td><code>4</code> → <code>1</code></td><td>上位と下位の2桁を組み合わせる</td><td><code>0x41</code>（A）</td></tr>\n+          <tr><td>空白</td><td>無視する。2桁の間にある場合も同じ</td><td>なし</td></tr>\n+          <tr><td><code>5</code> → <code>&gt;</code></td><td>最後の1桁の<strong>右</strong>に <code>0</code> を補ってから止める</td><td><code>0x50</code>（P）</td></tr>\n+        </tbody>\n+      </table></div>\n+      <p><code>A–F</code> と <code>a–f</code> は同じ値です。PDF の空白は NUL・水平タブ・改行（LF）・改ページ（FF）・復帰（CR）・スペースの6種類です。垂直タブや <code>G</code> は終端より前では不正です。PDF の16進文字列 <code>&lt;41&gt;</code> と桁の読み方は同じですが、フィルタのデータはストリームの中にあり、先頭の <code>&lt;</code> は不要で、不正文字になります。</p>\n+      <div class=\"grid\">\n+        <div class=\"note\"><strong>終端で止める</strong><code>&gt;</code> だけなら空の出力です。最初の <code>&gt;</code> より後ろはフィルタで読みません。</div>\n+        <div class=\"note error\"><strong>途中の結果は返さない</strong>pdfmod の Rust 実装は、データが <code>41</code> のように偶数桁でも終端がなければエラーにします。出力上限は最後に <code>0</code> を補ってできるバイトにも適用します。</div>\n+      </div>\n+    </section>\n   </div></main>\n </body>\n </html>",
+          "patchLines": 46,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "docs/guides/README.md",
+      "status": "kept"
+    }
+  ]
+}
