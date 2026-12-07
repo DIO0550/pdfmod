@@ -3,6 +3,8 @@
 use crate::lexer::byte_kind::ByteKind;
 use crate::lexer::byte_ops::{combine_pair, hex_value};
 
+const INITIAL_OUTPUT_CAPACITY: usize = 8;
+
 /// ASCIIHex 展開が失敗した理由。
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AsciiHexError {
@@ -12,6 +14,8 @@ pub enum AsciiHexError {
     MissingEndMarker,
     /// 展開後のバイト数が上限を超える。
     OutputLimitExceeded { limit: usize },
+    /// 指定した容量の出力バッファを確保できなかった。
+    OutputAllocationFailed { requested_capacity: usize },
 }
 
 struct Output {
@@ -24,13 +28,31 @@ impl Output {
         if self.bytes.len() >= self.limit {
             return Err(AsciiHexError::OutputLimitExceeded { limit: self.limit });
         }
+        if self.bytes.len() == self.bytes.capacity() {
+            self.grow()?;
+        }
         self.bytes.push(byte);
         Ok(())
+    }
+
+    fn grow(&mut self) -> Result<(), AsciiHexError> {
+        let requested_capacity = self
+            .bytes
+            .capacity()
+            .saturating_mul(2)
+            .max(INITIAL_OUTPUT_CAPACITY)
+            .min(self.limit);
+        let additional = requested_capacity.saturating_sub(self.bytes.len());
+
+        // Vec に拡張を任せると、実際に書き込む長さが上限内でも容量が上限を超え得る。
+        self.bytes
+            .try_reserve_exact(additional)
+            .map_err(|_| AsciiHexError::OutputAllocationFailed { requested_capacity })
     }
 }
 
 /// `>` で終わる ASCIIHex ストリームを `limit` バイトまで展開する。
-/// 終端より前に不正文字があるか、終端がないか、上限を超えた場合はエラーを返す。
+/// 不正文字・終端欠落・出力上限超過・出力バッファの確保失敗はエラーを返す。
 pub(super) fn decode(input: &[u8], limit: usize) -> Result<Vec<u8>, AsciiHexError> {
     let mut output = Output {
         bytes: Vec::new(),

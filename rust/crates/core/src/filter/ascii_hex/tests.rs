@@ -54,3 +54,22 @@ fn enforces_the_output_limit_for_both_complete_and_padded_bytes() {
         Err(AsciiHexError::OutputLimitExceeded { limit: 1 })
     );
 }
+
+#[test]
+fn keeps_output_capacity_within_the_stage_limit_when_growing() {
+    // 65 バイト目で容量 64 → 128 の通常拡張が起こる位置に上限 100 を置く。
+    let limit = 100;
+    for suffix in [b"41>".as_slice(), b"4>"] {
+        let mut input = b"41".repeat(64);
+        input.extend_from_slice(suffix);
+
+        let decoded = decode(&input, limit).unwrap();
+        assert_eq!(decoded.len(), 65);
+        assert!(decoded.capacity() <= limit);
+    }
+
+    // 最初の確保も、既定の初期容量より小さい上限に従う。
+    let decoded = decode(b"41>", 1).unwrap();
+    assert_eq!(decoded, b"A");
+    assert_eq!(decoded.capacity(), 1);
+}
