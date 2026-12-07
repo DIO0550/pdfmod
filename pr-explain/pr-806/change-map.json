@@ -4,7 +4,7 @@
   "headBranch": "feature/646-rust-asciihex",
   "baseBranch": "main",
   "mergeBase": "d2a2ea86ea811787478823eab0f1f432d9bd789b",
-  "head": "47520abea0dbaeeb8ecaaf1ce99291d3fabc2d2d",
+  "head": "f2d1548dab2eaf1948bdb92dd980f856aecc119b",
   "groups": [
     {
       "label": "Rust",
@@ -22,7 +22,7 @@
           "path": "rust/crates/core/src/filter/ascii_hex.rs",
           "status": "A",
           "oldPath": null,
-          "additions": 63,
+          "additions": 85,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -67,7 +67,7 @@
           "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
           "status": "A",
           "oldPath": null,
-          "additions": 56,
+          "additions": 75,
           "deletions": 0,
           "changed": true,
           "target": "rust/crates/core/src/filter/ascii_hex.rs"
@@ -151,6 +151,10 @@
       {
         "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
         "name": "ignores_all_six_pdf_whitespace_bytes_even_within_a_pair"
+      },
+      {
+        "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "name": "keeps_output_capacity_within_the_stage_limit_when_growing"
       },
       {
         "file": "rust/crates/core/src/filter/ascii_hex/tests.rs",
@@ -362,6 +366,36 @@
               "new": null
             }
           ]
+        }
+      ]
+    },
+    {
+      "sha": "f2d1548dab2eaf1948bdb92dd980f856aecc119b",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-07T23:47:13+09:00",
+      "subject": "🚀 [Performance]: #646 ASCIIHex の出力バッファ拡張を制限する",
+      "body": "- 拡張目標を段の上限以下に抑え、確保失敗を出力上限超過と区別する\n- 通常ペアと奇数桁の補完で容量が上限を超えないことを検証する",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 23,
+          "deletions": 1,
+          "patch": "@@ -3,6 +3,8 @@\n use crate::lexer::byte_kind::ByteKind;\n use crate::lexer::byte_ops::{combine_pair, hex_value};\n \n+const INITIAL_OUTPUT_CAPACITY: usize = 8;\n+\n /// ASCIIHex 展開が失敗した理由。\n #[derive(Debug, Clone, Copy, PartialEq, Eq)]\n pub enum AsciiHexError {\n@@ -12,6 +14,8 @@ pub enum AsciiHexError {\n     MissingEndMarker,\n     /// 展開後のバイト数が上限を超える。\n     OutputLimitExceeded { limit: usize },\n+    /// 指定した容量の出力バッファを確保できなかった。\n+    OutputAllocationFailed { requested_capacity: usize },\n }\n \n struct Output {\n@@ -24,13 +28,31 @@ impl Output {\n         if self.bytes.len() >= self.limit {\n             return Err(AsciiHexError::OutputLimitExceeded { limit: self.limit });\n         }\n+        if self.bytes.len() == self.bytes.capacity() {\n+            self.grow()?;\n+        }\n         self.bytes.push(byte);\n         Ok(())\n     }\n+\n+    fn grow(&mut self) -> Result<(), AsciiHexError> {\n+        let requested_capacity = self\n+            .bytes\n+            .capacity()\n+            .saturating_mul(2)\n+            .max(INITIAL_OUTPUT_CAPACITY)\n+            .min(self.limit);\n+        let additional = requested_capacity.saturating_sub(self.bytes.len());\n+\n+        // Vec に拡張を任せると、実際に書き込む長さが上限内でも容量が上限を超え得る。\n+        self.bytes\n+            .try_reserve_exact(additional)\n+            .map_err(|_| AsciiHexError::OutputAllocationFailed { requested_capacity })\n+    }\n }\n \n /// `>` で終わる ASCIIHex ストリームを `limit` バイトまで展開する。\n-/// 終端より前に不正文字があるか、終端がないか、上限を超えた場合はエラーを返す。\n+/// 不正文字・終端欠落・出力上限超過・出力バッファの確保失敗はエラーを返す。\n pub(super) fn decode(input: &[u8], limit: usize) -> Result<Vec<u8>, AsciiHexError> {\n     let mut output = Output {\n         bytes: Vec::new(),",
+          "patchLines": 51,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 19,
+          "deletions": 0,
+          "patch": "@@ -54,3 +54,22 @@ fn enforces_the_output_limit_for_both_complete_and_padded_bytes() {\n         Err(AsciiHexError::OutputLimitExceeded { limit: 1 })\n     );\n }\n+\n+#[test]\n+fn keeps_output_capacity_within_the_stage_limit_when_growing() {\n+    // 65 バイト目で容量 64 → 128 の通常拡張が起こる位置に上限 100 を置く。\n+    let limit = 100;\n+    for suffix in [b\"41>\".as_slice(), b\"4>\"] {\n+        let mut input = b\"41\".repeat(64);\n+        input.extend_from_slice(suffix);\n+\n+        let decoded = decode(&input, limit).unwrap();\n+        assert_eq!(decoded.len(), 65);\n+        assert!(decoded.capacity() <= limit);\n+    }\n+\n+    // 最初の確保も、既定の初期容量より小さい上限に従う。\n+    let decoded = decode(b\"41>\", 1).unwrap();\n+    assert_eq!(decoded, b\"A\");\n+    assert_eq!(decoded.capacity(), 1);\n+}",
+          "patchLines": 23,
+          "truncated": false
         }
       ]
     }

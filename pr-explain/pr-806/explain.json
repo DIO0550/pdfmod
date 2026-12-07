@@ -2,7 +2,7 @@
   "version": 1,
   "pr": 806,
   "issue": 646,
-  "sha": "47520abea0dbaeeb8ecaaf1ce99291d3fabc2d2d",
+  "sha": "f2d1548dab2eaf1948bdb92dd980f856aecc119b",
   "overview": {
     "title": "16進テキストからPDFのストリームを復元する",
     "lead": "修正前は、辞書が ASCIIHex を指定すると展開前に未対応として止まっていた。修正後は PDF の空白を飛ばして2桁を1バイトに戻し、終端や出力上限の不正は展開段ごとに報告する。",
@@ -16,7 +16,7 @@
         "text": "正しい16進テキストをバイト列へ戻し、次のフィルタまたはストリームの読み手へ渡す。"
       },
       {
-        "text": "終端がない、数字でないバイトがある、出力上限に収まらない、の3つを区別する。"
+        "text": "終端の欠落、不正なバイト、出力上限超過、バッファの確保失敗を区別する。"
       }
     ]
   },
@@ -299,6 +299,62 @@
           "text": "16進文字列では開く < が必要だがストリームでは不正になる。欠落した終端や、補完後に上限を超える場合は出力を返さないことを区別して示す。"
         }
       ]
+    },
+    {
+      "sha": "f2d1548dab2eaf1948bdb92dd980f856aecc119b",
+      "phase": "revise",
+      "role": "段の上限を確保容量にも使う",
+      "why": "復元結果が上限を超えなくても、容量の自動拡張によって大きなバッファを保持することがあった。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 6,
+          "end": 7,
+          "text": "最初に少量だけ確保するときの基準を8バイトに置く。実際の初回確保ではこの基準も出力上限で制限する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 17,
+          "end": 18,
+          "text": "出力を追加できる長さでもメモリを確保できない場合がある。長さ上限を超えた場合とは別の原因として、要求容量を返す。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 31,
+          "end": 33,
+          "text": "既存容量が埋まったときだけ、追加前に確保を試みる。容量に空きがある場合はそのまま書く。奇数桁の補完から書き込む場合も同じ分岐を通る。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 38,
+          "end": 45,
+          "text": "通常は容量を倍にして確保回数を抑える。倍にすると上限を超えるときは上限で止め、すでに格納した長さを引いて追加確保量を求める。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 47,
+          "end": 50,
+          "text": "確保をバッファの暗黙の拡張に任せず、追加分を明示して要求する。失敗したら確保を求めた容量をエラーに添え、出力は追加しない。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "start": 55,
+          "end": 55,
+          "text": "復元データが不正な場合に加えて、メモリ確保に失敗した場合もエラーを返すことを契約に載せる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+          "start": 58,
+          "end": 69,
+          "text": "64バイトから65バイトになる入力を通常のペアと奇数桁の補完で用意する。出力はどちらも65バイトになり、容量は上限100を超えないことを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+          "start": 71,
+          "end": 75,
+          "text": "出力が1バイトだけの場合も、初期容量の基準に引っ張られず指定された1バイトを確保することを確かめる。"
+        }
+      ]
     }
   ],
   "suites": [
@@ -324,6 +380,24 @@
     }
   ],
   "tests": [
+    {
+      "id": "capacity",
+      "suite": "digits",
+      "name": "keeps_output_capacity_within_the_stage_limit_when_growing",
+      "techniques": [
+        "regression"
+      ],
+      "why": "復元長の制限だけでは自動拡張による過剰な容量を見つけられない。",
+      "given": "65バイト出力する入力を通常ペアと奇数桁の2通りで用意する。最小側として1バイトの入力も用意する。",
+      "when": "大きい入力を上限100、小さい入力を上限1で復元する。",
+      "then": "出力長を保ちつつ、確保容量はいずれも指定した上限を超えない。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/ascii_hex/tests.rs",
+        "start": 58,
+        "end": 75,
+        "text": "#[test]\nfn keeps_output_capacity_within_the_stage_limit_when_growing() {\n    // 65 バイト目で容量 64 → 128 の通常拡張が起こる位置に上限 100 を置く。\n    let limit = 100;\n    for suffix in [b\"41>\".as_slice(), b\"4>\"] {\n        let mut input = b\"41\".repeat(64);\n        input.extend_from_slice(suffix);\n\n        let decoded = decode(&input, limit).unwrap();\n        assert_eq!(decoded.len(), 65);\n        assert!(decoded.capacity() <= limit);\n    }\n\n    // 最初の確保も、既定の初期容量より小さい上限に従う。\n    let decoded = decode(b\"41>\", 1).unwrap();\n    assert_eq!(decoded, b\"A\");\n    assert_eq!(decoded.capacity(), 1);\n}"
+      }
+    },
     {
       "id": "pairs",
       "suite": "digits",
@@ -540,6 +614,18 @@
     },
     "added": [
       {
+        "label": "大きなストリームで確保容量を増やす",
+        "before": [],
+        "after": [
+          {
+            "text": "復元結果を変えず、追加確保の目標を段の上限内に抑える。"
+          }
+        ],
+        "tests": [
+          "capacity"
+        ]
+      },
+      {
         "label": "最後が奇数桁でも終端がある",
         "before": [],
         "after": [
@@ -595,8 +681,8 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "rust/crates/core/src/filter/ascii_hex.rs",
-            "start": 48,
-            "end": 59,
+            "start": 70,
+            "end": 81,
             "text": "        if ByteKind::is_whitespace(byte) {\n            continue;\n        }\n\n        let nibble = hex_value(byte).ok_or(AsciiHexError::InvalidByte(byte))?;\n        match high.take() {\n            Some(high) => output.push(combine_pair(high, nibble))?,\n            None => high = Some(nibble),\n        }\n    }\n\n    Err(AsciiHexError::MissingEndMarker)"
           }
         },
@@ -609,14 +695,50 @@
         {
           "path": "rust/crates/core/src/filter/ascii_hex.rs",
           "lineRange": {
-            "start": 52,
-            "end": 56
+            "start": 74,
+            "end": 78
           },
           "text": "上位桁の保留と、ペアが完成した後のリセットを同じ分岐で扱う。"
         }
       ],
       "seeAlso": [
         "stream-hex"
+      ]
+    },
+    {
+      "kind": "language",
+      "id": "vec-capacity",
+      "category": "Rust · バッファの確保",
+      "label": "Vec の len と capacity",
+      "gist": "格納済みの要素の数と、再確保せずに格納できる要素の数は別です。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "len() は入っているバイトの数です。capacity() は今の領域に何バイトまで入るかです。65バイトの結果でも容量が128なら、その先の63バイト分はまだ使われていません。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/ascii_hex.rs",
+            "start": 26,
+            "end": 51,
+            "text": "impl Output {\n    fn push(&mut self, byte: u8) -> Result<(), AsciiHexError> {\n        if self.bytes.len() >= self.limit {\n            return Err(AsciiHexError::OutputLimitExceeded { limit: self.limit });\n        }\n        if self.bytes.len() == self.bytes.capacity() {\n            self.grow()?;\n        }\n        self.bytes.push(byte);\n        Ok(())\n    }\n\n    fn grow(&mut self) -> Result<(), AsciiHexError> {\n        let requested_capacity = self\n            .bytes\n            .capacity()\n            .saturating_mul(2)\n            .max(INITIAL_OUTPUT_CAPACITY)\n            .min(self.limit);\n        let additional = requested_capacity.saturating_sub(self.bytes.len());\n\n        // Vec に拡張を任せると、実際に書き込む長さが上限内でも容量が上限を超え得る。\n        self.bytes\n            .try_reserve_exact(additional)\n            .map_err(|_| AsciiHexError::OutputAllocationFailed { requested_capacity })\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "容量64、長さ64、上限100なら、64を倍にした128を100に切り詰めます。try_reserve_exact に渡すのは合計100ではなく追加の36です。確保だけなので len() は64のままで、そのあと push が長さを65にします。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/ascii_hex.rs",
+          "lineRange": {
+            "start": 38,
+            "end": 50
+          },
+          "text": "拡張目標から格納済みの長さを引き、必要な追加分を確保する。"
+        }
       ]
     },
     {
@@ -638,8 +760,8 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "rust/crates/core/src/filter/ascii_hex.rs",
-            "start": 41,
-            "end": 50,
+            "start": 63,
+            "end": 72,
             "text": "    for &byte in input {\n        if byte == b'>' {\n            if let Some(high) = high {\n                output.push(combine_pair(high, 0))?;\n            }\n            return Ok(output.bytes);\n        }\n        if ByteKind::is_whitespace(byte) {\n            continue;\n        }"
           }
         },
