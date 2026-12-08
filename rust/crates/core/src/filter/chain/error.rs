@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use crate::filter::{error::FlateError, Ascii85Error, AsciiHexError, LzwError};
+use crate::filter::{error::FlateError, Ascii85Error, AsciiHexError, LzwError, RunLengthError};
 use crate::object::name::PdfName;
 use crate::object::object_kind::ObjectKind;
 
@@ -22,6 +22,7 @@ use crate::object::object_kind::ObjectKind;
 ///         FilterStageError::Flate(_) => "flate",
 ///         FilterStageError::OutputLimitExceeded { .. } => "stage limit",
 ///         FilterStageError::Lzw(_) => "lzw",
+///         FilterStageError::RunLength(_) => "run length",
 ///         FilterStageError::Predictor(_) => "predictor",
 ///     }
 /// }
@@ -39,6 +40,8 @@ pub enum FilterStageError {
     Flate(FlateError),
     /// LZW の設定または符号の展開に失敗した。
     Lzw(LzwError),
+    /// RunLength の展開に失敗した。
+    RunLength(RunLengthError),
     /// LZW 段で共通の予測子の設定または逆変換に失敗した。
     Predictor(FlateError),
     /// 展開段から戻った出力が上限を超えた。

@@ -18,7 +18,7 @@
 //! crypt filter に基づくオブジェクト復号鍵の選択を提供し、MD5・SHA-2・RC4・AES を内部に持つ。
 //! PDF 読み込み時の復号は未実装。
 //! `file` はヘッダ解析と startxref の末尾スキャンを提供する。
-//! `filter` は ASCII85、ASCIIHex、Flate、LZW の展開と Predictor（PNG / TIFF）の適用を提供する。
+//! `filter` は ASCII85、ASCIIHex、Flate、LZW、RunLength の展開と Predictor（PNG / TIFF）の適用を提供する。
 //! 他のフィルタは後続 PR で追加する。
 //! `xref` は xref エントリとテーブルの表現に加え、従来型 xref テーブルと相互参照ストリームの解析、
 //! トレイラの解析を提供する。

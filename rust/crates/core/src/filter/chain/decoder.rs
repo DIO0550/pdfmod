@@ -8,6 +8,7 @@ use crate::filter::error::FlateError;
 use crate::filter::flate::decode_zlib_bounded;
 use crate::filter::lzw::{self, EarlyChange};
 use crate::filter::predictor::{decode_predictor, PredictorAlgorithm, PredictorParams};
+use crate::filter::run_length;
 use crate::object::dictionary::PdfDictionary;
 use crate::object::indirect_ref::IndirectRef;
 use crate::object::name::PdfName;
@@ -73,6 +74,7 @@ pub(super) enum StageDecoder {
     AsciiHex,
     Flate,
     Lzw,
+    RunLength,
     Unsupported,
 }
 
@@ -83,6 +85,7 @@ impl StageDecoder {
             b"ASCIIHexDecode" => Self::AsciiHex,
             b"FlateDecode" => Self::Flate,
             b"LZWDecode" => Self::Lzw,
+            b"RunLengthDecode" => Self::RunLength,
             _ => Self::Unsupported,
         }
     }
@@ -131,6 +134,9 @@ impl StageDecoder {
                     |limit| lzw::decode(input, early_change, limit).map_err(FilterStageError::Lzw),
                     FilterStageError::Predictor,
                 )
+            }
+            Self::RunLength => {
+                run_length::decode(input, limits.output()).map_err(FilterStageError::RunLength)
             }
             Self::Unsupported => Err(FilterStageError::Unsupported),
         }
