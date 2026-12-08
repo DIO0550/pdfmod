@@ -1,0 +1,477 @@
+{
+  "version": 1,
+  "pr": 807,
+  "sha": "da2ec9e9f1dae980f8c9173ef22ed36dc5868d40",
+  "overview": {
+    "title": "長さバイトから元のストリームを復元する",
+    "lead": "最初にフィルタ名の選択、次に run の境界、最後に相互参照表のテストを読むと、設定から実データまでを追えます。",
+    "before": [
+      {
+        "text": "この圧縮方式を指定したストリームの展開は未対応で終了しました。"
+      }
+    ],
+    "after": [
+      {
+        "text": "正式名で復号器を選び、終端までのバイト列を次の段またはストリームの利用側へ返します。"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "path": "rust/crates/core/src/filter/chain/decoder.rs",
+      "name": "フィルタの選択",
+      "role": "辞書の名前を復号処理に対応付け、各段の出力上限を渡す。"
+    },
+    {
+      "path": "rust/crates/core/src/filter/run_length.rs",
+      "name": "ランレングス復号器",
+      "role": "長さバイトを解釈し、上限内でリテラルと繰り返しを元に戻す。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "decode",
+      "from": "rust/crates/core/src/filter/chain/decoder.rs",
+      "to": "rust/crates/core/src/filter/run_length.rs",
+      "kind": "cmd",
+      "name": "現在の段を展開する",
+      "code": "run_length::decode(input, limits.output())",
+      "via": "call",
+      "payload": "前の段が渡したバイト列と、この段に許された出力長。",
+      "returns": "復元済みのバイト列か、どの条件で読み取れなかったかを表す値。"
+    }
+  ],
+  "flows": [
+    {
+      "id": "stream",
+      "label": "ストリームの展開",
+      "steps": [
+        "decode"
+      ]
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "c0db62fd036afc966840d581c67d9a4f2b14d4b7",
+      "phase": "core",
+      "role": "長さバイトを読み、段の上限内で展開する",
+      "why": "各 run を丸ごと検証してから追加すると、境界をまたいだ読み過ぎや部分出力を避けられる。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "start": 21,
+          "end": 21,
+          "text": "クレートの入口で、ストリームを復元できる方式の一覧にランレングス圧縮を加える。"
+        },
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "start": 4,
+          "end": 4,
+          "text": "フィルタ配列を宣言順に処理する対象へ RunLength を加える。"
+        },
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "start": 19,
+          "end": 21,
+          "text": "復号器をフィルタ内部に置き、失敗の種類だけを公開して利用側から照合できるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 11,
+          "end": 11,
+          "text": "フィルタ名を扱うモジュールから新しい復号器を呼べるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 77,
+          "end": 77,
+          "text": "選択済みの方式として RunLength を表現し、後続の処理を網羅的に振り分ける。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 88,
+          "end": 88,
+          "text": "辞書に記録された正式名 RunLengthDecode をこの復号方式に対応付ける。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 138,
+          "end": 140,
+          "text": "現在の段に許された出力長と直前の段のバイト列を渡す。失敗は専用の段エラーに包み、呼び出し側で段番号を付けられるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 5,
+          "end": 5,
+          "text": "段エラーが復号エラーの詳細を保持できるように型を取り込む。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 25,
+          "end": 25,
+          "text": "公開 enum を全件照合する例に新しい枝を加える。この例はドキュメントテストでもコンパイルされる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 43,
+          "end": 44,
+          "text": "同じフィルタの失敗でも、途中のデータ不足、終端欠落、出力上限超過を呼び出し側で区別できる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "start": 1,
+          "end": 17,
+          "text": "長さ128を終端と定義する。リテラル不足には必要数と残りのバイト数を残し、繰り返す値の欠落や正常な run の後での終端欠落と区別する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "start": 20,
+          "end": 33,
+          "text": "現在の出力長に次の run の長さを足す。加算が表せない場合、または合計が段の上限を超えた場合は書き込み前に止める。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "start": 34,
+          "end": 43,
+          "text": "容量が足りないときだけ、必要長と倍増した容量の大きい方を上限まで確保する。確保に失敗した場合も理由を呼び出し側に返す。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "start": 46,
+          "end": 56,
+          "text": "残りの入力を先頭1バイトと残りに分ける。長さバイトの位置で128を読んだ時点の出力が復号結果となる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "start": 57,
+          "end": 68,
+          "text": "0〜127のときは長さ＋1だけ入力を借り、全量が存在し出力にも収まればコピーする。コピーした直後を次の長さバイトの位置にする。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "start": 69,
+          "end": 77,
+          "text": "129〜255では値を1バイトだけ消費する。257から長さバイトを引いた回数分、同じ値で出力末尾を埋める。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "start": 78,
+          "end": 84,
+          "text": "次の長さバイトを読む位置で入力が尽きた場合は終端欠落を返す。途中までの出力を完全な結果として渡さない。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length/tests.rs",
+          "start": 3,
+          "end": 12,
+          "text": "1バイトと128バイトのリテラルを連結する。上限129で終端まで読む。先頭のFFに続いて0から127の順序が保たれる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length/tests.rs",
+          "start": 14,
+          "end": 19,
+          "text": "長さ255の次に41を、長さ129の次に80を置く。上限130で展開する。41が2個、80が128個出る。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length/tests.rs",
+          "start": 21,
+          "end": 26,
+          "text": "リテラル内の80と、繰り返しの次に置いた終端を用意する。終端より後ろに余りを付けた入力と、終端だけの入力を読む。値の80は残り、余りは読まれず、終端だけなら上限0でも成功する。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length/tests.rs",
+          "start": 28,
+          "end": 41,
+          "text": "不完全なリテラル、値を欠く繰り返し、終端を欠く入力を用意する。それぞれを復号器に渡す。不足個数付きのエラー、繰り返し値の欠落、終端の欠落を区別できる。"
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length/tests.rs",
+          "start": 43,
+          "end": 55,
+          "text": "リテラルと繰り返しを逆順にも並べ、合計3バイトにする。上限2で読み、別に上限0で1バイトのリテラルを読む。どちらの順番でも上限超過を返す。上限0の入力も拒否する。"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "start": 679,
+          "end": 693,
+          "text": "ASCIIHex が出した5バイトのうち、最終段は3バイトを生成する。相互参照表でオフセットと世代を検査し、両方の段を順番に通ったことを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "start": 694,
+          "end": 707,
+          "text": "同じ辞書で繰り返し回数を1だけ増やす。4バイト目は最終段の上限を超えるため、名前・第2段・上限3を含む失敗を確認する。"
+        }
+      ]
+    },
+    {
+      "sha": "da2ec9e9f1dae980f8c9173ef22ed36dc5868d40",
+      "phase": "fin",
+      "role": "格納した6バイトから出力を読み解く",
+      "why": "長さバイトとデータの位置を図表で分けると、同じ80が終端にも値にもなる理由を確認できる。",
+      "notes": [
+        {
+          "path": "docs/guides/README.md",
+          "start": 22,
+          "end": 22,
+          "text": "既存の多段フィルタ解説の一覧から、新しい節と対応する実装にたどれるようにする。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 150,
+          "end": 150,
+          "text": "目次から長さバイトの例を直接開けるようにする。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 224,
+          "end": 224,
+          "text": "出力上限の説明にある対応フィルタの一覧を実装に揃える。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 315,
+          "end": 319,
+          "text": "画素の反復を動機に、辞書の Length が格納時の6バイトを数えることを実例で示す。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 320,
+          "end": 327,
+          "text": "リテラル、繰り返し、終端の消費バイトと累計出力を表で追うと、最終結果がABCCCだと分かる。"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 328,
+          "end": 333,
+          "text": "同じ80がデータにも終端にもなる例を示す。入力切り詰めと出力上限超過は別の理由で失敗する。"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "codec",
+      "label": "バイト列の復元",
+      "file": "rust/crates/core/src/filter/run_length/tests.rs"
+    },
+    {
+      "id": "xref",
+      "label": "相互参照ストリーム",
+      "file": "rust/crates/core/src/xref/stream/tests.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "literal",
+      "suite": "codec",
+      "name": "copies_literal_runs_of_one_and_128_bytes",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "リテラルの両端でコピーの開始位置と終了位置がずれないことを確かめる。",
+      "given": "1バイトと128バイトのリテラルを連結する。",
+      "when": "上限129で終端まで読む。",
+      "then": "先頭のFFに続いて0から127の順序が保たれる。",
+      "commit": "c0db62fd036afc966840d581c67d9a4f2b14d4b7",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/run_length/tests.rs",
+        "start": 3,
+        "end": 12,
+        "text": "#[test]\nfn copies_literal_runs_of_one_and_128_bytes() {\n    let literal: Vec<_> = (0..128).collect();\n    let mut encoded = vec![0, 0xff, 127];\n    encoded.extend_from_slice(&literal);\n    encoded.push(128);\n    let mut expected = vec![0xff];\n    expected.extend_from_slice(&literal);\n    assert_eq!(decode(&encoded, 129).unwrap(), expected);\n}"
+      }
+    },
+    {
+      "id": "repeat",
+      "suite": "codec",
+      "name": "repeats_values_two_and_128_times",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "繰り返し回数の最短と最長を確かめる。",
+      "given": "長さ255の次に41を、長さ129の次に80を置く。",
+      "when": "上限130で展開する。",
+      "then": "41が2個、80が128個出る。",
+      "commit": "c0db62fd036afc966840d581c67d9a4f2b14d4b7",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/run_length/tests.rs",
+        "start": 14,
+        "end": 19,
+        "text": "#[test]\nfn repeats_values_two_and_128_times() {\n    let mut expected = vec![0x41; 2];\n    expected.extend([0x80; 128]);\n    assert_eq!(decode(&[255, 0x41, 129, 0x80, 128], 130).unwrap(), expected);\n}"
+      }
+    },
+    {
+      "id": "marker",
+      "suite": "codec",
+      "name": "reads_end_marker_only_at_a_run_boundary",
+      "techniques": [
+        "state"
+      ],
+      "why": "同じ80でも読む位置で意味が変わることを確認する。",
+      "given": "リテラル内の80と、繰り返しの次に置いた終端を用意する。",
+      "when": "終端より後ろに余りを付けた入力と、終端だけの入力を読む。",
+      "then": "値の80は残り、余りは読まれず、終端だけなら上限0でも成功する。",
+      "commit": "c0db62fd036afc966840d581c67d9a4f2b14d4b7",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/run_length/tests.rs",
+        "start": 21,
+        "end": 26,
+        "text": "#[test]\nfn reads_end_marker_only_at_a_run_boundary() {\n    let encoded = [1, b'A', 0x80, 254, b'B', 128, 127];\n    assert_eq!(decode(&encoded, 5).unwrap(), [b'A', 0x80, b'B', b'B', b'B']);\n    assert_eq!(decode(&[128], 0).unwrap(), []);\n}"
+      }
+    },
+    {
+      "id": "short",
+      "suite": "codec",
+      "name": "distinguishes_truncated_runs_from_a_missing_end_marker",
+      "techniques": [
+        "error"
+      ],
+      "why": "入力が尽きた位置を取り違えると壊れたデータの診断が変わる。",
+      "given": "不完全なリテラル、値を欠く繰り返し、終端を欠く入力を用意する。",
+      "when": "それぞれを復号器に渡す。",
+      "then": "不足個数付きのエラー、繰り返し値の欠落、終端の欠落を区別できる。",
+      "commit": "c0db62fd036afc966840d581c67d9a4f2b14d4b7",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/run_length/tests.rs",
+        "start": 28,
+        "end": 41,
+        "text": "#[test]\nfn distinguishes_truncated_runs_from_a_missing_end_marker() {\n    assert_eq!(\n        decode(&[2, 0x80], 3),\n        Err(RunLengthError::TruncatedLiteral {\n            expected: 3,\n            available: 1\n        })\n    );\n    assert_eq!(decode(&[255], 2), Err(RunLengthError::MissingRepeatByte));\n    for input in [&[][..], &[0, b'A'], &[254, 0x80]] {\n        assert_eq!(decode(input, 3), Err(RunLengthError::MissingEndMarker));\n    }\n}"
+      }
+    },
+    {
+      "id": "limit",
+      "suite": "codec",
+      "name": "enforces_the_cumulative_limit_before_appending_either_kind_of_run",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "最終 run の種類によらず、それまでの出力を含めて判定する。",
+      "given": "リテラルと繰り返しを逆順にも並べ、合計3バイトにする。",
+      "when": "上限2で読み、別に上限0で1バイトのリテラルを読む。",
+      "then": "どちらの順番でも上限超過を返す。上限0の入力も拒否する。",
+      "commit": "c0db62fd036afc966840d581c67d9a4f2b14d4b7",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/run_length/tests.rs",
+        "start": 43,
+        "end": 55,
+        "text": "#[test]\nfn enforces_the_cumulative_limit_before_appending_either_kind_of_run() {\n    for encoded in [[0, b'A', 255, b'B', 128], [255, b'B', 0, b'A', 128]] {\n        assert_eq!(\n            decode(&encoded, 2),\n            Err(RunLengthError::OutputLimitExceeded { limit: 2 })\n        );\n    }\n    assert_eq!(\n        decode(&[0, b'A', 128], 0),\n        Err(RunLengthError::OutputLimitExceeded { limit: 0 })\n    );\n}"
+      }
+    },
+    {
+      "id": "record",
+      "suite": "xref",
+      "name": "decodes_run_length_xref_records_with_the_final_stage_limit",
+      "techniques": [
+        "regression"
+      ],
+      "why": "ストリーム辞書のフィルタ選択と最終段の上限を、相互参照表の入口から確認する。",
+      "given": "16進文字列から圧縮バイト列へ戻す段と、RunLength の段を連結する。",
+      "when": "3バイトのレコードを読み、次に繰り返しを1回だけ増やして再度解析する。",
+      "then": "最初はオフセット42、世代42の項目が得られ、次は第2段で上限3のエラーになる。",
+      "commit": "c0db62fd036afc966840d581c67d9a4f2b14d4b7",
+      "excerpt": {
+        "path": "rust/crates/core/src/xref/stream/tests.rs",
+        "start": 679,
+        "end": 707,
+        "text": "#[test]\nfn decodes_run_length_xref_records_with_the_final_stage_limit() {\n    let dict =\n        \"/Type /XRef /Size 2 /Index [1 1] /W [1 1 1] /Filter [/ASCIIHexDecode /RunLengthDecode]\";\n    // 00 01 → 種別 1、FF 2A → オフセット 42 と世代 42。最終段の上限は3バイト。\n    let pdf = make_stream_object(10, 0, dict, b\"0001FF2A80>\");\n    let stream = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap();\n    assert_eq!(\n        stream.table().get(ObjectNumber::new(1).unwrap()),\n        Some(&XRefEntry::InUse {\n            offset: ByteOffset::new(42),\n            generation: GenerationNumber::new(42),\n        })\n    );\n\n    // FE 2A は3回繰り返すので、先行する1バイトと合わせて上限を超える。\n    let pdf = make_stream_object(10, 0, dict, b\"0001FE2A80>\");\n    let error = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();\n    assert_eq!(\n        error.kind,\n        XRefErrorKind::Filter(FilterError::Stage {\n            stage: 2,\n            name: PdfName::from(\"RunLengthDecode\"),\n            cause: FilterStageError::RunLength(\n                crate::filter::RunLengthError::OutputLimitExceeded { limit: 3 }\n            ),\n        })\n    );\n}"
+      }
+    }
+  ],
+  "impact": {
+    "title": "ランレングス圧縮されたストリームを読める",
+    "lead": "繰り返しを含むストリームを復元し、圧縮されている相互参照レコードからオブジェクトの位置を読めます。",
+    "added": [
+      {
+        "label": "終端とサイズの検査",
+        "before": [
+          {
+            "text": "このフィルタを指定した段で展開が停止しました。"
+          }
+        ],
+        "after": [
+          {
+            "text": "正常なデータは終端で確定し、途中で切れた入力や上限を超えた出力は失敗として返ります。"
+          }
+        ],
+        "tests": [
+          "short",
+          "limit",
+          "record"
+        ]
+      }
+    ]
+  },
+  "primers": [
+    {
+      "id": "slice",
+      "kind": "language",
+      "category": "Rust の読み方",
+      "label": "split_first と参照パターン",
+      "gist": "スライスは配列の一部分を借りて読むための型です。先頭と残りに分けても元の配列はコピーしません。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "input.split_first() は空なら None、要素があれば Some((先頭への参照, 残りのスライス)) を返します。while let は右辺が左の形に合う間だけ繰り返します。"
+        },
+        {
+          "kind": "declaration",
+          "code": "let input: &[u8] = &[0, 65, 128];\nif let Some((&first, rest)) = input.split_first() {\n    assert_eq!(first, 0);\n    assert_eq!(rest, &[65, 128]);\n}"
+        },
+        {
+          "kind": "text",
+          "text": "左辺の &first はバイトへの参照から値を1個取り出すパターンです。rest は引き続き同じ入力を借ります。実装の input = next は、次の長さバイトから始まる位置へ読み取り範囲を進めます。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/run_length.rs",
+            "start": 54,
+            "end": 68,
+            "text": "    while let Some((&length, rest)) = input.split_first() {\n        match length {\n            END_OF_DATA => return Ok(output.bytes),\n            0..=127 => {\n                let count = usize::from(length) + 1;\n                let (literal, next) =\n                    rest.split_at_checked(count)\n                        .ok_or(RunLengthError::TruncatedLiteral {\n                            expected: count,\n                            available: rest.len(),\n                        })?;\n                output.reserve_run(count)?;\n                output.bytes.extend_from_slice(literal);\n                input = next;\n            }"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "text": "長さバイトと残りを分け、指定長のリテラルだけを出力する。"
+        }
+      ]
+    },
+    {
+      "id": "run",
+      "kind": "pdf",
+      "category": "PDF のストリーム",
+      "label": "長さバイトと終端",
+      "gist": "各まとまりは1バイトの長さ指定から始まります。終端はその位置に現れた128です。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Length 6 /Filter /RunLengthDecode >>\n% ストリームの6バイトを16進数で図示\n% 01 41 42 | FE 43 | 80"
+        },
+        {
+          "kind": "text",
+          "text": "Length は格納した6バイトを指し、Filter はこのストリームの復元方法を指定します。01 で A と B を写し、FE は254なので C を257−254＝3回追加し、80で終了します。出力は5バイトのABCCCです。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/run_length.rs",
+            "start": 54,
+            "end": 76,
+            "text": "    while let Some((&length, rest)) = input.split_first() {\n        match length {\n            END_OF_DATA => return Ok(output.bytes),\n            0..=127 => {\n                let count = usize::from(length) + 1;\n                let (literal, next) =\n                    rest.split_at_checked(count)\n                        .ok_or(RunLengthError::TruncatedLiteral {\n                            expected: count,\n                            available: rest.len(),\n                        })?;\n                output.reserve_run(count)?;\n                output.bytes.extend_from_slice(literal);\n                input = next;\n            }\n            129..=255 => {\n                let (&value, next) = rest\n                    .split_first()\n                    .ok_or(RunLengthError::MissingRepeatByte)?;\n                let count = 257 - usize::from(length);\n                let end = output.reserve_run(count)?;\n                output.bytes.resize(end, value);\n                input = next;"
+          }
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-1 §7.4.5。pdfmod は run の途中で入力が尽きた場合と終端欠落を区別し、各段の出力上限を追加で検査します。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "text": "長さバイトの3通りの意味を処理する。"
+        }
+      ]
+    }
+  ]
+}

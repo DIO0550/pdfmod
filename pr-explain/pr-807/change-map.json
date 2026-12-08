@@ -1,0 +1,276 @@
+{
+  "version": 2,
+  "pr": 807,
+  "headBranch": "feature/647-rust-run-length",
+  "baseBranch": "main",
+  "mergeBase": "9b075551998ef478459f7c07682b8335ccf9df17",
+  "head": "da2ec9e9f1dae980f8c9173ef22ed36dc5868d40",
+  "groups": [
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 84,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length/tests.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 55,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/run_length.rs"
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 30,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/xref/stream.rs"
+        }
+      ]
+    },
+    {
+      "label": "PDF 仕様の解説",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "changed": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 21,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "rust/crates/core/src/filter/run_length/tests.rs",
+        "name": "copies_literal_runs_of_one_and_128_bytes"
+      },
+      {
+        "file": "rust/crates/core/src/filter/run_length/tests.rs",
+        "name": "distinguishes_truncated_runs_from_a_missing_end_marker"
+      },
+      {
+        "file": "rust/crates/core/src/filter/run_length/tests.rs",
+        "name": "enforces_the_cumulative_limit_before_appending_either_kind_of_run"
+      },
+      {
+        "file": "rust/crates/core/src/filter/run_length/tests.rs",
+        "name": "reads_end_marker_only_at_a_run_boundary"
+      },
+      {
+        "file": "rust/crates/core/src/filter/run_length/tests.rs",
+        "name": "repeats_values_two_and_128_times"
+      },
+      {
+        "file": "rust/crates/core/src/xref/stream/tests.rs",
+        "name": "decodes_run_length_xref_records_with_the_final_stage_limit"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/filter.rs",
+      "rust/crates/core/src/filter/chain/decoder.rs",
+      "rust/crates/core/src/filter/chain/error.rs",
+      "rust/crates/core/src/filter/run_length.rs",
+      "rust/crates/core/src/filter/run_length/tests.rs",
+      "rust/crates/core/src/lib.rs",
+      "rust/crates/core/src/xref/stream/tests.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "c0db62fd036afc966840d581c67d9a4f2b14d4b7",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-08T22:51:44+09:00",
+      "subject": "✨ [New Feature]: #647 RustでRunLengthストリームを展開する",
+      "body": "- 長さバイトをリテラル・終端・繰り返しに分けて展開する\n- run の境界と入力不足、多段 xref の最終出力上限をテストする\n\n背景:\nRunLength 圧縮されたストリームはフィルタ名の選択時に未対応となっていた。\n\n採用理由:\n各 run の入力をスライスで取り出し、出力全体が段の上限に収まることを\n書き込み前に確認する。終端は長さバイトの位置でのみ解釈する。\n\n影響とトレードオフ:\n終端が欠けたデータは途中結果を返さない。公開エラーを網羅する利用側は\nRunLength の段エラーも扱う必要がある。\n\n代替案:\n終端欠落を暗黙の終了とすると、途中までしか届いていない入力を見逃す。\n\n参考:\nISO 32000-1 §7.4.5、docs/specs/07_compression_filters.md §3.9。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "patch": "@@ -1,7 +1,7 @@\n //! PDF ストリームフィルタ（`/Filter`）による復号を扱うモジュール。\n //!\n //! ISO 32000-1:2008 §7.4（`docs/specs/07_compression_filters.md`）に対応する。\n-//! `chain` が辞書を読み、ASCII85、ASCIIHex、Flate、LZW を配列順に展開する。\n+//! `chain` が辞書を読み、ASCII85、ASCIIHex、Flate、LZW、RunLength を配列順に展開する。\n \n mod ascii85;\n pub use ascii85::Ascii85Error;\n@@ -16,3 +16,6 @@ pub mod predictor;\n \n mod lzw;\n pub use lzw::LzwError;\n+\n+mod run_length;\n+pub use run_length::RunLengthError;",
+          "patchLines": 16,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 0,
+          "patch": "@@ -8,6 +8,7 @@ use crate::filter::error::FlateError;\n use crate::filter::flate::decode_zlib_bounded;\n use crate::filter::lzw::{self, EarlyChange};\n use crate::filter::predictor::{decode_predictor, PredictorAlgorithm, PredictorParams};\n+use crate::filter::run_length;\n use crate::object::dictionary::PdfDictionary;\n use crate::object::indirect_ref::IndirectRef;\n use crate::object::name::PdfName;\n@@ -73,6 +74,7 @@ pub(super) enum StageDecoder {\n     AsciiHex,\n     Flate,\n     Lzw,\n+    RunLength,\n     Unsupported,\n }\n \n@@ -83,6 +85,7 @@ impl StageDecoder {\n             b\"ASCIIHexDecode\" => Self::AsciiHex,\n             b\"FlateDecode\" => Self::Flate,\n             b\"LZWDecode\" => Self::Lzw,\n+            b\"RunLengthDecode\" => Self::RunLength,\n             _ => Self::Unsupported,\n         }\n     }\n@@ -132,6 +135,9 @@ impl StageDecoder {\n                     FilterStageError::Predictor,\n                 )\n             }\n+            Self::RunLength => {\n+                run_length::decode(input, limits.output()).map_err(FilterStageError::RunLength)\n+            }\n             Self::Unsupported => Err(FilterStageError::Unsupported),\n         }\n     }",
+          "patchLines": 34,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "patch": "@@ -2,7 +2,7 @@\n \n use std::fmt;\n \n-use crate::filter::{error::FlateError, Ascii85Error, AsciiHexError, LzwError};\n+use crate::filter::{error::FlateError, Ascii85Error, AsciiHexError, LzwError, RunLengthError};\n use crate::object::name::PdfName;\n use crate::object::object_kind::ObjectKind;\n \n@@ -22,6 +22,7 @@ use crate::object::object_kind::ObjectKind;\n ///         FilterStageError::Flate(_) => \"flate\",\n ///         FilterStageError::OutputLimitExceeded { .. } => \"stage limit\",\n ///         FilterStageError::Lzw(_) => \"lzw\",\n+///         FilterStageError::RunLength(_) => \"run length\",\n ///         FilterStageError::Predictor(_) => \"predictor\",\n ///     }\n /// }\n@@ -39,6 +40,8 @@ pub enum FilterStageError {\n     Flate(FlateError),\n     /// LZW の設定または符号の展開に失敗した。\n     Lzw(LzwError),\n+    /// RunLength の展開に失敗した。\n+    RunLength(RunLengthError),\n     /// LZW 段で共通の予測子の設定または逆変換に失敗した。\n     Predictor(FlateError),\n     /// 展開段から戻った出力が上限を超えた。",
+          "patchLines": 26,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 84,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,84 @@\n+//! PDF のランレングス圧縮を展開する（ISO 32000-1 §7.4.5）。\n+\n+const END_OF_DATA: u8 = 128;\n+\n+/// RunLength ストリームを展開できなかった理由。\n+#[derive(Debug, Clone, PartialEq, Eq)]\n+pub enum RunLengthError {\n+    /// リテラルの長さバイトが指定した個数に入力が足りない。\n+    TruncatedLiteral { expected: usize, available: usize },\n+    /// 繰り返す値が長さバイトの後にない。\n+    MissingRepeatByte,\n+    /// 次の長さバイトを読む位置で、終端マーカーに達する前に入力が尽きた。\n+    MissingEndMarker,\n+    /// 次の run を追加すると累計出力が上限を超える。\n+    OutputLimitExceeded { limit: usize },\n+    /// 上限内で要求した出力バッファを確保できなかった。\n+    OutputAllocationFailed { requested_capacity: usize },\n+}\n+\n+/// 出力の長さと、バッファに要求する容量を段の上限内に保つ。\n+struct Output {\n+    bytes: Vec<u8>,\n+    limit: usize,\n+}\n+\n+impl Output {\n+    /// run 全体を追加できることを確認し、追加後の長さを返す。\n+    fn reserve_run(&mut self, count: usize) -> Result<usize, RunLengthError> {\n+        let len = self.bytes.len();\n+        let end = len\n+            .checked_add(count)\n+            .filter(|&end| end <= self.limit)\n+            .ok_or(RunLengthError::OutputLimitExceeded { limit: self.limit })?;\n+        let capacity = self.bytes.capacity();\n+        if end > capacity {\n+            // 短い run が連続しても再確保は倍増時だけにし、上限で増加を止める。\n+            let requested_capacity = capacity.saturating_mul(2).max(end).min(self.limit);\n+            self.bytes\n+                .try_reserve_exact(requested_capacity - len)\n+                .map_err(|_| RunLengthError::OutputAllocationFailed { requested_capacity })?;\n+        }\n+        Ok(end)\n+    }\n+}\n+\n+/// 各 run の先頭にある長さバイトを読み、終端までを展開する。\n+/// run の途中や終端前の EOF、出力上限超過、確保失敗はエラーを返す。\n+pub(super) fn decode(mut input: &[u8], limit: usize) -> Result<Vec<u8>, RunLengthError> {\n+    let mut output = Output {\n+        bytes: Vec::new(),\n+        limit,\n+    };\n+\n+    while let Some((&length, rest)) = input.split_first() {\n+        match length {\n+            END_OF_DATA => return Ok(output.bytes),\n+            0..=127 => {\n+                let count = usize::from(length) + 1;\n+                let (literal, next) =\n+                    rest.split_at_checked(count)\n+                        .ok_or(RunLengthError::TruncatedLiteral {\n+                            expected: count,\n+                            available: rest.len(),\n+                        })?;\n+                output.reserve_run(count)?;\n+                output.bytes.extend_from_slice(literal);\n+                input = next;\n+            }\n+            129..=255 => {\n+                let (&value, next) = rest\n+                    .split_first()\n+                    .ok_or(RunLengthError::MissingRepeatByte)?;\n+                let count = 257 - usize::from(length);\n+                let end = output.reserve_run(count)?;\n+                output.bytes.resize(end, value);\n+                input = next;\n+            }\n+        }\n+    }\n+    Err(RunLengthError::MissingEndMarker)\n+}\n+\n+#[cfg(test)]\n+mod tests;",
+          "patchLines": 85,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/run_length/tests.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 55,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,55 @@\n+use super::{decode, RunLengthError};\n+\n+#[test]\n+fn copies_literal_runs_of_one_and_128_bytes() {\n+    let literal: Vec<_> = (0..128).collect();\n+    let mut encoded = vec![0, 0xff, 127];\n+    encoded.extend_from_slice(&literal);\n+    encoded.push(128);\n+    let mut expected = vec![0xff];\n+    expected.extend_from_slice(&literal);\n+    assert_eq!(decode(&encoded, 129).unwrap(), expected);\n+}\n+\n+#[test]\n+fn repeats_values_two_and_128_times() {\n+    let mut expected = vec![0x41; 2];\n+    expected.extend([0x80; 128]);\n+    assert_eq!(decode(&[255, 0x41, 129, 0x80, 128], 130).unwrap(), expected);\n+}\n+\n+#[test]\n+fn reads_end_marker_only_at_a_run_boundary() {\n+    let encoded = [1, b'A', 0x80, 254, b'B', 128, 127];\n+    assert_eq!(decode(&encoded, 5).unwrap(), [b'A', 0x80, b'B', b'B', b'B']);\n+    assert_eq!(decode(&[128], 0).unwrap(), []);\n+}\n+\n+#[test]\n+fn distinguishes_truncated_runs_from_a_missing_end_marker() {\n+    assert_eq!(\n+        decode(&[2, 0x80], 3),\n+        Err(RunLengthError::TruncatedLiteral {\n+            expected: 3,\n+            available: 1\n+        })\n+    );\n+    assert_eq!(decode(&[255], 2), Err(RunLengthError::MissingRepeatByte));\n+    for input in [&[][..], &[0, b'A'], &[254, 0x80]] {\n+        assert_eq!(decode(input, 3), Err(RunLengthError::MissingEndMarker));\n+    }\n+}\n+\n+#[test]\n+fn enforces_the_cumulative_limit_before_appending_either_kind_of_run() {\n+    for encoded in [[0, b'A', 255, b'B', 128], [255, b'B', 0, b'A', 128]] {\n+        assert_eq!(\n+            decode(&encoded, 2),\n+            Err(RunLengthError::OutputLimitExceeded { limit: 2 })\n+        );\n+    }\n+    assert_eq!(\n+        decode(&[0, b'A', 128], 0),\n+        Err(RunLengthError::OutputLimitExceeded { limit: 0 })\n+    );\n+}",
+          "patchLines": 56,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -18,7 +18,7 @@\n //! crypt filter に基づくオブジェクト復号鍵の選択を提供し、MD5・SHA-2・RC4・AES を内部に持つ。\n //! PDF 読み込み時の復号は未実装。\n //! `file` はヘッダ解析と startxref の末尾スキャンを提供する。\n-//! `filter` は ASCII85、ASCIIHex、Flate、LZW の展開と Predictor（PNG / TIFF）の適用を提供する。\n+//! `filter` は ASCII85、ASCIIHex、Flate、LZW、RunLength の展開と Predictor（PNG / TIFF）の適用を提供する。\n //! 他のフィルタは後続 PR で追加する。\n //! `xref` は xref エントリとテーブルの表現に加え、従来型 xref テーブルと相互参照ストリームの解析、\n //! トレイラの解析を提供する。",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/xref/stream/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 30,
+          "deletions": 0,
+          "patch": "@@ -675,3 +675,33 @@ fn parses_lzw_xref_stream_with_png_predictor() {\n         })\n     );\n }\n+\n+#[test]\n+fn decodes_run_length_xref_records_with_the_final_stage_limit() {\n+    let dict =\n+        \"/Type /XRef /Size 2 /Index [1 1] /W [1 1 1] /Filter [/ASCIIHexDecode /RunLengthDecode]\";\n+    // 00 01 → 種別 1、FF 2A → オフセット 42 と世代 42。最終段の上限は3バイト。\n+    let pdf = make_stream_object(10, 0, dict, b\"0001FF2A80>\");\n+    let stream = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap();\n+    assert_eq!(\n+        stream.table().get(ObjectNumber::new(1).unwrap()),\n+        Some(&XRefEntry::InUse {\n+            offset: ByteOffset::new(42),\n+            generation: GenerationNumber::new(42),\n+        })\n+    );\n+\n+    // FE 2A は3回繰り返すので、先行する1バイトと合わせて上限を超える。\n+    let pdf = make_stream_object(10, 0, dict, b\"0001FE2A80>\");\n+    let error = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();\n+    assert_eq!(\n+        error.kind,\n+        XRefErrorKind::Filter(FilterError::Stage {\n+            stage: 2,\n+            name: PdfName::from(\"RunLengthDecode\"),\n+            cause: FilterStageError::RunLength(\n+                crate::filter::RunLengthError::OutputLimitExceeded { limit: 3 }\n+            ),\n+        })\n+    );\n+}",
+          "patchLines": 34,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "da2ec9e9f1dae980f8c9173ef22ed36dc5868d40",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-08T22:51:58+09:00",
+      "subject": "📝 [Doc]: #647 長さバイトから出力をたどる例を追加する",
+      "body": "- 混在する2種類の run、終端とデータの区別を展開例で示す\n\n背景:\nフィルタの一覧から、長さバイトと出力の関係を追える解説が必要だった。\n\n採用理由:\n符号化された6バイトを3行に分け、各 run が消費する入力と累計出力を示す。\n\n影響とトレードオフ:\n既存の多段フィルタ解説から同じページ内で参照できる。",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -19,7 +19,7 @@ PDF機能の実装に合わせて、仕様の読み方と実装の振る舞い\n | [暗号化辞書](encryption-dictionary.html) | Standard の6組と方式ごとの型・生成処理、crypt filter と Identity、鍵長の単位正規化、符号なし権限、未対応辞書の保持、間接参照と解析の境界、旧形式のMD5とRC4、リビジョン6のSHA-2、AESのIV・パディング・権限ブロック、[R2〜R4のファイル暗号鍵導出](encryption-dictionary.html#legacy-file-key)、[R5・R6のファイル暗号鍵と権限検証](encryption-dictionary.html#aes256-file-key)、[パスワード認証（Algorithm 6 / 7 / 11 / 12）と役割判定](encryption-dictionary.html#password-auth)、[オブジェクトの復号鍵と認証済みResolverへの適用（Algorithm 1 / 1.A）](encryption-dictionary.html#object-key)、[TypeScriptの暗号処理](encryption-dictionary.html#ts-crypto) | [Issue #651](https://github.com/DIO0550/pdfmod/issues/651) / [Issue #639](https://github.com/DIO0550/pdfmod/issues/639) / [Issue #640](https://github.com/DIO0550/pdfmod/issues/640) / [Issue #641](https://github.com/DIO0550/pdfmod/issues/641) / [Issue #642](https://github.com/DIO0550/pdfmod/issues/642) / [Issue #662](https://github.com/DIO0550/pdfmod/issues/662) / [Issue #663](https://github.com/DIO0550/pdfmod/issues/663) / [Issue #675](https://github.com/DIO0550/pdfmod/issues/675) / [Issue #676](https://github.com/DIO0550/pdfmod/issues/676) / [Issue #683](https://github.com/DIO0550/pdfmod/issues/683) / `packages/core/src/pdf/encryption/index.ts` / `rust/crates/core/src/encrypt/` / `rust/crates/core/src/resolver.rs` / [Issue #652](https://github.com/DIO0550/pdfmod/issues/652) / `packages/core/src/pdf/encryption/crypto/` |\n | [拡張グラフィックス状態](ext-gstate.html) | gs の名前解決、各パラメータ、Font の辞書指定、透明度、q/Q、警告と回復 | [Issue #667](https://github.com/DIO0550/pdfmod/issues/667) / `packages/core/src/content-stream/ext-gstate/index.ts` |\n | [パターンとシェーディング](patterns-shadings.html) | PatternType・ShadingType、着色と基底色、scn / SCN / sh、間接参照、Functionの未評価保持、警告と回復 | [Issue #677](https://github.com/DIO0550/pdfmod/issues/677) / `packages/core/src/content-stream/paint-resources/` / `packages/core/src/document/resources/pattern/` / `packages/core/src/document/resources/shading/` |\n-| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw)、[ASCII85 の末尾と数値境界](stream-filter-chain.html#ascii85)、[ASCIIHex の桁と終端](stream-filter-chain.html#asciihex) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / [Issue #645](https://github.com/DIO0550/pdfmod/issues/645) / [Issue #646](https://github.com/DIO0550/pdfmod/issues/646) / `rust/crates/core/src/filter/chain.rs` / `rust/crates/core/src/filter/ascii_hex.rs` |\n+| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw)、[ASCII85 の末尾と数値境界](stream-filter-chain.html#ascii85)、[ASCIIHex の桁と終端](stream-filter-chain.html#asciihex)、[RunLength の長さバイト](stream-filter-chain.html#runlength) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / [Issue #645](https://github.com/DIO0550/pdfmod/issues/645) / [Issue #646](https://github.com/DIO0550/pdfmod/issues/646) / [Issue #647](https://github.com/DIO0550/pdfmod/issues/647) / `rust/crates/core/src/filter/chain.rs` / `rust/crates/core/src/filter/ascii_hex.rs` / `rust/crates/core/src/filter/run_length.rs` |\n \n ## 読み方\n ",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 21,
+          "deletions": 1,
+          "patch": "@@ -147,6 +147,7 @@\n       <a href=\"#lzw\"><span>05</span>LZW の辞書と符号幅</a>\n       <a href=\"#ascii85\"><span>06</span>ASCII85 の5文字と4バイト</a>\n       <a href=\"#asciihex\"><span>07</span>ASCIIHex の2桁と1バイト</a>\n+      <a href=\"#runlength\"><span>08</span>RunLength の長さバイト</a>\n     </nav>\n   </aside>\n   <main id=\"top\"><div class=\"wrap\">\n@@ -220,7 +221,7 @@\n       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>\n       <p>PNG 予測子の行タグは復元結果に含まれないので、Flate・LZW の展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>\n       <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>\n-      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、ASCIIHex、Flate、LZW です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>\n+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、ASCIIHex、Flate、LZW、RunLength です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>\n     </section>\n     <section class=\"section\" id=\"lzw\">\n       <div class=\"section-heading\"><span class=\"number\">05</span><h2>LZW の辞書と符号幅</h2></div>\n@@ -311,6 +312,25 @@\n         <div class=\"note error\"><strong>途中の結果は返さない</strong>pdfmod の Rust 実装は、データが <code>41</code> のように偶数桁でも終端がなければエラーにします。出力上限は最後に <code>0</code> を補ってできるバイトにも適用します。</div>\n       </div>\n     </section>\n+    <section class=\"section\" id=\"runlength\">\n+      <div class=\"section-heading\"><span class=\"number\">08</span><h2>RunLength の長さバイト</h2></div>\n+      <p>白い画素が続く行のように同じバイトが並ぶとき、その値と繰り返す回数を記録すると短く表せます。RunLength は入力を小さなまとまり（run）に区切り、まとまりごとに「続くバイトをそのまま写す」「1バイトを繰り返す」を切り替えます。</p>\n+      <p>次はストリーム辞書の抜粋です。<code>/Length 6</code> は PDF に格納したバイト数です。下の表では、その6バイト <code>01 41 42 FE 43 80</code> を16進数で表示しています。</p>\n+      <pre><code><span class=\"syntax\">&lt;&lt;</span> <span class=\"key\">/Length</span> <span class=\"value\">6</span> <span class=\"key\">/Filter</span> <span class=\"key\">/RunLengthDecode</span> <span class=\"syntax\">&gt;&gt;</span></code></pre>\n+      <div class=\"table-wrap\" tabindex=\"0\" role=\"region\" aria-label=\"6バイトをABCCCに展開する手順\"><table>\n+        <thead><tr><th scope=\"col\">長さバイト</th><th scope=\"col\">続くデータ</th><th scope=\"col\">読み方</th><th scope=\"col\">累計出力</th></tr></thead>\n+        <tbody>\n+          <tr><td><code>01</code></td><td><code>41 42</code></td><td>0〜127 はリテラル。1 ＋ 1 で2バイトを写す</td><td><code>AB</code></td></tr>\n+          <tr><td><code>FE</code></td><td><code>43</code></td><td>129〜255 は繰り返し。FE は10進数の254なので、257 − 254 で C を3回書く</td><td><code>ABCCC</code></td></tr>\n+          <tr><td><code>80</code></td><td>なし</td><td>128 は終端（EOD）。ここで出力を返す</td><td><code>ABCCC</code></td></tr>\n+        </tbody>\n+      </table></div>\n+      <p>リテラルの長さは1〜128バイト、繰り返しは2〜128回です。<code>00 80 80</code> は1バイトの <code>80</code> に戻ります。最初の <code>80</code> はリテラルの値で、次の run の先頭にある2つ目の <code>80</code> が終端です。</p>\n+      <div class=\"grid\">\n+        <div class=\"note error\"><strong>入力が途中で尽きたら</strong><code>01 41</code> はリテラルが1バイト不足し、<code>FE</code> だけなら繰り返す値が不足します。<code>00 41</code> は run 自体が完成していても、終端が欠けているので pdfmod はエラーを返します。</div>\n+        <div class=\"note\"><strong>出力上限は累計で判定</strong>表の例で上限が5なら成功し、4なら C の run を書き込む前に失敗します。終端だけの入力は上限0でも成功し、出力は空になります。</div>\n+      </div>\n+    </section>\n   </div></main>\n </body>\n </html>",
+          "patchLines": 43,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "docs/guides/README.md",
+      "status": "kept"
+    }
+  ]
+}
