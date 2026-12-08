@@ -147,6 +147,7 @@
       <a href="#lzw"><span>05</span>LZW の辞書と符号幅</a>
       <a href="#ascii85"><span>06</span>ASCII85 の5文字と4バイト</a>
       <a href="#asciihex"><span>07</span>ASCIIHex の2桁と1バイト</a>
+      <a href="#runlength"><span>08</span>RunLength の長さバイト</a>
     </nav>
   </aside>
   <main id="top"><div class="wrap">
@@ -220,7 +221,7 @@
       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>
       <p>PNG 予測子の行タグは復元結果に含まれないので、Flate・LZW の展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>
       <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>
-      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、ASCIIHex、Flate、LZW です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>
+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、ASCIIHex、Flate、LZW、RunLength です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>
     </section>
     <section class="section" id="lzw">
       <div class="section-heading"><span class="number">05</span><h2>LZW の辞書と符号幅</h2></div>
@@ -309,6 +310,25 @@
       <div class="grid">
         <div class="note"><strong>終端で止める</strong><code>&gt;</code> だけなら空の出力です。最初の <code>&gt;</code> より後ろはフィルタで読みません。</div>
         <div class="note error"><strong>途中の結果は返さない</strong>pdfmod の Rust 実装は、データが <code>41</code> のように偶数桁でも終端がなければエラーにします。出力上限は最後に <code>0</code> を補ってできるバイトにも適用します。</div>
+      </div>
+    </section>
+    <section class="section" id="runlength">
+      <div class="section-heading"><span class="number">08</span><h2>RunLength の長さバイト</h2></div>
+      <p>白い画素が続く行のように同じバイトが並ぶとき、その値と繰り返す回数を記録すると短く表せます。RunLength は入力を小さなまとまり（run）に区切り、まとまりごとに「続くバイトをそのまま写す」「1バイトを繰り返す」を切り替えます。</p>
+      <p>次はストリーム辞書の抜粋です。<code>/Length 6</code> は PDF に格納したバイト数です。下の表では、その6バイト <code>01 41 42 FE 43 80</code> を16進数で表示しています。</p>
+      <pre><code><span class="syntax">&lt;&lt;</span> <span class="key">/Length</span> <span class="value">6</span> <span class="key">/Filter</span> <span class="key">/RunLengthDecode</span> <span class="syntax">&gt;&gt;</span></code></pre>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="6バイトをABCCCに展開する手順"><table>
+        <thead><tr><th scope="col">長さバイト</th><th scope="col">続くデータ</th><th scope="col">読み方</th><th scope="col">累計出力</th></tr></thead>
+        <tbody>
+          <tr><td><code>01</code></td><td><code>41 42</code></td><td>0〜127 はリテラル。1 ＋ 1 で2バイトを写す</td><td><code>AB</code></td></tr>
+          <tr><td><code>FE</code></td><td><code>43</code></td><td>129〜255 は繰り返し。FE は10進数の254なので、257 − 254 で C を3回書く</td><td><code>ABCCC</code></td></tr>
+          <tr><td><code>80</code></td><td>なし</td><td>128 は終端（EOD）。ここで出力を返す</td><td><code>ABCCC</code></td></tr>
+        </tbody>
+      </table></div>
+      <p>リテラルの長さは1〜128バイト、繰り返しは2〜128回です。<code>00 80 80</code> は1バイトの <code>80</code> に戻ります。最初の <code>80</code> はリテラルの値で、次の run の先頭にある2つ目の <code>80</code> が終端です。</p>
+      <div class="grid">
+        <div class="note error"><strong>入力が途中で尽きたら</strong><code>01 41</code> はリテラルが1バイト不足し、<code>FE</code> だけなら繰り返す値が不足します。<code>00 41</code> は run 自体が完成していても、終端が欠けているので pdfmod はエラーを返します。</div>
+        <div class="note"><strong>出力上限は累計で判定</strong>表の例で上限が5なら成功し、4なら C の run を書き込む前に失敗します。終端だけの入力は上限0でも成功し、出力は空になります。</div>
       </div>
     </section>
   </div></main>

@@ -675,3 +675,33 @@ fn parses_lzw_xref_stream_with_png_predictor() {
         })
     );
 }
+
+#[test]
+fn decodes_run_length_xref_records_with_the_final_stage_limit() {
+    let dict =
+        "/Type /XRef /Size 2 /Index [1 1] /W [1 1 1] /Filter [/ASCIIHexDecode /RunLengthDecode]";
+    // 00 01 → 種別 1、FF 2A → オフセット 42 と世代 42。最終段の上限は3バイト。
+    let pdf = make_stream_object(10, 0, dict, b"0001FF2A80>");
+    let stream = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap();
+    assert_eq!(
+        stream.table().get(ObjectNumber::new(1).unwrap()),
+        Some(&XRefEntry::InUse {
+            offset: ByteOffset::new(42),
+            generation: GenerationNumber::new(42),
+        })
+    );
+
+    // FE 2A は3回繰り返すので、先行する1バイトと合わせて上限を超える。
+    let pdf = make_stream_object(10, 0, dict, b"0001FE2A80>");
+    let error = ParsedXRefStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();
+    assert_eq!(
+        error.kind,
+        XRefErrorKind::Filter(FilterError::Stage {
+            stage: 2,
+            name: PdfName::from("RunLengthDecode"),
+            cause: FilterStageError::RunLength(
+                crate::filter::RunLengthError::OutputLimitExceeded { limit: 3 }
+            ),
+        })
+    );
+}
