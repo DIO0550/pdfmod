@@ -39,7 +39,7 @@ pub(crate) fn keyword_end_at(input: &[u8], pos: usize, keyword: &[u8]) -> Option
 /// # 契約
 /// - 16 進数字なら `Some(0-15)`、それ以外のバイトでは `None` を返す全域関数。
 /// - 任意の入力に対して panic しない（lexer 層の panic 不在契約）。
-pub(super) fn hex_value(b: u8) -> Option<u8> {
+pub(crate) fn hex_value(b: u8) -> Option<u8> {
     match b {
         b'0'..=b'9' => Some(b - b'0'),
         b'a'..=b'f' => Some(b - b'a' + 10),
@@ -48,7 +48,7 @@ pub(super) fn hex_value(b: u8) -> Option<u8> {
     }
 }
 
-/// PDF §7.3.4.3 16 進ペア合成: 上位 4bit と下位 4bit から 1 バイトを合成する純関数。
+/// 上位 4bit と下位 4bit から 1 バイトを合成する（PDF §7.3.4.3 / §7.4.2）。
 ///
 /// # 契約
 /// - 引数は 0-15 ニブル前提（`hex_value` 後）。
@@ -56,7 +56,7 @@ pub(super) fn hex_value(b: u8) -> Option<u8> {
 /// - `hex_value(b)` 経由の通常呼び出しでは到達不能だが、純関数として外から呼ばれる場合の安全性のため。
 /// - release ビルドでは `debug_assert` が消えるため、lexer 層の panic 不在契約
 ///   （任意入力で panic しない）には影響しない。
-pub(super) fn combine_pair(high_nibble: u8, low_nibble: u8) -> u8 {
+pub(crate) fn combine_pair(high_nibble: u8, low_nibble: u8) -> u8 {
     debug_assert!(
         high_nibble < 0x10 && low_nibble < 0x10,
         "combine_pair: ニブル値は 0-15 範囲のみ"

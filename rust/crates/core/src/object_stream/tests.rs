@@ -322,14 +322,23 @@ fn error_stream_in_object_stream() {
 }
 
 #[test]
+fn parses_objects_in_ascii_hex_stream() {
+    let pdf = make_objstm("/N 1 /First 5 /Filter /ASCIIHexDecode", b"31302030203432>");
+    let stream = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap();
+    let (id, object) = stream.get_object(0).unwrap();
+    assert_eq!(id.object_number().value(), 10);
+    assert_eq!(object, PdfObject::from(42));
+}
+
+#[test]
 fn error_unsupported_filter() {
-    let pdf = make_objstm("/N 1 /First 5 /Filter /ASCIIHexDecode", b"10 0 1");
+    let pdf = make_objstm("/N 1 /First 5 /Filter /Unknown", b"10 0 1");
     let err = ObjectStream::parse(&pdf, ByteOffset::new(0)).unwrap_err();
     assert_eq!(
         err.kind,
         ObjectStreamErrorKind::Filter(FilterError::Stage {
             stage: 1,
-            name: PdfName::from("ASCIIHexDecode"),
+            name: PdfName::from("Unknown"),
             cause: FilterStageError::Unsupported,
         }),
     );

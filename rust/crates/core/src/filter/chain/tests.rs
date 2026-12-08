@@ -1,6 +1,7 @@
 use super::*;
 use crate::parser::Parser;
 
+mod ascii_hex;
 mod decode;
 mod lzw;
 mod parse;

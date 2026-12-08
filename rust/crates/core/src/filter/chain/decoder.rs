@@ -3,6 +3,7 @@
 use super::error::FilterStageError;
 use crate::byte_offset::ByteOffset;
 use crate::filter::ascii85;
+use crate::filter::ascii_hex;
 use crate::filter::error::FlateError;
 use crate::filter::flate::decode_zlib_bounded;
 use crate::filter::lzw::{self, EarlyChange};
@@ -69,6 +70,7 @@ impl DecodeLimits {
 
 pub(super) enum StageDecoder {
     Ascii85,
+    AsciiHex,
     Flate,
     Lzw,
     Unsupported,
@@ -78,6 +80,7 @@ impl StageDecoder {
     pub(super) fn for_name(name: &PdfName) -> Self {
         match name.as_bytes() {
             b"ASCII85Decode" => Self::Ascii85,
+            b"ASCIIHexDecode" => Self::AsciiHex,
             b"FlateDecode" => Self::Flate,
             b"LZWDecode" => Self::Lzw,
             _ => Self::Unsupported,
@@ -109,6 +112,9 @@ impl StageDecoder {
         match self {
             Self::Ascii85 => {
                 ascii85::decode(input, limits.output()).map_err(FilterStageError::Ascii85)
+            }
+            Self::AsciiHex => {
+                ascii_hex::decode(input, limits.output()).map_err(FilterStageError::AsciiHex)
             }
             Self::Flate => limits.decode_predictive(
                 params,
