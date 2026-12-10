@@ -2,14 +2,15 @@ import { ok, type Result } from "../../../utils/result/index";
 import type { PdfDictionaryReader } from "../../dictionary-reader/index";
 import { EncryptDictReader } from "../dict-reader/index";
 import type { EncryptError } from "../error/index";
+import { OwnerKey, UserKey } from "../password-keys/index";
 import { Permissions } from "../permissions/index";
 import type { StandardAlgorithm } from "../standard-algorithm/index";
 
 /** /Standard のアルゴリズムと共通キー。 */
 export type StandardSecurityHandler = {
   readonly algorithm: StandardAlgorithm;
-  readonly ownerKey: Uint8Array;
-  readonly userKey: Uint8Array;
+  readonly ownerKey: OwnerKey;
+  readonly userKey: UserKey;
   readonly permissions: Permissions;
   readonly encryptMetadata: boolean;
 };
@@ -61,8 +62,8 @@ export const StandardSecurityHandler = {
 
     return ok({
       algorithm,
-      ownerKey: owner.value.value,
-      userKey: user.value.value,
+      ownerKey: OwnerKey.fromBytes(owner.value.value),
+      userKey: UserKey.fromBytes(user.value.value),
       permissions: permissions.value,
       encryptMetadata: metadata.value.some ? metadata.value.value.value : true,
     });

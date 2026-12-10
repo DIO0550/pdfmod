@@ -4,8 +4,20 @@ import type {
   CryptFilterMethod,
   EncryptDictionary,
   KeyLength,
+  OwnerKey,
   StandardAlgorithm,
+  StandardSecurityHandler,
+  UserKey,
 } from "../../../index";
+
+test("所有者用 /O と利用者用 /U は相互に代入できない", () => {
+  expectTypeOf<StandardSecurityHandler["ownerKey"]>().toEqualTypeOf<OwnerKey>();
+  expectTypeOf<StandardSecurityHandler["userKey"]>().toEqualTypeOf<UserKey>();
+  expectTypeOf<OwnerKey>().not.toExtend<UserKey>();
+  expectTypeOf<UserKey>().not.toExtend<OwnerKey>();
+  expectTypeOf<OwnerKey>().toExtend<Uint8Array>();
+  expectTypeOf<UserKey>().toExtend<Uint8Array>();
+});
 
 test("/V と /R の有効な6組だけを型として表現できる", () => {
   expectTypeOf<StandardAlgorithm["kind"]>().toEqualTypeOf<
