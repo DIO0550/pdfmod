@@ -34,6 +34,25 @@ fn r5_authenticates_user_owner_and_rejects_wrong_or_empty_passwords() {
 }
 
 #[test]
+fn r5_user_authentication_accepts_an_invalid_owner_key_length() {
+    let source = replace_hex_entry(R5, EncryptKey::O, "");
+    let handler = standard_handler(source.as_bytes());
+
+    let user = handler
+        .authenticate_as(PasswordRole::User, b"user-r5", None)
+        .expect("利用者認証には /O を使わない");
+    assert_eq!(user.as_bytes(), R5_KEY);
+
+    assert_eq!(
+        handler.authenticate(Some(b"user-r5"), None).unwrap_err(),
+        AuthError::InvalidEntryLength {
+            key: EncryptKey::O,
+            actual: 0,
+        }
+    );
+}
+
+#[test]
 fn r5_rejects_non_utf8_password_as_incorrect_password() {
     let handler = standard_handler(R5.as_bytes());
     assert_eq!(

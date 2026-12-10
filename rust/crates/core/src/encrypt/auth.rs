@@ -16,7 +16,7 @@ use crate::encrypt::legacy_key::{
 use crate::encrypt::md5::{Md5, DIGEST_LEN};
 use crate::encrypt::object_key::AuthenticatedObjectState;
 use crate::encrypt::rc4::Rc4;
-use crate::encrypt::standard::StandardSecurityHandler;
+use crate::encrypt::standard::{StandardSecurityHandler, UserKey};
 use crate::xref::trailer::file_id::FileId;
 
 const RC4_ROUND_COUNT: u8 = 20;
@@ -317,24 +317,20 @@ impl StandardSecurityHandler {
         file_id: Option<&FileId>,
     ) -> Result<AuthenticatedFileKey<'_>, AuthError> {
         let file_id = file_id.ok_or(AuthError::MissingFileId)?;
-        let owner_entry = fixed_legacy_entry(EncryptKey::O, self.owner_key())?;
-        let user_entry = fixed_legacy_entry(EncryptKey::U, self.user_key())?;
+        let owner_key = self
+            .owner_key()
+            .legacy_bytes()
+            .map_err(AuthError::from_legacy_error)?;
+        let user_key = self.user_key().legacy_bytes()?;
 
-        let key = match role {
-            PasswordRole::User => self.authenticate_legacy_padded_user(
-                revision,
-                &padded_password(password),
-                user_entry,
-                file_id,
-            )?,
-            PasswordRole::Owner => self.authenticate_legacy_owner(
-                revision,
-                password,
-                owner_entry,
-                user_entry,
-                file_id,
-            )?,
+        let padded_user = match role {
+            PasswordRole::User => padded_password(password),
+            PasswordRole::Owner => {
+                self.recover_padded_user_password(revision, password, owner_key)?
+            }
         };
+        let key =
+            self.authenticate_legacy_padded_user(revision, &padded_user, user_key, file_id)?;
 
         Ok(AuthenticatedFileKey {
             handler: self,
@@ -382,14 +378,12 @@ impl StandardSecurityHandler {
         }
     }
 
-    fn authenticate_legacy_owner(
+    fn recover_padded_user_password(
         &self,
         revision: LegacyRevision,
         password: &[u8],
-        owner_entry: &[u8; PADDED_PASSWORD_LEN],
-        user_entry: &[u8; PADDED_PASSWORD_LEN],
-        file_id: &FileId,
-    ) -> Result<LegacyFileKey, AuthError> {
+        owner_key: &[u8; PADDED_PASSWORD_LEN],
+    ) -> Result<[u8; PADDED_PASSWORD_LEN], AuthError> {
         let mut digest = Md5::digest(&padded_password(password));
         if matches!(revision, LegacyRevision::R3OrR4) {
             // Algorithm 3 手順 3 は Algorithm 2 と異なり 16 バイト全体を再ハッシュする。
@@ -404,7 +398,7 @@ impl StandardSecurityHandler {
             return Err(AuthError::InvalidKeyLength { length: key_length });
         };
 
-        let mut recovered_user = *owner_entry;
+        let mut recovered_user = *owner_key;
         match revision {
             LegacyRevision::R2 => {
                 apply_rc4(owner_rc4_key, key_length, &mut recovered_user)?;
@@ -416,7 +410,7 @@ impl StandardSecurityHandler {
             }
         }
 
-        self.authenticate_legacy_padded_user(revision, &recovered_user, user_entry, file_id)
+        Ok(recovered_user)
     }
 
     fn authenticate_aes256_prepared(
@@ -468,14 +462,15 @@ fn prepare_aes256_password(password: &[u8]) -> Option<&str> {
     }
 }
 
-fn fixed_legacy_entry(
-    key: EncryptKey,
-    bytes: &[u8],
-) -> Result<&[u8; PADDED_PASSWORD_LEN], AuthError> {
-    bytes.try_into().map_err(|_| AuthError::InvalidEntryLength {
-        key,
-        actual: bytes.len(),
-    })
+impl UserKey {
+    fn legacy_bytes(&self) -> Result<&[u8; PADDED_PASSWORD_LEN], AuthError> {
+        self.as_bytes()
+            .try_into()
+            .map_err(|_| AuthError::InvalidEntryLength {
+                key: EncryptKey::U,
+                actual: self.as_bytes().len(),
+            })
+    }
 }
 
 fn apply_rc4(key: &[u8], key_length: KeyLength, data: &mut [u8]) -> Result<(), AuthError> {
