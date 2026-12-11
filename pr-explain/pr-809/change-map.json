@@ -4,7 +4,7 @@
   "headBranch": "refactor/aes256-encrypted-key-roles",
   "baseBranch": "main",
   "mergeBase": "c59cd4cbaf563aa4c049df4d5a49d55dceb7dc1f",
-  "head": "a88208b8822f885ae40fd81fb2336dbcf73081b5",
+  "head": "b4ab9b237482fc46f473c4189baf94ca0a0f5e76",
   "groups": [
     {
       "label": "TypeScript · core",
@@ -442,7 +442,7 @@
           "path": "rust/crates/core/src/encrypt/algorithm.rs",
           "status": "M",
           "oldPath": null,
-          "additions": 50,
+          "additions": 62,
           "deletions": 4,
           "changed": true,
           "target": null
@@ -460,8 +460,8 @@
           "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
           "status": "M",
           "oldPath": null,
-          "additions": 2,
-          "deletions": 2,
+          "additions": 21,
+          "deletions": 3,
           "changed": true,
           "target": "rust/crates/core/src/encrypt.rs"
         }
@@ -473,6 +473,10 @@
       {
         "file": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
         "name": "only_the_selected_roles_encrypted_file_key_must_have_32_bytes"
+      },
+      {
+        "file": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+        "name": "encrypted_file_keys_return_the_original_owned_buffers"
       }
     ],
     "removed": [],
@@ -610,6 +614,36 @@
           "deletions": 2,
           "patch": "@@ -132,8 +132,8 @@ fn v5_dictionaries_keep_aes_key_material() {\n         else {\n             panic!(\"expected a /V 5 combination for /R {revision}\");\n         };\n-        assert_eq!(keys.owner_encrypted_key, b\"owner-encrypted\");\n-        assert_eq!(keys.user_encrypted_key, b\"user-encrypted\");\n+        assert_eq!(keys.owner_encrypted_key.as_bytes(), b\"owner-encrypted\");\n+        assert_eq!(keys.user_encrypted_key.as_bytes(), b\"user-encrypted\");\n         assert_eq!(keys.perms, b\"perms-copy\");\n         assert_eq!(algorithm.key_length(), KeyLength::BITS_256);\n         assert_eq!(",
           "patchLines": 11,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "b4ab9b237482fc46f473c4189baf94ca0a0f5e76",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-11T17:48:08+09:00",
+      "subject": "🐛 [Bug Fix]: 暗号化ファイル鍵の配列を所有権ごと返す",
+      "body": "- 所有者用・利用者用の両方に into_bytes を追加する\n- 変換の前後でバイト列と割り当て先が一致することをテストする",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 12,
+          "deletions": 0,
+          "patch": "@@ -169,6 +169,12 @@ impl OwnerEncryptedKey {\n     pub fn as_bytes(&self) -> &[u8] {\n         &self.0\n     }\n+\n+    /// 元の配列をコピーせず、暗号文の所有権を返す。\n+    #[must_use]\n+    pub fn into_bytes(self) -> Vec<u8> {\n+        self.0\n+    }\n }\n \n /// `/UE`。利用者パスワードから導出した鍵で暗号化されたファイル鍵。\n@@ -187,6 +193,12 @@ impl UserEncryptedKey {\n     pub fn as_bytes(&self) -> &[u8] {\n         &self.0\n     }\n+\n+    /// 元の配列をコピーせず、暗号文の所有権を返す。\n+    #[must_use]\n+    pub fn into_bytes(self) -> Vec<u8> {\n+        self.0\n+    }\n }\n \n /// `/R 5` `/R 6` でのみ現れる鍵・権限のバイト列。",
+          "patchLines": 26,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 19,
+          "deletions": 1,
+          "patch": "@@ -1,5 +1,7 @@\n use super::{encrypt, encrypt_err};\n-use crate::encrypt::algorithm::{KeyLength, StandardAlgorithm};\n+use crate::encrypt::algorithm::{\n+    KeyLength, OwnerEncryptedKey, StandardAlgorithm, UserEncryptedKey,\n+};\n use crate::encrypt::error::EncryptErrorKind;\n use crate::encrypt::key::{EncryptKey, EncryptKeyPath};\n use crate::encrypt::EncryptDictionary;\n@@ -198,3 +200,19 @@ fn standard_dictionary_with_non_integer_version_is_rejected() {\n         }\n     );\n }\n+\n+#[test]\n+fn encrypted_file_keys_return_the_original_owned_buffers() {\n+    let owner_bytes = b\"owner\".to_vec();\n+    let user_bytes = b\"user\".to_vec();\n+    let owner_ptr = owner_bytes.as_ptr();\n+    let user_ptr = user_bytes.as_ptr();\n+\n+    let owner = OwnerEncryptedKey::from(owner_bytes).into_bytes();\n+    let user = UserEncryptedKey::from(user_bytes).into_bytes();\n+\n+    assert_eq!(owner.as_ptr(), owner_ptr);\n+    assert_eq!(owner, b\"owner\");\n+    assert_eq!(user.as_ptr(), user_ptr);\n+    assert_eq!(user, b\"user\");\n+}",
+          "patchLines": 29,
           "truncated": false
         }
       ]

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 809,
-  "sha": "a88208b8822f885ae40fd81fb2336dbcf73081b5",
+  "sha": "b4ab9b237482fc46f473c4189baf94ca0a0f5e76",
   "overview": {
     "title": "暗号化されたファイル鍵を所有者用と利用者用に分ける",
     "lead": "R5・R6 の PDF は一つのファイル暗号鍵を二通りに包む。どのパスワードで開くかに合わせて暗号文を選ぶところを、辞書と認証の両側から追う。",
@@ -200,6 +200,44 @@
           "text": "R5 と R6 の辞書に別々の短い文字列を入れ、各フィールドが入力のバイト列をそのまま保持することを確認する。"
         }
       ]
+    },
+    {
+      "sha": "b4ab9b237482fc46f473c4189baf94ca0a0f5e76",
+      "phase": "core",
+      "role": "元の配列を所有権ごと渡せるようにする",
+      "why": "呼び出し元がバイト列を所有して使いたい場合、借用だけでは配列を複製する必要があった。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 173,
+          "end": 177,
+          "text": "所有者用の型を消費し、元のベクターを返す。借用後の複製やバイト列の再確保を省く。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 197,
+          "end": 201,
+          "text": "利用者用の型も元のベクターの所有権を渡せる。借用して使う入口も残る。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "start": 2,
+          "end": 4,
+          "text": "二つの公開型をテストに取り込み、所有者と利用者の両方の変換を同じ条件で確認する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "start": 204,
+          "end": 213,
+          "text": "空でない二つの入力配列のアドレスを記録し、役割を付けた型から所有権ごと取り出す。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "start": 214,
+          "end": 218,
+          "text": "返された配列の先頭アドレスと内容をそれぞれ照合し、再確保やデータ変更がないことを検出する。"
+        }
+      ]
     }
   ],
   "suites": [
@@ -217,6 +255,11 @@
       "id": "swap",
       "label": "暗号化ファイル鍵の型",
       "file": "rust/crates/core/src/encrypt/algorithm.rs"
+    },
+    {
+      "id": "ownership",
+      "label": "配列の所有権",
+      "file": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs"
     }
   ],
   "tests": [
@@ -272,11 +315,30 @@
       "then": "二つの型が一致せずコンパイル時に拒否される。",
       "excerpt": {
         "path": "rust/crates/core/src/encrypt/algorithm.rs",
-        "start": 197,
-        "end": 203,
+        "start": 209,
+        "end": 215,
         "text": "/// ```compile_fail,E0308\n/// use pdfmod_core::encrypt::algorithm::AesKeyMaterial;\n///\n/// fn swap_roles(keys: &mut AesKeyMaterial) {\n///     std::mem::swap(&mut keys.owner_encrypted_key, &mut keys.user_encrypted_key);\n/// }\n/// ```"
       },
       "commit": "a88208b8822f885ae40fd81fb2336dbcf73081b5"
+    },
+    {
+      "id": "owned",
+      "suite": "ownership",
+      "name": "encrypted_file_keys_return_the_original_owned_buffers",
+      "techniques": [
+        "regression"
+      ],
+      "why": "借用を複製する実装に戻るのを防ぐ。",
+      "given": "異なる内容を持つ二つのベクター。",
+      "when": "各鍵型に移し、所有権ごと取り出す。",
+      "then": "両方とも変換前と同じアドレスに同じ内容を保つ。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+        "start": 204,
+        "end": 218,
+        "text": "#[test]\nfn encrypted_file_keys_return_the_original_owned_buffers() {\n    let owner_bytes = b\"owner\".to_vec();\n    let user_bytes = b\"user\".to_vec();\n    let owner_ptr = owner_bytes.as_ptr();\n    let user_ptr = user_bytes.as_ptr();\n\n    let owner = OwnerEncryptedKey::from(owner_bytes).into_bytes();\n    let user = UserEncryptedKey::from(user_bytes).into_bytes();\n\n    assert_eq!(owner.as_ptr(), owner_ptr);\n    assert_eq!(owner, b\"owner\");\n    assert_eq!(user.as_ptr(), user_ptr);\n    assert_eq!(user, b\"user\");\n}"
+      },
+      "commit": "b4ab9b237482fc46f473c4189baf94ca0a0f5e76"
     }
   ],
   "impact": {
@@ -369,12 +431,25 @@
             "path": "rust/crates/core/src/encrypt/algorithm.rs",
             "start": 156,
             "end": 172,
-            "text": "/// `/OE`。所有者パスワードから導出した鍵で暗号化されたファイル鍵。\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct OwnerEncryptedKey(Vec<u8>);\n\nimpl From<Vec<u8>> for OwnerEncryptedKey {\n    fn from(bytes: Vec<u8>) -> Self {\n        Self(bytes)\n    }\n}\n\nimpl OwnerEncryptedKey {\n    /// 辞書から読み取った暗号文を借用する。長さはこの鍵を使うときに検証する。\n    #[must_use]\n    pub fn as_bytes(&self) -> &[u8] {\n        &self.0\n    }\n}"
+            "text": "/// `/OE`。所有者パスワードから導出した鍵で暗号化されたファイル鍵。\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct OwnerEncryptedKey(Vec<u8>);\n\nimpl From<Vec<u8>> for OwnerEncryptedKey {\n    fn from(bytes: Vec<u8>) -> Self {\n        Self(bytes)\n    }\n}\n\nimpl OwnerEncryptedKey {\n    /// 辞書から読み取った暗号文を借用する。長さはこの鍵を使うときに検証する。\n    #[must_use]\n    pub fn as_bytes(&self) -> &[u8] {\n        &self.0\n    }\n"
           }
         },
         {
           "kind": "text",
           "text": "変換で配列の内容をコピーせずに役割を付けられる。バイト列を読む間も鍵の所有者はこの構造体。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/algorithm.rs",
+            "start": 167,
+            "end": 177,
+            "text": "    /// 辞書から読み取った暗号文を借用する。長さはこの鍵を使うときに検証する。\n    #[must_use]\n    pub fn as_bytes(&self) -> &[u8] {\n        &self.0\n    }\n\n    /// 元の配列をコピーせず、暗号文の所有権を返す。\n    #[must_use]\n    pub fn into_bytes(self) -> Vec<u8> {\n        self.0\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "as_bytes の引数 &self は鍵を借りたまま読める。一方、into_bytes の引数 self は鍵を消費する。その時点で内部のベクターを呼び出し元へ移せるため、新しい配列は必要ない。"
         }
       ],
       "occurrences": [
