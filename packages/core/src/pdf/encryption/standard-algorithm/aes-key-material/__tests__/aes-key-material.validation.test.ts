@@ -1,5 +1,6 @@
 import { expect, test } from "vitest";
 import { encryptionReader } from "../../../__tests__/encryption.test.helpers";
+import { EncryptedPermissions } from "../../../permissions/index";
 import { AesKeyMaterial } from "../index";
 
 test("AESの追加鍵は長さや文字列デコードで内容を変えない", () => {
@@ -13,6 +14,14 @@ test("AESの追加鍵は長さや文字列デコードで内容を変えない",
       perms: new Uint8Array([128]),
     },
   });
+});
+
+test("/Perms に型を付けても元の配列をそのまま使える", () => {
+  const bytes = Uint8Array.of(0x80);
+  const perms = EncryptedPermissions.fromBytes(bytes);
+
+  expect(perms).toBe(bytes);
+  expect(EncryptedPermissions.fromBytes(perms)).toBe(bytes);
 });
 
 test.each([

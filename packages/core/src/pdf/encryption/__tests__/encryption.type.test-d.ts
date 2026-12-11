@@ -9,6 +9,7 @@ import type {
   StandardSecurityHandler,
 } from "../../../index";
 import {
+  EncryptedPermissions,
   OwnerEncryptedKey,
   OwnerKey,
   UserEncryptedKey,
@@ -60,6 +61,21 @@ test("暗号化ファイル鍵は役割と認証用の値を取り違えられ�
   OwnerEncryptedKey.fromBytes(OwnerKey.fromBytes(bytes));
   // @ts-expect-error 利用者の暗号化ファイル鍵 /UE は認証値 /U に使えない。
   UserKey.fromBytes(user);
+});
+
+test("/Perms は暗号化ファイル鍵と区別される", () => {
+  const bytes = new Uint8Array();
+  const perms = EncryptedPermissions.fromBytes(bytes);
+  expectTypeOf(perms).toEqualTypeOf<AesKeyMaterial["perms"]>();
+  expectTypeOf(EncryptedPermissions.fromBytes(perms)).toEqualTypeOf<
+    typeof perms
+  >();
+  expectTypeOf(perms).toExtend<Uint8Array>();
+
+  // @ts-expect-error /OE を /Perms として使えない。
+  EncryptedPermissions.fromBytes(OwnerEncryptedKey.fromBytes(bytes));
+  // @ts-expect-error /Perms を /UE として使えない。
+  UserEncryptedKey.fromBytes(perms);
 });
 
 test("/V と /R の有効な6組だけを型として表現できる", () => {

@@ -162,6 +162,7 @@ export {
   CryptFilters,
   EncryptDictionary,
   EncryptError,
+  EncryptedPermissions,
   FreeObjectNumber,
   GenerationNumber,
   IndirectRef,
