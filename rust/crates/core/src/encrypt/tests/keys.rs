@@ -32,10 +32,10 @@ fn handler(source: &[u8]) -> StandardSecurityHandler {
 // /O /U がバイト列として保持されることを確認する
 #[test]
 fn owner_and_user_keys_are_kept_as_bytes() {
-    let handler = handler(&source_with_required_keys(""));
+    let handler = handler(&source("/O <00ff> /U (user) /P -1"));
 
-    assert_eq!(handler.owner_key(), KEY_32_BYTES);
-    assert_eq!(handler.user_key(), KEY_32_BYTES);
+    assert_eq!(handler.owner_key().as_bytes(), &[0, 255]);
+    assert_eq!(handler.user_key().as_bytes(), b"user");
 }
 
 // 仕様外の長さの /O でも長さ検証をせず保持することを確認する
@@ -45,7 +45,7 @@ fn owner_key_with_non_specified_length_is_kept() {
         "/O (12345678) /U (0123456789abcdef0123456789abcdef) /P -1",
     ));
 
-    assert_eq!(handler.owner_key(), b"12345678");
+    assert_eq!(handler.owner_key().as_bytes(), b"12345678");
 }
 
 // /P が符号付きのビットパターンとして保持されることを確認する
@@ -91,7 +91,7 @@ fn encrypt_metadata_defaults_to_true() {
 fn unknown_keys_are_ignored() {
     let handler = handler(&source_with_required_keys("/Foo 1 /Bar << /Baz (x) >>"));
 
-    assert_eq!(handler.owner_key(), KEY_32_BYTES);
+    assert_eq!(handler.owner_key().as_bytes(), KEY_32_BYTES);
 }
 
 // 必須キーの欠落が MissingRequiredKey になることを確認する

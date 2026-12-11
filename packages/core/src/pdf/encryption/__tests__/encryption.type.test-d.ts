@@ -5,7 +5,32 @@ import type {
   EncryptDictionary,
   KeyLength,
   StandardAlgorithm,
+  StandardSecurityHandler,
 } from "../../../index";
+import { OwnerKey, UserKey } from "../../../index";
+
+test("所有者用 /O と利用者用 /U は相互に代入できない", () => {
+  expectTypeOf<StandardSecurityHandler["ownerKey"]>().toEqualTypeOf<OwnerKey>();
+  expectTypeOf<StandardSecurityHandler["userKey"]>().toEqualTypeOf<UserKey>();
+  expectTypeOf<OwnerKey>().not.toExtend<UserKey>();
+  expectTypeOf<UserKey>().not.toExtend<OwnerKey>();
+  expectTypeOf<OwnerKey>().toExtend<Uint8Array>();
+  expectTypeOf<UserKey>().toExtend<Uint8Array>();
+});
+
+test("鍵の生成は生のバイト列と同じ役割の鍵を受け付ける", () => {
+  const bytes = new Uint8Array();
+  const owner = OwnerKey.fromBytes(bytes);
+  const user = UserKey.fromBytes(bytes);
+
+  expectTypeOf(OwnerKey.fromBytes(owner)).toEqualTypeOf<OwnerKey>();
+  expectTypeOf(UserKey.fromBytes(user)).toEqualTypeOf<UserKey>();
+
+  // @ts-expect-error /U を /O として扱うことはできない。
+  OwnerKey.fromBytes(user);
+  // @ts-expect-error /O を /U として扱うことはできない。
+  UserKey.fromBytes(owner);
+});
 
 test("/V と /R の有効な6組だけを型として表現できる", () => {
   expectTypeOf<StandardAlgorithm["kind"]>().toEqualTypeOf<

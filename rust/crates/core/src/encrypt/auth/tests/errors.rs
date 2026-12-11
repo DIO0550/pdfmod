@@ -47,6 +47,30 @@ fn legacy_reports_invalid_o_and_u_lengths_separately_from_incorrect_password() {
 }
 
 #[test]
+fn legacy_checks_file_id_before_owner_key_and_owner_key_before_user_key() {
+    let trailer = parse_trailer(TRAILER);
+    let broken_owner = replace_hex_entry(R2, EncryptKey::O, "00");
+    let broken_both = replace_hex_entry(&broken_owner, EncryptKey::U, "");
+    let handler = standard_handler(broken_both.as_bytes());
+
+    for role in [PasswordRole::User, PasswordRole::Owner] {
+        assert_eq!(
+            handler.authenticate_as(role, b"", None).unwrap_err(),
+            AuthError::MissingFileId
+        );
+        assert_eq!(
+            handler
+                .authenticate_as(role, b"", trailer.id())
+                .unwrap_err(),
+            AuthError::InvalidEntryLength {
+                key: EncryptKey::O,
+                actual: 1,
+            }
+        );
+    }
+}
+
+#[test]
 fn r2_verifies_all_32_bytes_of_u_while_r4_ignores_trailing_16_bytes() {
     let trailer = parse_trailer(TRAILER);
 

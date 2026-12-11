@@ -17,6 +17,7 @@ export {
 } from "./crypt-filters/index";
 export { EncryptError } from "./error/index";
 export { KeyLength, KeyLengths } from "./key-length/index";
+export { OwnerKey, UserKey } from "./password-keys/index";
 export { Permissions } from "./permissions/index";
 export {
   AesKeyMaterial,

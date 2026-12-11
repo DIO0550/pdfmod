@@ -9,7 +9,7 @@ use super::aes::Aes;
 use super::algorithm::{AesKeyMaterial, StandardAlgorithm};
 use super::key::EncryptKey;
 use super::permissions::Permissions;
-use super::standard::StandardSecurityHandler;
+use super::standard::{OwnerKey, StandardSecurityHandler, UserKey};
 
 const ENTRY_LEN: usize = 48;
 const KEY_LEN: usize = 32;
@@ -148,13 +148,25 @@ struct PasswordEntry<'a> {
     user_data: &'a [u8],
 }
 
+impl OwnerKey {
+    fn aes256_bytes(&self) -> Result<&[u8; ENTRY_LEN], Aes256FileKeyError> {
+        fixed_entry(EncryptKey::O, self.as_bytes())
+    }
+}
+
+impl UserKey {
+    fn aes256_bytes(&self) -> Result<&[u8; ENTRY_LEN], Aes256FileKeyError> {
+        fixed_entry(EncryptKey::U, self.as_bytes())
+    }
+}
+
 impl<'a> PasswordEntry<'a> {
     fn from_handler(
         handler: &'a StandardSecurityHandler,
         keys: &'a AesKeyMaterial,
         role: PasswordRole,
     ) -> Result<Self, Aes256FileKeyError> {
-        let user = fixed_entry(EncryptKey::U, handler.user_key())?;
+        let user = handler.user_key().aes256_bytes()?;
         match role {
             PasswordRole::User => Ok(Self {
                 value: user,
@@ -162,7 +174,7 @@ impl<'a> PasswordEntry<'a> {
                 user_data: &[],
             }),
             PasswordRole::Owner => Ok(Self {
-                value: fixed_entry(EncryptKey::O, handler.owner_key())?,
+                value: handler.owner_key().aes256_bytes()?,
                 encrypted_key: fixed_entry(EncryptKey::OE, &keys.owner_encrypted_key)?,
                 user_data: user,
             }),

@@ -12,6 +12,38 @@ use crate::object::dictionary::PdfDictionary;
 /// `/EncryptMetadata` の既定値（ISO 32000-1 表 21）。
 const DEFAULT_ENCRYPT_METADATA: bool = true;
 
+/// 暗号化辞書の `/O`。バイト列を無検証で保持し、認証・鍵導出で使う時点で長さを検証する。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnerKey(Vec<u8>);
+
+impl OwnerKey {
+    /// 辞書から読み取った `/O` のバイト列を借用する。
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+/// 暗号化辞書の `/U`。バイト列を無検証で保持し、認証で使う時点で長さを検証する。
+///
+/// ```compile_fail,E0308
+/// use pdfmod_core::encrypt::standard::{StandardSecurityHandler, UserKey};
+///
+/// fn user_key(handler: &StandardSecurityHandler) -> &UserKey {
+///     handler.owner_key()
+/// }
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserKey(Vec<u8>);
+
+impl UserKey {
+    /// 辞書から読み取った `/U` のバイト列を借用する。
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+}
+
 /// 標準セキュリティハンドラの暗号化辞書。
 ///
 /// `/V` × `/R` の組み合わせに依存する値は [`StandardAlgorithm`] が、
@@ -21,8 +53,8 @@ const DEFAULT_ENCRYPT_METADATA: bool = true;
 #[must_use]
 pub struct StandardSecurityHandler {
     algorithm: StandardAlgorithm,
-    owner_key: Vec<u8>,
-    user_key: Vec<u8>,
+    owner_key: OwnerKey,
+    user_key: UserKey,
     permissions: Permissions,
     encrypt_metadata: bool,
 }
@@ -43,8 +75,16 @@ impl StandardSecurityHandler {
         position: ByteOffset,
     ) -> Result<Self, EncryptError> {
         let algorithm = StandardAlgorithm::take(kind, &mut dictionary, position)?;
-        let owner_key = take_required_bytes(&mut dictionary, EncryptKey::O, position)?;
-        let user_key = take_required_bytes(&mut dictionary, EncryptKey::U, position)?;
+        let owner_key = OwnerKey(take_required_bytes(
+            &mut dictionary,
+            EncryptKey::O,
+            position,
+        )?);
+        let user_key = UserKey(take_required_bytes(
+            &mut dictionary,
+            EncryptKey::U,
+            position,
+        )?);
         let permissions = take_permissions(&mut dictionary, position)?;
         let encrypt_metadata =
             take_optional_bool(&mut dictionary, EncryptKey::EncryptMetadata, position)?
@@ -66,13 +106,13 @@ impl StandardSecurityHandler {
 
     /// `/O` — 所有者パスワードから導出した値。長さは検証していない。
     #[must_use]
-    pub fn owner_key(&self) -> &[u8] {
+    pub fn owner_key(&self) -> &OwnerKey {
         &self.owner_key
     }
 
     /// `/U` — 利用者パスワードから導出した値。長さは検証していない。
     #[must_use]
-    pub fn user_key(&self) -> &[u8] {
+    pub fn user_key(&self) -> &UserKey {
         &self.user_key
     }
 

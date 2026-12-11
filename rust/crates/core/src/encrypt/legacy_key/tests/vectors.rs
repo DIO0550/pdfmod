@@ -94,7 +94,7 @@ fn assert_key_and_user_entry(dictionary: &[u8], password: &[u8], expected_key: &
         Rc4::new(key.as_bytes())
             .expect("R2 の RC4 鍵")
             .apply(&mut user_entry);
-        assert_eq!(&user_entry, handler.user_key());
+        assert_eq!(&user_entry, handler.user_key().as_bytes());
         return;
     }
 
@@ -109,5 +109,5 @@ fn assert_key_and_user_entry(dictionary: &[u8], password: &[u8], expected_key: &
             .expect("R3/R4 の RC4 鍵")
             .apply(&mut user_entry_prefix);
     }
-    assert_eq!(&user_entry_prefix, &handler.user_key()[..16]);
+    assert_eq!(&user_entry_prefix, &handler.user_key().as_bytes()[..16]);
 }

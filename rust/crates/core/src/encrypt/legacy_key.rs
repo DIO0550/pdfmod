@@ -4,7 +4,7 @@ use std::fmt;
 
 use crate::encrypt::algorithm::{KeyLength, StandardAlgorithm};
 use crate::encrypt::md5::{Md5, DIGEST_LEN};
-use crate::encrypt::standard::StandardSecurityHandler;
+use crate::encrypt::standard::{OwnerKey, StandardSecurityHandler};
 use crate::xref::trailer::file_id::FileId;
 
 pub(super) const PADDED_PASSWORD_LEN: usize = 32;
@@ -59,6 +59,27 @@ pub enum LegacyFileKeyError {
     },
 }
 
+/// R2〜R4 の鍵導出と所有者認証に使う、長さを検証済みの /O。
+#[derive(Clone, Copy)]
+pub(super) struct LegacyOwnerKey<'a>(&'a [u8; PADDED_PASSWORD_LEN]);
+
+impl<'a> LegacyOwnerKey<'a> {
+    pub(super) fn as_bytes(self) -> &'a [u8; PADDED_PASSWORD_LEN] {
+        self.0
+    }
+}
+
+impl OwnerKey {
+    pub(super) fn as_legacy(&self) -> Result<LegacyOwnerKey<'_>, LegacyFileKeyError> {
+        // Algorithm 3 の /O は 32 バイトに整えたパスワードの暗号化結果。
+        self.as_bytes().try_into().map(LegacyOwnerKey).map_err(|_| {
+            LegacyFileKeyError::InvalidOwnerEntryLength {
+                actual: self.as_bytes().len(),
+            }
+        })
+    }
+}
+
 impl StandardSecurityHandler {
     /// パスワードのバイト列とトレイラの `/ID` から、R2〜R4 のファイル暗号鍵を導出する。
     /// 導出した鍵が正しいかは、別途 `/U` を使って確認する。
@@ -95,13 +116,7 @@ impl StandardSecurityHandler {
         };
 
         let file_id = file_id.ok_or(LegacyFileKeyError::MissingFileId)?;
-        let owner_entry = self.owner_key();
-        // Algorithm 3 の /O は 32 バイトに整えたパスワードの暗号化結果。
-        let owner_entry = <&[u8; PADDED_PASSWORD_LEN]>::try_from(owner_entry).map_err(|_| {
-            LegacyFileKeyError::InvalidOwnerEntryLength {
-                actual: owner_entry.len(),
-            }
-        })?;
+        let owner_key = self.owner_key().as_legacy()?;
 
         let length = algorithm.key_length();
         if usize::from(length.bytes()) > DIGEST_LEN {
@@ -110,7 +125,7 @@ impl StandardSecurityHandler {
 
         let mut md5 = Md5::new();
         md5.update(padded);
-        md5.update(owner_entry);
+        md5.update(owner_key.as_bytes());
         md5.update(&self.permissions().bits().to_le_bytes());
         md5.update(file_id.permanent());
 
