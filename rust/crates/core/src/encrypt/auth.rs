@@ -10,8 +10,8 @@ use crate::encrypt::aes256_key::{
 use crate::encrypt::algorithm::{KeyLength, StandardAlgorithm};
 use crate::encrypt::key::EncryptKey;
 use crate::encrypt::legacy_key::{
-    padded_password, LegacyFileKey, LegacyFileKeyError, PADDED_PASSWORD_LEN, PASSWORD_PADDING,
-    REHASH_COUNT,
+    padded_password, LegacyFileKey, LegacyFileKeyError, LegacyOwnerKey, PADDED_PASSWORD_LEN,
+    PASSWORD_PADDING, REHASH_COUNT,
 };
 use crate::encrypt::md5::{Md5, DIGEST_LEN};
 use crate::encrypt::object_key::AuthenticatedObjectState;
@@ -319,9 +319,9 @@ impl StandardSecurityHandler {
         let file_id = file_id.ok_or(AuthError::MissingFileId)?;
         let owner_key = self
             .owner_key()
-            .legacy_bytes()
+            .as_legacy()
             .map_err(AuthError::from_legacy_error)?;
-        let user_key = self.user_key().legacy_bytes()?;
+        let user_key = self.user_key().as_legacy()?;
 
         let padded_user = match role {
             PasswordRole::User => padded_password(password),
@@ -344,7 +344,7 @@ impl StandardSecurityHandler {
         &self,
         revision: LegacyRevision,
         padded_user: &[u8; PADDED_PASSWORD_LEN],
-        user_entry: &[u8; PADDED_PASSWORD_LEN],
+        user_key: LegacyUserKey<'_>,
         file_id: &FileId,
     ) -> Result<LegacyFileKey, AuthError> {
         let file_key = self
@@ -356,7 +356,7 @@ impl StandardSecurityHandler {
             LegacyRevision::R2 => {
                 let mut expected = PASSWORD_PADDING;
                 apply_rc4(file_key.as_bytes(), key_length, &mut expected)?;
-                ct_eq(&expected, user_entry)
+                ct_eq(&expected, user_key.0)
             }
             LegacyRevision::R3OrR4 => {
                 let mut md5 = Md5::new();
@@ -367,7 +367,7 @@ impl StandardSecurityHandler {
                     apply_rc4_round(file_key.as_bytes(), key_length, round, &mut expected)?;
                 }
                 // Algorithm 5 は /U（32 バイト）の先頭 16 バイト（MD5 ダイジェスト長）だけを照合する。
-                ct_eq_prefix(&expected, user_entry)
+                ct_eq_prefix(&expected, user_key.0)
             }
         };
 
@@ -382,7 +382,7 @@ impl StandardSecurityHandler {
         &self,
         revision: LegacyRevision,
         password: &[u8],
-        owner_key: &[u8; PADDED_PASSWORD_LEN],
+        owner_key: LegacyOwnerKey<'_>,
     ) -> Result<[u8; PADDED_PASSWORD_LEN], AuthError> {
         let mut digest = Md5::digest(&padded_password(password));
         if matches!(revision, LegacyRevision::R3OrR4) {
@@ -398,7 +398,7 @@ impl StandardSecurityHandler {
             return Err(AuthError::InvalidKeyLength { length: key_length });
         };
 
-        let mut recovered_user = *owner_key;
+        let mut recovered_user = *owner_key.as_bytes();
         match revision {
             LegacyRevision::R2 => {
                 apply_rc4(owner_rc4_key, key_length, &mut recovered_user)?;
@@ -462,10 +462,15 @@ fn prepare_aes256_password(password: &[u8]) -> Option<&str> {
     }
 }
 
+/// R2〜R4 の利用者パスワード照合に使う、長さを検証済みの /U。
+#[derive(Clone, Copy)]
+struct LegacyUserKey<'a>(&'a [u8; PADDED_PASSWORD_LEN]);
+
 impl UserKey {
-    fn legacy_bytes(&self) -> Result<&[u8; PADDED_PASSWORD_LEN], AuthError> {
+    fn as_legacy(&self) -> Result<LegacyUserKey<'_>, AuthError> {
         self.as_bytes()
             .try_into()
+            .map(LegacyUserKey)
             .map_err(|_| AuthError::InvalidEntryLength {
                 key: EncryptKey::U,
                 actual: self.as_bytes().len(),
