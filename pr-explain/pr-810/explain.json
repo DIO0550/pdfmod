@@ -1,0 +1,643 @@
+{
+  "version": 1,
+  "pr": 810,
+  "sha": "d09dda300a5de7d9bf9f8c76253b80881f6b75cc",
+  "overview": {
+    "title": "暗号化された権限をファイル鍵と照合する",
+    "lead": "PDF の /P は権限を示す整数、/Perms は権限などを暗号化した16バイトのブロック。辞書からの読み取り、長さの検証、復号した値の照合という順に追う。",
+    "before": [
+      {
+        "text": "権限ブロックはバイト配列で、TypeScript では所有者用の暗号化ファイル鍵も代入できた。"
+      }
+    ],
+    "after": [
+      {
+        "text": "読み取った辞書値に役割を付け、認証時に正しい長さの権限ブロックだけが候補鍵を検証する。"
+      }
+    ]
+  },
+  "commitStories": [
+    {
+      "sha": "a5eb7c3677bffa3f2d60c762c0c1e841a16bb1ce",
+      "phase": "core",
+      "role": "辞書に格納する権限の暗号文を区別する",
+      "why": "所有者用や利用者用の暗号化ファイル鍵もバイト配列なので、権限ブロックの場所にそのまま代入できた。",
+      "notes": [
+        {
+          "path": "packages/core/src/index.ts",
+          "start": 165,
+          "end": 165,
+          "text": "ライブラリの入口から権限ブロックの型と生成関数を公開し、外部でも同じ型を指定できる。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 12,
+          "end": 12,
+          "text": "型テストで公開パッケージの生成関数を読み込む。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 66,
+          "end": 73,
+          "text": "未分類の配列と既に権限ブロックになった値を通し、戻り値が辞書のフィールド型に一致しバイトとしても読めることを確かめる。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 75,
+          "end": 78,
+          "text": "所有者用暗号文を権限ブロックへ、権限ブロックを利用者用暗号文へ渡す例に型エラーを要求する。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "start": 21,
+          "end": 21,
+          "text": "暗号化モジュールから平文の権限フラグと暗号化された権限の両方を公開する。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "start": 1,
+          "end": 1,
+          "text": "既存のブランド型と、別のブランドが付いた値を受け取らない入力制約を利用する。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "start": 38,
+          "end": 44,
+          "text": "権限ブロックに一意の印を与え、同じバイト配列の暗号化ファイル鍵から区別する。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "start": 46,
+          "end": 55,
+          "text": "生成時には元のバイト配列を返す。長さを決める処理やコピーを辞書読み取りに加えない。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+          "start": 3,
+          "end": 3,
+          "text": "辞書の値に型を付ける公開関数を取り込む。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+          "start": 19,
+          "end": 25,
+          "text": "短い1バイトの入力を使い、新規に型を付けても同じ型を再入力しても同じ配列が返ることを確かめる。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "start": 6,
+          "end": 6,
+          "text": "辞書値を適切な型で返すために権限ブロックの生成関数を読み込む。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "start": 47,
+          "end": 47,
+          "text": "権限のフィールドを専用型にして、手動で辞書を組み立てる利用者にも役割の制約を適用する。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "start": 89,
+          "end": 89,
+          "text": "必須項目と文字列型を検証し終えた /Perms に専用型を付けて返す。",
+          "side": "new"
+        }
+      ]
+    },
+    {
+      "sha": "d09dda300a5de7d9bf9f8c76253b80881f6b75cc",
+      "phase": "core",
+      "role": "長さが正しい権限ブロックで候補鍵を確かめる",
+      "why": "解析時に引き受ける任意長の暗号文と、認証中に復号できる16バイトのブロックには別々の制約がある。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 11,
+          "end": 11,
+          "text": "平文の権限と対応する暗号文を選択できるように両方の型を読み込む。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 45,
+          "end": 60,
+          "text": "ファイル鍵側で16バイトの引数を直接受けて照合する実装を、権限ブロックの操作へ移した。",
+          "side": "old"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 74,
+          "end": 80,
+          "text": "辞書の暗号文を16バイトの配列として借りる。失敗時には /Perms と実際の長さを含む既存のエラーを返す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 83,
+          "end": 93,
+          "text": "パスワードから得た候補鍵でブロックを復号し、辞書の権限ビットとメタデータの設定から比較すべき先頭12バイトを組み立てる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 94,
+          "end": 99,
+          "text": "一致するとファイル鍵を返し、不一致では権限のエラーを返す。末尾4バイトは生成時の乱数なので照合から外す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 126,
+          "end": 130,
+          "text": "役割別の鍵材料を確認してから /Perms の長さを確認する。パスワード照合が成功した後でブロックの中身を比べる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 150,
+          "end": 150,
+          "text": "辞書の構造だけを調べる経路でも同じ16バイトへの変換を使い、エラーの順序をそろえる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+          "start": 86,
+          "end": 97,
+          "text": "所有者・利用者の各ケースで、使う暗号化ファイル鍵と /Perms の両方を短くする。役割別の鍵長エラーが先に返る。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+          "start": 98,
+          "end": 104,
+          "text": "暗号化ファイル鍵を正常に戻すと、パスワードが誤りでも /Perms の長さエラーが返ることを調べる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+          "start": 105,
+          "end": 110,
+          "text": "長さが正しく権限ビットだけが一致しない辞書では、誤ったパスワードで先に認証が失敗する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 9,
+          "end": 9,
+          "text": "辞書が保持する暗号化権限の型を読み込む。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 225,
+          "end": 225,
+          "text": "暗号化ファイル鍵を保管するフィールドとは異なる型で /Perms を保持する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 313,
+          "end": 317,
+          "text": "辞書から移した配列をそのまま権限ブロックに包むため、パース時には任意の長さを扱える。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/permissions.rs",
+          "start": 1,
+          "end": 2,
+          "text": "権限フラグ /P と暗号化された /Perms を区別し、仕様とリポジトリの解説箇所を示す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/permissions.rs",
+          "start": 103,
+          "end": 111,
+          "text": "元のベクターを受け取り、割り当てを引き継ぐ構造体に包む。長さはまだ検証しない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/permissions.rs",
+          "start": 113,
+          "end": 124,
+          "text": "借用で暗号文を読む操作と、元のベクターを所有権ごと受け取る操作を提供する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "start": 7,
+          "end": 7,
+          "text": "公開型の生成と所有権返却をテストするために新型を読み込む。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "start": 140,
+          "end": 140,
+          "text": "短い権限ブロックも辞書解析で読み取れ、元のバイト列を借用できることを既存の R5・R6 辞書で調べる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "start": 221,
+          "end": 232,
+          "text": "空でない短い配列を権限ブロックに包んでから元に戻す。内容と先頭アドレスを照合し、再確保を検出する。",
+          "side": "new"
+        }
+      ]
+    }
+  ],
+  "impact": {
+    "title": "入力の不正を既存の順序で知らせる",
+    "lead": "正しいパスワードで開いたときのファイル鍵と、複数の項目に問題があるときに最初に報告するエラーを保つ。",
+    "changed": {
+      "before": [
+        {
+          "text": "暗号文がどの辞書項目のものか、手で組み立てるコードでは区別しきれなかった。"
+        }
+      ],
+      "after": [
+        {
+          "text": "権限ブロックにファイル鍵の暗号文を渡すと型エラーになる。"
+        }
+      ],
+      "text": "権限の暗号文を取り出したときに用途を記録できる。"
+    },
+    "kept": [
+      {
+        "text": "使用するファイル鍵と権限ブロックが両方短ければ、先にファイル鍵の長さを報告する。",
+        "tests": [
+          "precedence"
+        ]
+      },
+      {
+        "text": "パスワードが正しくても復号後の権限が一致しなければ認証に失敗する。",
+        "tests": [
+          "content"
+        ]
+      },
+      {
+        "text": "権限ブロックの末尾4バイトの乱数は照合結果を変えない。"
+      }
+    ]
+  },
+  "suites": [
+    {
+      "id": "types",
+      "label": "公開 API の型",
+      "file": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts"
+    },
+    {
+      "id": "runtime",
+      "label": "辞書の読み取り",
+      "file": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts"
+    },
+    {
+      "id": "derive",
+      "label": "AES の認証順",
+      "file": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs"
+    },
+    {
+      "id": "owned",
+      "label": "配列の所有権",
+      "file": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "distinct",
+      "suite": "types",
+      "name": "/Perms は暗号化ファイル鍵と区別される",
+      "techniques": [
+        "type"
+      ],
+      "why": "同じバイト配列を別用途へ転用した誤りをコードの型検査で検出する。",
+      "given": "未分類の配列と暗号化ファイル鍵。",
+      "when": "公開生成関数に同じ役割と別用途の値を渡す。",
+      "then": "同じ役割は通り、暗号化ファイル鍵と権限ブロックの付け替えは型エラーになる。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+        "start": 66,
+        "end": 79,
+        "text": "test(\"/Perms は暗号化ファイル鍵と区別される\", () => {\n  const bytes = new Uint8Array();\n  const perms = EncryptedPermissions.fromBytes(bytes);\n  expectTypeOf(perms).toEqualTypeOf<AesKeyMaterial[\"perms\"]>();\n  expectTypeOf(EncryptedPermissions.fromBytes(perms)).toEqualTypeOf<\n    typeof perms\n  >();\n  expectTypeOf(perms).toExtend<Uint8Array>();\n\n  // @ts-expect-error /OE を /Perms として使えない。\n  EncryptedPermissions.fromBytes(OwnerEncryptedKey.fromBytes(bytes));\n  // @ts-expect-error /Perms を /UE として使えない。\n  UserEncryptedKey.fromBytes(perms);\n});"
+      },
+      "commit": "a5eb7c3677bffa3f2d60c762c0c1e841a16bb1ce"
+    },
+    {
+      "id": "identity",
+      "suite": "runtime",
+      "name": "/Perms に型を付けても元の配列をそのまま使える",
+      "techniques": [
+        "regression"
+      ],
+      "why": "型付けで不要な配列コピーが発生するのを検出する。",
+      "given": "1バイトの配列。",
+      "when": "権限ブロックを作り、その値で再度生成する。",
+      "then": "いずれの結果も入力と同じ参照になる。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+        "start": 19,
+        "end": 25,
+        "text": "test(\"/Perms に型を付けても元の配列をそのまま使える\", () => {\n  const bytes = Uint8Array.of(0x80);\n  const perms = EncryptedPermissions.fromBytes(bytes);\n\n  expect(perms).toBe(bytes);\n  expect(EncryptedPermissions.fromBytes(perms)).toBe(bytes);\n});"
+      },
+      "commit": "a5eb7c3677bffa3f2d60c762c0c1e841a16bb1ce"
+    },
+    {
+      "id": "precedence",
+      "suite": "derive",
+      "name": "permissions_length_precedes_password_check_and_contents_follow_it",
+      "techniques": [
+        "error",
+        "regression"
+      ],
+      "why": "長さの検証と内容の照合を分けたときのエラー順を固定する。",
+      "given": "複数箇所に不正がある辞書と誤ったパスワード。",
+      "when": "所有者と利用者の両方で鍵導出を試す。",
+      "then": "役割別の鍵長、権限ブロックの長さ、誤ったパスワードの順序で報告される。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+        "start": 86,
+        "end": 111,
+        "text": "#[test]\nfn permissions_length_precedes_password_check_and_contents_follow_it() {\n    for (role, key) in [\n        (PasswordRole::User, EncryptKey::UE),\n        (PasswordRole::Owner, EncryptKey::OE),\n    ] {\n        let short_perms = replace_hex_entry(R5, EncryptKey::Perms, \"\");\n        let both_short = replace_hex_entry(&short_perms, key, \"00\");\n        assert_eq!(\n            derive(&both_short, role, \"wrong\").unwrap_err(),\n            Aes256FileKeyError::InvalidEntryLength { key, actual: 1 }\n        );\n        assert_eq!(\n            derive(&short_perms, role, \"wrong\").unwrap_err(),\n            Aes256FileKeyError::InvalidEntryLength {\n                key: EncryptKey::Perms,\n                actual: 0\n            }\n        );\n        let wrong_permissions = R5.replace(\"/P -2056\", \"/P -4\");\n        assert_eq!(\n            derive(&wrong_permissions, role, \"wrong\").unwrap_err(),\n            Aes256FileKeyError::IncorrectPassword\n        );\n    }\n}"
+      },
+      "commit": "d09dda300a5de7d9bf9f8c76253b80881f6b75cc"
+    },
+    {
+      "id": "content",
+      "suite": "derive",
+      "name": "rejects_mismatched_permissions_metadata_reserved_bytes_and_marker",
+      "techniques": [
+        "error"
+      ],
+      "why": "長さが正しくても内容を確かめる必要がある。",
+      "given": "権限、メタデータまたは固定値に不一致がある辞書。",
+      "when": "正しいパスワードで鍵を取り出す。",
+      "then": "権限の不一致エラーになり、鍵は返らない。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+        "start": 69,
+        "end": 84,
+        "text": "#[test]\nfn rejects_mismatched_permissions_metadata_reserved_bytes_and_marker() {\n    // 権限ブロックの予約領域または adb だけを変え、既知の鍵で個別に再暗号化した。\n    for changed in [\n        R5.replace(\"/P -2056\", \"/P -4\"),\n        R5.replace(\"/EncryptMetadata false\", \"/EncryptMetadata true\"),\n        replace_hex_entry(R5, EncryptKey::Perms, \"0d12c1913d02751b18b15f21c1ba32b3\"),\n        replace_hex_entry(R5, EncryptKey::Perms, \"32e60d2fa5f460d1c24e88afc93b05ae\"),\n        replace_hex_entry(R5, EncryptKey::UE, &\"00\".repeat(32)),\n    ] {\n        assert_eq!(\n            derive(&changed, PasswordRole::User, \"user-r5\").unwrap_err(),\n            Aes256FileKeyError::InvalidPermissions\n        );\n    }\n}"
+      },
+      "commit": "d09dda300a5de7d9bf9f8c76253b80881f6b75cc"
+    },
+    {
+      "id": "transfer",
+      "suite": "owned",
+      "name": "encrypted_permissions_return_the_original_owned_bytes",
+      "techniques": [
+        "regression"
+      ],
+      "why": "取り出しで複製せず、元の配列の割り当てを返す。",
+      "given": "短いが空ではない配列。",
+      "when": "専用型に移し、借用で読んだ後に所有権を取り出す。",
+      "then": "内容と元の先頭アドレスが一致する。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+        "start": 221,
+        "end": 232,
+        "text": "#[test]\nfn encrypted_permissions_return_the_original_owned_bytes() {\n    let bytes = b\"short\".to_vec();\n    let address = bytes.as_ptr();\n\n    let perms = EncryptedPermissions::from(bytes);\n    assert_eq!(perms.as_bytes(), b\"short\");\n\n    let bytes = perms.into_bytes();\n    assert_eq!(bytes.as_ptr(), address);\n    assert_eq!(bytes, b\"short\");\n}"
+      },
+      "commit": "d09dda300a5de7d9bf9f8c76253b80881f6b75cc"
+    }
+  ],
+  "primers": [
+    {
+      "kind": "language",
+      "id": "brand",
+      "category": "TypeScript",
+      "label": "同じ配列に型の印を付ける",
+      "gist": "型検査でだけ使う印を付ければ、暗号文の配列を複製せず用途を区別できる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "const p = EncryptedPermissions.fromBytes(bytes);\nEncryptedPermissions.fromBytes(p);"
+        },
+        {
+          "kind": "text",
+          "text": "unique symbol はこの宣言だけの型を作る。縦線はどちらかを受け付けるという意味。未分類のバイト列と、この用途の印が付いた配列を許可する。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+            "start": 38,
+            "end": 55,
+            "text": "declare const EncryptedPermissionsBrand: unique symbol;\n\n/** R5・R6 の /Perms。暗号化された権限ブロックを辞書のバイト列のまま保持する。 */\nexport type EncryptedPermissions = Brand<\n  Uint8Array,\n  typeof EncryptedPermissionsBrand\n>;\n\nexport const EncryptedPermissions = {\n  /**\n   * @param bytes 暗号化辞書の /Perms から読み取ったバイト列。\n   * @returns コピーせずに権限ブロックとして扱う値。長さは認証時に検証する。\n   */\n  fromBytes(\n    bytes: Unbranded<Uint8Array> | EncryptedPermissions,\n  ): EncryptedPermissions {\n    return bytes as EncryptedPermissions;\n  },"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "戻り値の配列は入力と同じ。所有者用など別用途の印がある入力は型検査で拒否される。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "text": "戻り値の配列は入力と同じ。所有者用など別用途の印がある入力は型検査で拒否される。",
+          "lineRange": {
+            "start": 38,
+            "end": 55
+          }
+        }
+      ]
+    },
+    {
+      "kind": "language",
+      "id": "borrow",
+      "category": "Rust",
+      "label": "配列の長さを検証して借りる",
+      "gist": "同じ暗号文でも、辞書から読んだ直後は任意長、照合に渡す段階では16バイトが必要になる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "struct Block<'a>(&'a [u8; 16]);"
+        },
+        {
+          "kind": "text",
+          "text": "角括弧の中は要素の型と要素数、& は配列の借用。ライフタイムは、ブロックが元の配列より長く生きないことを表す。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 74,
+            "end": 81,
+            "text": "/// 長さの検証を終えた /Perms。内容は候補のファイル鍵を使って照合する。\nstruct EncryptedPermissionsBlock<'a>(&'a [u8; PERMS_LEN]);\n\nimpl EncryptedPermissions {\n    fn aes256_block(&self) -> Result<EncryptedPermissionsBlock<'_>, Aes256FileKeyError> {\n        fixed_entry(EncryptKey::Perms, self.as_bytes()).map(EncryptedPermissionsBlock)\n    }\n}"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "変換に失敗すれば辞書名と実際の長さを返す。成功すれば配列をコピーせず、長さを型に記録できる。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "text": "変換に失敗すれば辞書名と実際の長さを返す。成功すれば配列をコピーせず、長さを型に記録できる。",
+          "lineRange": {
+            "start": 74,
+            "end": 81
+          }
+        }
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "perms",
+      "category": "PDF · 権限",
+      "label": "辞書の権限と暗号化された控え",
+      "gist": "/P は整数、/Perms は同じ権限情報などを含むブロックを暗号化した値。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Filter /Standard /V 5 /R 6 /P -4\n   /EncryptMetadata true /Perms <…> >>"
+        },
+        {
+          "kind": "text",
+          "text": "山括弧には16バイトの暗号文が入る。復号後の先頭4バイトは /P のリトルエンディアン、次の4バイトはすべて FF、次はメタデータフラグの T または F、その後が3文字の adb。末尾の4バイトは乱数。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 84,
+            "end": 99,
+            "text": "    fn verify_file_key(\n        self,\n        candidate: [u8; KEY_LEN],\n        permissions: Permissions,\n        encrypt_metadata: bool,\n    ) -> Result<Aes256FileKey, Aes256FileKeyError> {\n        let clear = Aes::new_256(&candidate).decrypt_ecb_block(self.0);\n        let [a, b, c, d] = permissions.bits().to_le_bytes();\n        let flag = if encrypt_metadata { b'T' } else { b'F' };\n        let expected = [a, b, c, d, 0xff, 0xff, 0xff, 0xff, flag, b'a', b'd', b'b'];\n        // 末尾 4 バイトは PDF 作成時の乱数なので比較しない。\n        if !clear.starts_with(&expected) {\n            return Err(Aes256FileKeyError::InvalidPermissions);\n        }\n        Ok(Aes256FileKey(candidate))\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "候補鍵で復号したブロックの先頭12バイトを比べ、一致した場合だけ鍵を認証済みとして返す。"
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-2:2020 §7.6.4.3。リポジトリ内の docs/specs/02b_encryption.md §12 に使用する辞書項目と照合手順がある。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "text": "候補鍵で復号したブロックの先頭12バイトを比べ、一致した場合だけ鍵を認証済みとして返す。",
+          "lineRange": {
+            "start": 84,
+            "end": 99
+          }
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "order",
+      "category": "Rust · 標準ハンドラ",
+      "label": "構造を先に確認してから内容を照合する",
+      "gist": "構造の不正はパスワードの正しさと独立に検出できる。権限の内容を読むには候補鍵が必要になる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "役割別の鍵材料 → 権限ブロックの長さ\n→ パスワード照合 → 権限の復号と照合"
+        },
+        {
+          "kind": "text",
+          "text": "鍵材料に必要な項目は所有者と利用者で異なる。どちらの役割でも、使う暗号文の長さはパスワードより先に検証する。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 123,
+            "end": 131,
+            "text": "        };\n\n        let material = Aes256PasswordMaterial::from_handler(self, keys, role)?;\n        let perms = keys.perms.aes256_block()?;\n        let bytes = prepared_password.as_bytes();\n        let password = bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes);\n        let key = material.unlock(revision, password)?;\n        perms.verify_file_key(key, self.permissions(), self.encrypt_metadata())\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "長さが正しく、パスワード照合も通ったブロックだけを復号する。照合で辞書と食い違えばエラーを返す。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "text": "長さが正しく、パスワード照合も通ったブロックだけを復号する。照合で辞書と食い違えばエラーを返す。",
+          "lineRange": {
+            "start": 123,
+            "end": 131
+          }
+        }
+      ]
+    }
+  ],
+  "concepts": [
+    {
+      "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "name": "辞書の読み取り",
+      "role": "AES の追加項目を読んで権限ブロックに用途を付ける。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "name": "権限の辞書値",
+      "role": "平文の権限と暗号化された権限を型で区別する。"
+    },
+    {
+      "path": "rust/crates/core/src/encrypt/permissions.rs",
+      "name": "権限の暗号文",
+      "role": "元の配列を所有して借用と取り出しを提供する。"
+    },
+    {
+      "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "name": "権限の照合",
+      "role": "16バイトのブロックから候補鍵の正しさを確認する。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "typed",
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "kind": "qry",
+      "name": "権限ブロックに型を付ける",
+      "code": "EncryptedPermissions.fromBytes",
+      "via": "call",
+      "payload": "辞書から取得した権限の暗号文",
+      "returns": "用途が定まったバイト列"
+    },
+    {
+      "id": "borrow",
+      "from": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "to": "rust/crates/core/src/encrypt/permissions.rs",
+      "kind": "qry",
+      "name": "権限の暗号文を借りる",
+      "code": "self.as_bytes()",
+      "via": "call",
+      "payload": "認証で使う権限ブロック",
+      "returns": "元の配列への参照"
+    }
+  ],
+  "flows": [
+    {
+      "id": "read",
+      "label": "TypeScript で辞書を読むとき",
+      "steps": [
+        "typed"
+      ]
+    },
+    {
+      "id": "verify",
+      "label": "Rust で権限を照合するとき",
+      "steps": [
+        "borrow"
+      ]
+    }
+  ]
+}

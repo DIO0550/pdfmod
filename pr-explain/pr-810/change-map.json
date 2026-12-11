@@ -1,0 +1,953 @@
+{
+  "version": 2,
+  "pr": 810,
+  "headBranch": "refactor/aes256-encrypted-permissions",
+  "baseBranch": "main",
+  "mergeBase": "6d2f90fbb12603ba0429adfca024e7d17960deb1",
+  "head": "d09dda300a5de7d9bf9f8c76253b80881f6b75cc",
+  "groups": [
+    {
+      "label": "TypeScript · core",
+      "files": [
+        {
+          "path": "packages/core/src/content-stream/color-space-resources/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/ext-gstate/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/alpha/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/blend-mode/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/soft-mask/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/text-font/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/interpreter/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/marked-content/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/operand-stack/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/operator-registry/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/paint-resources/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/resources/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/tokenizer/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/resources/pattern/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/resources/shading/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/ext/number/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/ext/string-array/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/ext/uint8-array/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/lexer/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/dictionary-reader/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypt-filters/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/error/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/key-length/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 21,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 2,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes256-parameters/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/byte-offset/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/brand/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/interop/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/option/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/result/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/xref/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/__tests__/namespace-export.runtime.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/__tests__/namespace-export.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/interpreter/__tests__/interpreter.form-xobject.integration.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/resources/__tests__/content-stream-resources.integration.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/resources/__tests__/pdf-resources.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-store/__tests__/object-store.type-export.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-stream-extractor/body/__tests__/object-stream-body.type-export.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.crypt-filter.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 16,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.validation.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 9,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v1r2/__tests__/v1r2.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v1r3/__tests__/v1r3.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v2r3/__tests__/v2r3.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v4r4/__tests__/v4r4.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v5r5/__tests__/v5r5.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v5r6/__tests__/v5r6.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/errors/error/__tests__/error.basic.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/errors/error/__tests__/error.type-export.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/errors/warning/__tests__/warning.type.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/free-object-number/__tests__/free-object-number.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.pdf-object.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.pdf-object.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.type-export.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/__tests__/token.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/brand/__tests__/brand.type.test-d.ts",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 32,
+          "deletions": 21,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 7,
+          "deletions": 2,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/permissions.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 26,
+          "deletions": 2,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/encrypt/aes256_key.rs"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 1,
+          "changed": true,
+          "target": "rust/crates/core/src/encrypt.rs"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+        "name": "/Perms に型を付けても元の配列をそのまま使える"
+      },
+      {
+        "file": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+        "name": "permissions_length_precedes_password_check_and_contents_follow_it"
+      },
+      {
+        "file": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+        "name": "encrypted_permissions_return_the_original_owned_bytes"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+      "rust/crates/core/src/encrypt/aes256_key.rs",
+      "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+      "rust/crates/core/src/encrypt/algorithm.rs",
+      "rust/crates/core/src/encrypt/permissions.rs",
+      "rust/crates/core/src/encrypt/tests/standard_algorithm.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "a5eb7c3677bffa3f2d60c762c0c1e841a16bb1ce",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-11T19:17:38+09:00",
+      "subject": "🏷️ [Types]: 暗号化辞書の権限ブロックを型付けする",
+      "body": "- TypeScript の /Perms を EncryptedPermissions で受け渡す\n- 生の配列をコピーせず、暗号化ファイル鍵との取り違えを型検査する\n\n背景:\n/OE・/UE は型付きになったが、/Perms のフィールドは両者を受け入れていた。\n\n採用理由:\n辞書を読む時点で用途を記録すると、配列をそのまま使いながら入力の役割を制限できる。\n\n影響とトレードオフ:\n手動構築では fromBytes を使う。読み取れる長さや辞書のエラーは従来どおり。\n\n代替案:\n解析時に固定長とすると、読み取ってから認証時にエラーを返す契約が変わる。\n\n参考:\n#809、docs/specs/02b_encryption.md",
+      "files": [
+        {
+          "path": "packages/core/src/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "patch": "@@ -162,6 +162,7 @@ export {\n   CryptFilters,\n   EncryptDictionary,\n   EncryptError,\n+  EncryptedPermissions,\n   FreeObjectNumber,\n   GenerationNumber,\n   IndirectRef,",
+          "patchLines": 8,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 16,
+          "deletions": 0,
+          "patch": "@@ -9,6 +9,7 @@ import type {\n   StandardSecurityHandler,\n } from \"../../../index\";\n import {\n+  EncryptedPermissions,\n   OwnerEncryptedKey,\n   OwnerKey,\n   UserEncryptedKey,\n@@ -62,6 +63,21 @@ test(\"暗号化ファイル鍵は役割と認証用の値を取り違えられ\n   UserKey.fromBytes(user);\n });\n \n+test(\"/Perms は暗号化ファイル鍵と区別される\", () => {\n+  const bytes = new Uint8Array();\n+  const perms = EncryptedPermissions.fromBytes(bytes);\n+  expectTypeOf(perms).toEqualTypeOf<AesKeyMaterial[\"perms\"]>();\n+  expectTypeOf(EncryptedPermissions.fromBytes(perms)).toEqualTypeOf<\n+    typeof perms\n+  >();\n+  expectTypeOf(perms).toExtend<Uint8Array>();\n+\n+  // @ts-expect-error /OE を /Perms として使えない。\n+  EncryptedPermissions.fromBytes(OwnerEncryptedKey.fromBytes(bytes));\n+  // @ts-expect-error /Perms を /UE として使えない。\n+  UserEncryptedKey.fromBytes(perms);\n+});\n+\n test(\"/V と /R の有効な6組だけを型として表現できる\", () => {\n   expectTypeOf<StandardAlgorithm[\"kind\"]>().toEqualTypeOf<\n     \"V1R2\" | \"V1R3\" | \"V2R3\" | \"V4R4\" | \"V5R5\" | \"V5R6\"",
+          "patchLines": 30,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -18,7 +18,7 @@ export {\n export { EncryptError } from \"./error/index\";\n export { KeyLength, KeyLengths } from \"./key-length/index\";\n export { OwnerKey, UserKey } from \"./password-keys/index\";\n-export { Permissions } from \"./permissions/index\";\n+export { EncryptedPermissions, Permissions } from \"./permissions/index\";\n export {\n   AesKeyMaterial,\n   OwnerEncryptedKey,",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 21,
+          "deletions": 0,
+          "patch": "@@ -1,3 +1,4 @@\n+import type { Brand, Unbranded } from \"../../../utils/brand/index\";\n import { err, ok, type Result } from \"../../../utils/result/index\";\n import type { ByteOffset } from \"../../types/byte-offset/index\";\n import { EncryptError } from \"../error/index\";\n@@ -33,3 +34,23 @@ export const Permissions = {\n     return ok({ bits: value | 0 });\n   },\n } as const;\n+\n+declare const EncryptedPermissionsBrand: unique symbol;\n+\n+/** R5・R6 の /Perms。暗号化された権限ブロックを辞書のバイト列のまま保持する。 */\n+export type EncryptedPermissions = Brand<\n+  Uint8Array,\n+  typeof EncryptedPermissionsBrand\n+>;\n+\n+export const EncryptedPermissions = {\n+  /**\n+   * @param bytes 暗号化辞書の /Perms から読み取ったバイト列。\n+   * @returns コピーせずに権限ブロックとして扱う値。長さは認証時に検証する。\n+   */\n+  fromBytes(\n+    bytes: Unbranded<Uint8Array> | EncryptedPermissions,\n+  ): EncryptedPermissions {\n+    return bytes as EncryptedPermissions;\n+  },\n+} as const;",
+          "patchLines": 29,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 9,
+          "deletions": 0,
+          "patch": "@@ -1,5 +1,6 @@\n import { expect, test } from \"vitest\";\n import { encryptionReader } from \"../../../__tests__/encryption.test.helpers\";\n+import { EncryptedPermissions } from \"../../../permissions/index\";\n import { AesKeyMaterial } from \"../index\";\n \n test(\"AESの追加鍵は長さや文字列デコードで内容を変えない\", () => {\n@@ -15,6 +16,14 @@ test(\"AESの追加鍵は長さや文字列デコードで内容を変えない\",\n   });\n });\n \n+test(\"/Perms に型を付けても元の配列をそのまま使える\", () => {\n+  const bytes = Uint8Array.of(0x80);\n+  const perms = EncryptedPermissions.fromBytes(bytes);\n+\n+  expect(perms).toBe(bytes);\n+  expect(EncryptedPermissions.fromBytes(perms)).toBe(bytes);\n+});\n+\n test.each([\n   [\"/UE () /Perms ()\", \"/OE\"],\n   [\"/OE () /Perms ()\", \"/UE\"],",
+          "patchLines": 22,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 2,
+          "patch": "@@ -3,6 +3,7 @@ import { ok, type Result } from \"../../../../utils/result/index\";\n import type { PdfDictionaryReader } from \"../../../dictionary-reader/index\";\n import { EncryptDictReader } from \"../../dict-reader/index\";\n import type { EncryptError } from \"../../error/index\";\n+import { EncryptedPermissions } from \"../../permissions/index\";\n \n type UnbrandedBytes = Unbranded<Uint8Array>;\n \n@@ -43,7 +44,7 @@ export const UserEncryptedKey = {\n export type AesKeyMaterial = {\n   readonly ownerEncryptedKey: OwnerEncryptedKey;\n   readonly userEncryptedKey: UserEncryptedKey;\n-  readonly perms: Uint8Array;\n+  readonly perms: EncryptedPermissions;\n };\n \n export const AesKeyMaterial = {\n@@ -85,7 +86,7 @@ export const AesKeyMaterial = {\n     return ok({\n       ownerEncryptedKey: OwnerEncryptedKey.fromBytes(owner.value.value),\n       userEncryptedKey: UserEncryptedKey.fromBytes(user.value.value),\n-      perms: perms.value.value,\n+      perms: EncryptedPermissions.fromBytes(perms.value.value),\n     });\n   },\n } as const;",
+          "patchLines": 26,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "d09dda300a5de7d9bf9f8c76253b80881f6b75cc",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-11T19:17:51+09:00",
+      "subject": "♻️ [Refactoring]: AES 権限ブロックでファイル鍵を検証する",
+      "body": "- /Perms の暗号文を所有し、借用と所有権の返却を提供する\n- 認証では16バイトのブロックを借り、権限の照合を通った鍵を返す\n- 複数の不正が重なる場合のエラー順とバッファの引き渡しを検査する\n\n背景:\n鍵型が受け取る生の配列からは、その値が辞書の権限ブロックか判別できなかった。\n\n採用理由:\n辞書表現と長さを確認した借用を分けると、認証に必要な順序で検証を進められる。\n\n影響とトレードオフ:\n/P のビット値、メタデータの扱い、固定値の照合と末尾4バイトの扱いは維持する。\n\n代替案:\n生の配列のまま照合関数に渡すと、型から入力の出所や意味を判断できない。\n\n参考:\n#809、docs/specs/02b_encryption.md",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 32,
+          "deletions": 21,
+          "patch": "@@ -8,7 +8,7 @@ use self::hash::Revision;\n use super::aes::Aes;\n use super::algorithm::{AesKeyMaterial, OwnerEncryptedKey, StandardAlgorithm, UserEncryptedKey};\n use super::key::EncryptKey;\n-use super::permissions::Permissions;\n+use super::permissions::{EncryptedPermissions, Permissions};\n use super::standard::{OwnerKey, StandardSecurityHandler, UserKey};\n \n const ENTRY_LEN: usize = 48;\n@@ -41,23 +41,6 @@ impl Aes256FileKey {\n     pub(super) fn copy_for_object_decryption(&self) -> Self {\n         Self(self.0)\n     }\n-\n-    fn verify_permissions(\n-        bytes: [u8; KEY_LEN],\n-        perms: &[u8; 16],\n-        permissions: Permissions,\n-        metadata: bool,\n-    ) -> Result<Self, Aes256FileKeyError> {\n-        let clear = Aes::new_256(&bytes).decrypt_ecb_block(perms);\n-        let [a, b, c, d] = permissions.bits().to_le_bytes();\n-        let flag = if metadata { b'T' } else { b'F' };\n-        let expected = [a, b, c, d, 0xff, 0xff, 0xff, 0xff, flag, b'a', b'd', b'b'];\n-        // 末尾 4 バイトは PDF 作成時の乱数なので比較しない。\n-        if !clear.starts_with(&expected) {\n-            return Err(Aes256FileKeyError::InvalidPermissions);\n-        }\n-        Ok(Self(bytes))\n-    }\n }\n \n impl fmt::Debug for Aes256FileKey {\n@@ -88,6 +71,34 @@ pub enum Aes256FileKeyError {\n     InvalidHashInput,\n }\n \n+/// 長さの検証を終えた /Perms。内容は候補のファイル鍵を使って照合する。\n+struct EncryptedPermissionsBlock<'a>(&'a [u8; PERMS_LEN]);\n+\n+impl EncryptedPermissions {\n+    fn aes256_block(&self) -> Result<EncryptedPermissionsBlock<'_>, Aes256FileKeyError> {\n+        fixed_entry(EncryptKey::Perms, self.as_bytes()).map(EncryptedPermissionsBlock)\n+    }\n+}\n+\n+impl EncryptedPermissionsBlock<'_> {\n+    fn verify_file_key(\n+        self,\n+        candidate: [u8; KEY_LEN],\n+        permissions: Permissions,\n+        encrypt_metadata: bool,\n+    ) -> Result<Aes256FileKey, Aes256FileKeyError> {\n+        let clear = Aes::new_256(&candidate).decrypt_ecb_block(self.0);\n+        let [a, b, c, d] = permissions.bits().to_le_bytes();\n+        let flag = if encrypt_metadata { b'T' } else { b'F' };\n+        let expected = [a, b, c, d, 0xff, 0xff, 0xff, 0xff, flag, b'a', b'd', b'b'];\n+        // 末尾 4 バイトは PDF 作成時の乱数なので比較しない。\n+        if !clear.starts_with(&expected) {\n+            return Err(Aes256FileKeyError::InvalidPermissions);\n+        }\n+        Ok(Aes256FileKey(candidate))\n+    }\n+}\n+\n impl StandardSecurityHandler {\n     /// 指定した役割でパスワードと権限を検証し、R5・R6 のファイル暗号鍵を返す。\n     /// SASLprep は呼び出し側で行う。準備済み文字列の UTF-8 の先頭 127 バイトを使用する。\n@@ -112,11 +123,11 @@ impl StandardSecurityHandler {\n         };\n \n         let material = Aes256PasswordMaterial::from_handler(self, keys, role)?;\n-        let perms = fixed_entry::<PERMS_LEN>(EncryptKey::Perms, &keys.perms)?;\n+        let perms = keys.perms.aes256_block()?;\n         let bytes = prepared_password.as_bytes();\n         let password = bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes);\n         let key = material.unlock(revision, password)?;\n-        Aes256FileKey::verify_permissions(key, perms, self.permissions(), self.encrypt_metadata())\n+        perms.verify_file_key(key, self.permissions(), self.encrypt_metadata())\n     }\n \n     /// 指定した役割の R5・R6 認証に必要な辞書項目（`/U` `/O` `/UE` `/OE` `/Perms`）の長さを検証する。\n@@ -136,7 +147,7 @@ impl StandardSecurityHandler {\n             }\n         };\n         let _ = Aes256PasswordMaterial::from_handler(self, keys, role)?;\n-        let _ = fixed_entry::<PERMS_LEN>(EncryptKey::Perms, &keys.perms)?;\n+        let _ = keys.perms.aes256_block()?;\n         Ok(())\n     }\n }",
+          "patchLines": 91,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 0,
+          "patch": "@@ -83,6 +83,33 @@ fn rejects_mismatched_permissions_metadata_reserved_bytes_and_marker() {\n     }\n }\n \n+#[test]\n+fn permissions_length_precedes_password_check_and_contents_follow_it() {\n+    for (role, key) in [\n+        (PasswordRole::User, EncryptKey::UE),\n+        (PasswordRole::Owner, EncryptKey::OE),\n+    ] {\n+        let short_perms = replace_hex_entry(R5, EncryptKey::Perms, \"\");\n+        let both_short = replace_hex_entry(&short_perms, key, \"00\");\n+        assert_eq!(\n+            derive(&both_short, role, \"wrong\").unwrap_err(),\n+            Aes256FileKeyError::InvalidEntryLength { key, actual: 1 }\n+        );\n+        assert_eq!(\n+            derive(&short_perms, role, \"wrong\").unwrap_err(),\n+            Aes256FileKeyError::InvalidEntryLength {\n+                key: EncryptKey::Perms,\n+                actual: 0\n+            }\n+        );\n+        let wrong_permissions = R5.replace(\"/P -2056\", \"/P -4\");\n+        assert_eq!(\n+            derive(&wrong_permissions, role, \"wrong\").unwrap_err(),\n+            Aes256FileKeyError::IncorrectPassword\n+        );\n+    }\n+}\n+\n #[test]\n fn accepts_arbitrary_random_tail_of_permissions() {\n     let changed = replace_hex_entry(R5, EncryptKey::Perms, \"0adb76072eadb8c96f0afd0b8d95f636\");",
+          "patchLines": 34,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 7,
+          "deletions": 2,
+          "patch": "@@ -6,6 +6,7 @@ use crate::byte_offset::ByteOffset;\n use crate::encrypt::crypt_filter::CryptFilters;\n use crate::encrypt::error::EncryptError;\n use crate::encrypt::key::EncryptKey;\n+use crate::encrypt::permissions::EncryptedPermissions;\n use crate::encrypt::{take_optional_integer, take_required_bytes};\n use crate::object::dictionary::PdfDictionary;\n \n@@ -221,7 +222,7 @@ pub struct AesKeyMaterial {\n     /// `/UE` — 利用者用の暗号化ファイル鍵。\n     pub user_encrypted_key: UserEncryptedKey,\n     /// `/Perms` — 権限の暗号化コピー。\n-    pub perms: Vec<u8>,\n+    pub perms: EncryptedPermissions,\n }\n \n impl StandardAlgorithm {\n@@ -309,7 +310,11 @@ fn take_aes_key_material(\n         OwnerEncryptedKey::from(take_required_bytes(dictionary, EncryptKey::OE, position)?);\n     let user_encrypted_key =\n         UserEncryptedKey::from(take_required_bytes(dictionary, EncryptKey::UE, position)?);\n-    let perms = take_required_bytes(dictionary, EncryptKey::Perms, position)?;\n+    let perms = EncryptedPermissions::from(take_required_bytes(\n+        dictionary,\n+        EncryptKey::Perms,\n+        position,\n+    )?);\n     Ok(AesKeyMaterial {\n         owner_encrypted_key,\n         user_encrypted_key,",
+          "patchLines": 30,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/permissions.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 26,
+          "deletions": 2,
+          "patch": "@@ -1,5 +1,5 @@\n-//! アクセス権限フラグ `/P`（ISO 32000-1:2008 §7.6.3.2 表 22、\n-//! `docs/specs/02b_encryption.md` §5）。\n+//! 暗号化辞書のアクセス権限フラグ `/P` と、R5・R6 の権限ブロック `/Perms`。\n+//! `/P` は ISO 32000-1:2008 §7.6.3.2 表 22、`/Perms` は `docs/specs/02b_encryption.md` §12 を参照。\n //!\n //! ビット位置は表 22 の表記に合わせて 1 起点で数える。ビット 1-2 と 7-8 は予約。\n \n@@ -100,6 +100,30 @@ impl Permissions {\n     }\n }\n \n+/// R5・R6 の `/Perms`。辞書解析では任意長の暗号文を保持する。\n+#[derive(Debug, Clone, PartialEq, Eq)]\n+pub struct EncryptedPermissions(Vec<u8>);\n+\n+impl From<Vec<u8>> for EncryptedPermissions {\n+    fn from(bytes: Vec<u8>) -> Self {\n+        Self(bytes)\n+    }\n+}\n+\n+impl EncryptedPermissions {\n+    /// 辞書から読み取った暗号文を借用する。\n+    #[must_use]\n+    pub fn as_bytes(&self) -> &[u8] {\n+        &self.0\n+    }\n+\n+    /// 元の配列をコピーせず、暗号文の所有権を返す。\n+    #[must_use]\n+    pub fn into_bytes(self) -> Vec<u8> {\n+        self.0\n+    }\n+}\n+\n #[cfg(test)]\n mod tests {\n     use super::Permissions;",
+          "patchLines": 39,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 1,
+          "patch": "@@ -4,6 +4,7 @@ use crate::encrypt::algorithm::{\n };\n use crate::encrypt::error::EncryptErrorKind;\n use crate::encrypt::key::{EncryptKey, EncryptKeyPath};\n+use crate::encrypt::permissions::EncryptedPermissions;\n use crate::encrypt::EncryptDictionary;\n use crate::object::object_kind::ObjectKind;\n \n@@ -136,7 +137,7 @@ fn v5_dictionaries_keep_aes_key_material() {\n         };\n         assert_eq!(keys.owner_encrypted_key.as_bytes(), b\"owner-encrypted\");\n         assert_eq!(keys.user_encrypted_key.as_bytes(), b\"user-encrypted\");\n-        assert_eq!(keys.perms, b\"perms-copy\");\n+        assert_eq!(keys.perms.as_bytes(), b\"perms-copy\");\n         assert_eq!(algorithm.key_length(), KeyLength::BITS_256);\n         assert_eq!(\n             matches!(algorithm, StandardAlgorithm::V5R5 { .. }),\n@@ -216,3 +217,16 @@ fn encrypted_file_keys_return_the_original_owned_buffers() {\n     assert_eq!(user.as_ptr(), user_ptr);\n     assert_eq!(user, b\"user\");\n }\n+\n+#[test]\n+fn encrypted_permissions_return_the_original_owned_bytes() {\n+    let bytes = b\"short\".to_vec();\n+    let address = bytes.as_ptr();\n+\n+    let perms = EncryptedPermissions::from(bytes);\n+    assert_eq!(perms.as_bytes(), b\"short\");\n+\n+    let bytes = perms.into_bytes();\n+    assert_eq!(bytes.as_ptr(), address);\n+    assert_eq!(bytes, b\"short\");\n+}",
+          "patchLines": 34,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "packages/core/src/__tests__/namespace-export.runtime.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/__tests__/namespace-export.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/content-stream/interpreter/__tests__/interpreter.form-xobject.integration.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/content-stream/resources/__tests__/content-stream-resources.integration.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/document/resources/__tests__/pdf-resources.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/color-space-resources/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/ext-gstate/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/alpha/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/blend-mode/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/soft-mask/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/text-font/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/interpreter/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/marked-content/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/operand-stack/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/operator-registry/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/paint-resources/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/resources/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/tokenizer/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/document/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/document/resources/pattern/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/document/resources/shading/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/ext/number/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/ext/string-array/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/ext/uint8-array/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/lexer/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/objects/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/pdf/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/utils/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/utils/interop/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/utils/option/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/xref/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-store/__tests__/object-store.type-export.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-stream-extractor/body/__tests__/object-stream-body.type-export.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.crypt-filter.test.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.validation.test.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/dictionary-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/crypt-filters/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/error/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/key-length/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/types/byte-offset/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/types/pdf-types/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "to": "packages/core/src/pdf/encryption/error/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "to": "packages/core/src/pdf/types/byte-offset/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "to": "packages/core/src/utils/brand/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+      "to": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/__tests__/aes-key-material.validation.test.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "to": "packages/core/src/pdf/dictionary-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "to": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "to": "packages/core/src/pdf/encryption/error/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "to": "packages/core/src/utils/brand/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/aes256-parameters/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v1r2/__tests__/v1r2.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v1r3/__tests__/v1r3.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v2r3/__tests__/v2r3.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v4r4/__tests__/v4r4.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v5r5/__tests__/v5r5.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v5r6/__tests__/v5r6.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/errors/error/__tests__/error.basic.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/errors/error/__tests__/error.type-export.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/errors/warning/__tests__/warning.type.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/index.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/free-object-number/__tests__/free-object-number.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.pdf-object.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.pdf-object.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.type-export.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/__tests__/token.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/utils/brand/__tests__/brand.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    }
+  ]
+}
