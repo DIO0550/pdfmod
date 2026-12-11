@@ -1,0 +1,1001 @@
+{
+  "version": 2,
+  "pr": 808,
+  "headBranch": "refactor/owner-user-key-types",
+  "baseBranch": "main",
+  "mergeBase": "19e272985840b51137086db7ae0be196406f26b6",
+  "head": "d009484a663c055ea908d64e3b982541b09cf75a",
+  "groups": [
+    {
+      "label": "TypeScript · core",
+      "files": [
+        {
+          "path": "packages/core/src/content-stream/color-space-resources/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/ext-gstate/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/alpha/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/blend-mode/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/soft-mask/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/graphics-state/text-font/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/interpreter/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/marked-content/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/operand-stack/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/operator-registry/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/paint-resources/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/resources/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/tokenizer/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/resources/pattern/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/resources/shading/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/ext/number/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/ext/string-array/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/ext/uint8-array/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/lexer/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/dictionary-reader/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypt-filters/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/error/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/key-length/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 32,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 4,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/byte-offset/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/brand/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/interop/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/option/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/result/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/xref/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/__tests__/namespace-export.runtime.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/__tests__/namespace-export.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/interpreter/__tests__/interpreter.form-xobject.integration.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/content-stream/resources/__tests__/content-stream-resources.integration.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/resources/__tests__/pdf-resources.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-store/__tests__/object-store.type-export.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-stream-extractor/body/__tests__/object-stream-body.type-export.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.crypt-filter.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 25,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.validation.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v1r2/__tests__/v1r2.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v1r3/__tests__/v1r3.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v2r3/__tests__/v2r3.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v4r4/__tests__/v4r4.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v5r5/__tests__/v5r5.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/v5r6/__tests__/v5r6.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/errors/error/__tests__/error.basic.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/errors/error/__tests__/error.type-export.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/errors/warning/__tests__/warning.type.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/free-object-number/__tests__/free-object-number.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.pdf-object.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.pdf-object.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.type-export.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/__tests__/token.type.test-d.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/brand/__tests__/brand.type.test-d.ts",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 3,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 38,
+          "deletions": 38,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 24,
+          "deletions": 9,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/standard.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 46,
+          "deletions": 6,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 19,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/encrypt/auth.rs"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/errors.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 24,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/encrypt/auth.rs"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key/tests/vectors.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 2,
+          "changed": true,
+          "target": "rust/crates/core/src/encrypt/legacy_key.rs"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/keys.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 5,
+          "changed": true,
+          "target": "rust/crates/core/src/encrypt.rs"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+        "name": "r5_user_authentication_accepts_an_invalid_owner_key_length"
+      },
+      {
+        "file": "rust/crates/core/src/encrypt/auth/tests/errors.rs",
+        "name": "legacy_checks_file_id_before_owner_key_and_owner_key_before_user_key"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/encrypt/aes256_key.rs",
+      "rust/crates/core/src/encrypt/auth.rs",
+      "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+      "rust/crates/core/src/encrypt/auth/tests/errors.rs",
+      "rust/crates/core/src/encrypt/legacy_key.rs",
+      "rust/crates/core/src/encrypt/legacy_key/tests/vectors.rs",
+      "rust/crates/core/src/encrypt/standard.rs",
+      "rust/crates/core/src/encrypt/tests/keys.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "f9798f06049ee225a393e3b5eea9bf2ec069e449",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-10T23:06:30+09:00",
+      "subject": "🏷️ [Types]: TypeScriptで暗号化辞書の所有者鍵と利用者鍵を区別する",
+      "body": "- /O と /U に別々のブランドを付け、公開ハンドラの型に反映する\n- 両方向の代入ができず、どちらもバイト列として読めることを検査する\n\n背景:\n両方のフィールドが Uint8Array で、利用側で役割を取り違えても\nコンパイラで検出できなかった。\n\n採用理由:\n独立したブランドを辞書の読み取り境界で付けると、既存のバイト列を\nコピーせず、値の出所だけを型で伝えられる。\n\n影響とトレードオフ:\n辞書からは任意長のバイト列を引き続き取得できる。ハンドラを手動で\n組み立てる側は、対応する fromBytes で各フィールドを準備する。\n\n代替案:\nオブジェクトによるラップは Uint8Array を利用する既存コードに影響する。\n\n参考:\ndocs/specs/02b_encryption.md §2",
+      "files": [
+        {
+          "path": "packages/core/src/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 0,
+          "patch": "@@ -169,12 +169,14 @@ export {\n   KeyLengths,\n   ObjectNumber,\n   Operator,\n+  OwnerKey,\n   PdfObject,\n   PdfVersion,\n   Permissions,\n   StandardAlgorithm,\n   StandardSecurityHandler,\n   TokenType,\n+  UserKey,\n   V1R2,\n   V1R3,\n   V2R3,",
+          "patchLines": 15,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 12,
+          "deletions": 0,
+          "patch": "@@ -4,9 +4,21 @@ import type {\n   CryptFilterMethod,\n   EncryptDictionary,\n   KeyLength,\n+  OwnerKey,\n   StandardAlgorithm,\n+  StandardSecurityHandler,\n+  UserKey,\n } from \"../../../index\";\n \n+test(\"所有者用 /O と利用者用 /U は相互に代入できない\", () => {\n+  expectTypeOf<StandardSecurityHandler[\"ownerKey\"]>().toEqualTypeOf<OwnerKey>();\n+  expectTypeOf<StandardSecurityHandler[\"userKey\"]>().toEqualTypeOf<UserKey>();\n+  expectTypeOf<OwnerKey>().not.toExtend<UserKey>();\n+  expectTypeOf<UserKey>().not.toExtend<OwnerKey>();\n+  expectTypeOf<OwnerKey>().toExtend<Uint8Array>();\n+  expectTypeOf<UserKey>().toExtend<Uint8Array>();\n+});\n+\n test(\"/V と /R の有効な6組だけを型として表現できる\", () => {\n   expectTypeOf<StandardAlgorithm[\"kind\"]>().toEqualTypeOf<\n     \"V1R2\" | \"V1R3\" | \"V2R3\" | \"V4R4\" | \"V5R5\" | \"V5R6\"",
+          "patchLines": 22,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "patch": "@@ -17,6 +17,7 @@ export {\n } from \"./crypt-filters/index\";\n export { EncryptError } from \"./error/index\";\n export { KeyLength, KeyLengths } from \"./key-length/index\";\n+export { OwnerKey, UserKey } from \"./password-keys/index\";\n export { Permissions } from \"./permissions/index\";\n export {\n   AesKeyMaterial,",
+          "patchLines": 8,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 30,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,30 @@\n+import type { Brand } from \"../../../utils/brand/index\";\n+\n+declare const OwnerKeyBrand: unique symbol;\n+declare const UserKeyBrand: unique symbol;\n+\n+/** 暗号化辞書の /O。長さは所有者用の値を使う認証・鍵導出時に検証する。 */\n+export type OwnerKey = Brand<Uint8Array, typeof OwnerKeyBrand>;\n+\n+export const OwnerKey = {\n+  /**\n+   * @param bytes 暗号化辞書の /O から読み取ったバイト列。\n+   * @returns 元のバイト列を所有者用として扱う値。\n+   */\n+  fromBytes(bytes: Uint8Array): OwnerKey {\n+    return bytes as OwnerKey;\n+  },\n+} as const;\n+\n+/** 暗号化辞書の /U。長さは利用者用の値を使う認証時に検証する。 */\n+export type UserKey = Brand<Uint8Array, typeof UserKeyBrand>;\n+\n+export const UserKey = {\n+  /**\n+   * @param bytes 暗号化辞書の /U から読み取ったバイト列。\n+   * @returns 元のバイト列を利用者用として扱う値。\n+   */\n+  fromBytes(bytes: Uint8Array): UserKey {\n+    return bytes as UserKey;\n+  },\n+} as const;",
+          "patchLines": 31,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 4,
+          "patch": "@@ -2,14 +2,15 @@ import { ok, type Result } from \"../../../utils/result/index\";\n import type { PdfDictionaryReader } from \"../../dictionary-reader/index\";\n import { EncryptDictReader } from \"../dict-reader/index\";\n import type { EncryptError } from \"../error/index\";\n+import { OwnerKey, UserKey } from \"../password-keys/index\";\n import { Permissions } from \"../permissions/index\";\n import type { StandardAlgorithm } from \"../standard-algorithm/index\";\n \n /** /Standard のアルゴリズムと共通キー。 */\n export type StandardSecurityHandler = {\n   readonly algorithm: StandardAlgorithm;\n-  readonly ownerKey: Uint8Array;\n-  readonly userKey: Uint8Array;\n+  readonly ownerKey: OwnerKey;\n+  readonly userKey: UserKey;\n   readonly permissions: Permissions;\n   readonly encryptMetadata: boolean;\n };\n@@ -61,8 +62,8 @@ export const StandardSecurityHandler = {\n \n     return ok({\n       algorithm,\n-      ownerKey: owner.value.value,\n-      userKey: user.value.value,\n+      ownerKey: OwnerKey.fromBytes(owner.value.value),\n+      userKey: UserKey.fromBytes(user.value.value),\n       permissions: permissions.value,\n       encryptMetadata: metadata.value.some ? metadata.value.value.value : true,\n     });",
+          "patchLines": 29,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "0ad7a8270be08d9ca7b5bbe5603fde5247dfbe83",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-10T23:06:54+09:00",
+      "subject": "🏷️ [Types]: Rustで暗号化辞書の所有者鍵と利用者鍵を区別する",
+      "body": "- 標準ハンドラは /O と /U を所有し、それぞれ専用の型で貸し出す\n- 各方式で鍵を使う時点に長さを検証し、従来のエラーを返す\n- 長さの不正な /O が R5 の役割別認証に与える影響を検査する\n\n背景:\n所有者用と利用者用の値を同じスライスで渡しており、取り違えを\n型で検出できなかった。\n\n採用理由:\n役割ごとの型にフォーマットの検証を持たせ、旧方式の所有者認証では\n復元した利用者パスワードを共通の照合処理へ渡す。\n\n影響とトレードオフ:\nアクセサは専用型への参照を返す。バイト列が必要な呼び出し元は\nas_bytes() でコピーせずに借用する。認証時の検証順序は維持する。\n\n代替案:\n辞書解析時に固定長配列へ変換すると、R5・R6 の利用者認証で\n使用しない /O まで検証してしまう。\n\n参考:\ndocs/specs/02b_encryption.md §2、§13",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 3,
+          "patch": "@@ -9,7 +9,7 @@ use super::aes::Aes;\n use super::algorithm::{AesKeyMaterial, StandardAlgorithm};\n use super::key::EncryptKey;\n use super::permissions::Permissions;\n-use super::standard::StandardSecurityHandler;\n+use super::standard::{OwnerKey, StandardSecurityHandler, UserKey};\n \n const ENTRY_LEN: usize = 48;\n const KEY_LEN: usize = 32;\n@@ -148,13 +148,25 @@ struct PasswordEntry<'a> {\n     user_data: &'a [u8],\n }\n \n+impl OwnerKey {\n+    fn aes256_bytes(&self) -> Result<&[u8; ENTRY_LEN], Aes256FileKeyError> {\n+        fixed_entry(EncryptKey::O, self.as_bytes())\n+    }\n+}\n+\n+impl UserKey {\n+    fn aes256_bytes(&self) -> Result<&[u8; ENTRY_LEN], Aes256FileKeyError> {\n+        fixed_entry(EncryptKey::U, self.as_bytes())\n+    }\n+}\n+\n impl<'a> PasswordEntry<'a> {\n     fn from_handler(\n         handler: &'a StandardSecurityHandler,\n         keys: &'a AesKeyMaterial,\n         role: PasswordRole,\n     ) -> Result<Self, Aes256FileKeyError> {\n-        let user = fixed_entry(EncryptKey::U, handler.user_key())?;\n+        let user = handler.user_key().aes256_bytes()?;\n         match role {\n             PasswordRole::User => Ok(Self {\n                 value: user,\n@@ -162,7 +174,7 @@ impl<'a> PasswordEntry<'a> {\n                 user_data: &[],\n             }),\n             PasswordRole::Owner => Ok(Self {\n-                value: fixed_entry(EncryptKey::O, handler.owner_key())?,\n+                value: handler.owner_key().aes256_bytes()?,\n                 encrypted_key: fixed_entry(EncryptKey::OE, &keys.owner_encrypted_key)?,\n                 user_data: user,\n             }),",
+          "patchLines": 45,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 28,
+          "deletions": 33,
+          "patch": "@@ -16,7 +16,7 @@ use crate::encrypt::legacy_key::{\n use crate::encrypt::md5::{Md5, DIGEST_LEN};\n use crate::encrypt::object_key::AuthenticatedObjectState;\n use crate::encrypt::rc4::Rc4;\n-use crate::encrypt::standard::StandardSecurityHandler;\n+use crate::encrypt::standard::{StandardSecurityHandler, UserKey};\n use crate::xref::trailer::file_id::FileId;\n \n const RC4_ROUND_COUNT: u8 = 20;\n@@ -317,24 +317,20 @@ impl StandardSecurityHandler {\n         file_id: Option<&FileId>,\n     ) -> Result<AuthenticatedFileKey<'_>, AuthError> {\n         let file_id = file_id.ok_or(AuthError::MissingFileId)?;\n-        let owner_entry = fixed_legacy_entry(EncryptKey::O, self.owner_key())?;\n-        let user_entry = fixed_legacy_entry(EncryptKey::U, self.user_key())?;\n-\n-        let key = match role {\n-            PasswordRole::User => self.authenticate_legacy_padded_user(\n-                revision,\n-                &padded_password(password),\n-                user_entry,\n-                file_id,\n-            )?,\n-            PasswordRole::Owner => self.authenticate_legacy_owner(\n-                revision,\n-                password,\n-                owner_entry,\n-                user_entry,\n-                file_id,\n-            )?,\n+        let owner_key = self\n+            .owner_key()\n+            .legacy_bytes()\n+            .map_err(AuthError::from_legacy_error)?;\n+        let user_key = self.user_key().legacy_bytes()?;\n+\n+        let padded_user = match role {\n+            PasswordRole::User => padded_password(password),\n+            PasswordRole::Owner => {\n+                self.recover_padded_user_password(revision, password, owner_key)?\n+            }\n         };\n+        let key =\n+            self.authenticate_legacy_padded_user(revision, &padded_user, user_key, file_id)?;\n \n         Ok(AuthenticatedFileKey {\n             handler: self,\n@@ -382,14 +378,12 @@ impl StandardSecurityHandler {\n         }\n     }\n \n-    fn authenticate_legacy_owner(\n+    fn recover_padded_user_password(\n         &self,\n         revision: LegacyRevision,\n         password: &[u8],\n-        owner_entry: &[u8; PADDED_PASSWORD_LEN],\n-        user_entry: &[u8; PADDED_PASSWORD_LEN],\n-        file_id: &FileId,\n-    ) -> Result<LegacyFileKey, AuthError> {\n+        owner_key: &[u8; PADDED_PASSWORD_LEN],\n+    ) -> Result<[u8; PADDED_PASSWORD_LEN], AuthError> {\n         let mut digest = Md5::digest(&padded_password(password));\n         if matches!(revision, LegacyRevision::R3OrR4) {\n             // Algorithm 3 手順 3 は Algorithm 2 と異なり 16 バイト全体を再ハッシュする。\n@@ -404,7 +398,7 @@ impl StandardSecurityHandler {\n             return Err(AuthError::InvalidKeyLength { length: key_length });\n         };\n \n-        let mut recovered_user = *owner_entry;\n+        let mut recovered_user = *owner_key;\n         match revision {\n             LegacyRevision::R2 => {\n                 apply_rc4(owner_rc4_key, key_length, &mut recovered_user)?;\n@@ -416,7 +410,7 @@ impl StandardSecurityHandler {\n             }\n         }\n \n-        self.authenticate_legacy_padded_user(revision, &recovered_user, user_entry, file_id)\n+        Ok(recovered_user)\n     }\n \n     fn authenticate_aes256_prepared(\n@@ -468,14 +462,15 @@ fn prepare_aes256_password(password: &[u8]) -> Option<&str> {\n     }\n }\n \n-fn fixed_legacy_entry(\n-    key: EncryptKey,\n-    bytes: &[u8],\n-) -> Result<&[u8; PADDED_PASSWORD_LEN], AuthError> {\n-    bytes.try_into().map_err(|_| AuthError::InvalidEntryLength {\n-        key,\n-        actual: bytes.len(),\n-    })\n+impl UserKey {\n+    fn legacy_bytes(&self) -> Result<&[u8; PADDED_PASSWORD_LEN], AuthError> {\n+        self.as_bytes()\n+            .try_into()\n+            .map_err(|_| AuthError::InvalidEntryLength {\n+                key: EncryptKey::U,\n+                actual: self.as_bytes().len(),\n+            })\n+    }\n }\n \n fn apply_rc4(key: &[u8], key_length: KeyLength, data: &mut [u8]) -> Result<(), AuthError> {",
+          "patchLines": 107,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 19,
+          "deletions": 0,
+          "patch": "@@ -33,6 +33,25 @@ fn r5_authenticates_user_owner_and_rejects_wrong_or_empty_passwords() {\n     }\n }\n \n+#[test]\n+fn r5_user_authentication_accepts_an_invalid_owner_key_length() {\n+    let source = replace_hex_entry(R5, EncryptKey::O, \"\");\n+    let handler = standard_handler(source.as_bytes());\n+\n+    let user = handler\n+        .authenticate_as(PasswordRole::User, b\"user-r5\", None)\n+        .expect(\"利用者認証には /O を使わない\");\n+    assert_eq!(user.as_bytes(), R5_KEY);\n+\n+    assert_eq!(\n+        handler.authenticate(Some(b\"user-r5\"), None).unwrap_err(),\n+        AuthError::InvalidEntryLength {\n+            key: EncryptKey::O,\n+            actual: 0,\n+        }\n+    );\n+}\n+\n #[test]\n fn r5_rejects_non_utf8_password_as_incorrect_password() {\n     let handler = standard_handler(R5.as_bytes());",
+          "patchLines": 26,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 14,
+          "deletions": 9,
+          "patch": "@@ -4,7 +4,7 @@ use std::fmt;\n \n use crate::encrypt::algorithm::{KeyLength, StandardAlgorithm};\n use crate::encrypt::md5::{Md5, DIGEST_LEN};\n-use crate::encrypt::standard::StandardSecurityHandler;\n+use crate::encrypt::standard::{OwnerKey, StandardSecurityHandler};\n use crate::xref::trailer::file_id::FileId;\n \n pub(super) const PADDED_PASSWORD_LEN: usize = 32;\n@@ -59,6 +59,17 @@ pub enum LegacyFileKeyError {\n     },\n }\n \n+impl OwnerKey {\n+    pub(super) fn legacy_bytes(&self) -> Result<&[u8; PADDED_PASSWORD_LEN], LegacyFileKeyError> {\n+        // Algorithm 3 の /O は 32 バイトに整えたパスワードの暗号化結果。\n+        self.as_bytes()\n+            .try_into()\n+            .map_err(|_| LegacyFileKeyError::InvalidOwnerEntryLength {\n+                actual: self.as_bytes().len(),\n+            })\n+    }\n+}\n+\n impl StandardSecurityHandler {\n     /// パスワードのバイト列とトレイラの `/ID` から、R2〜R4 のファイル暗号鍵を導出する。\n     /// 導出した鍵が正しいかは、別途 `/U` を使って確認する。\n@@ -95,13 +106,7 @@ impl StandardSecurityHandler {\n         };\n \n         let file_id = file_id.ok_or(LegacyFileKeyError::MissingFileId)?;\n-        let owner_entry = self.owner_key();\n-        // Algorithm 3 の /O は 32 バイトに整えたパスワードの暗号化結果。\n-        let owner_entry = <&[u8; PADDED_PASSWORD_LEN]>::try_from(owner_entry).map_err(|_| {\n-            LegacyFileKeyError::InvalidOwnerEntryLength {\n-                actual: owner_entry.len(),\n-            }\n-        })?;\n+        let owner_key = self.owner_key().legacy_bytes()?;\n \n         let length = algorithm.key_length();\n         if usize::from(length.bytes()) > DIGEST_LEN {\n@@ -110,7 +115,7 @@ impl StandardSecurityHandler {\n \n         let mut md5 = Md5::new();\n         md5.update(padded);\n-        md5.update(owner_entry);\n+        md5.update(owner_key);\n         md5.update(&self.permissions().bits().to_le_bytes());\n         md5.update(file_id.permanent());\n ",
+          "patchLines": 51,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key/tests/vectors.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 2,
+          "patch": "@@ -94,7 +94,7 @@ fn assert_key_and_user_entry(dictionary: &[u8], password: &[u8], expected_key: &\n         Rc4::new(key.as_bytes())\n             .expect(\"R2 の RC4 鍵\")\n             .apply(&mut user_entry);\n-        assert_eq!(&user_entry, handler.user_key());\n+        assert_eq!(&user_entry, handler.user_key().as_bytes());\n         return;\n     }\n \n@@ -109,5 +109,5 @@ fn assert_key_and_user_entry(dictionary: &[u8], password: &[u8], expected_key: &\n             .expect(\"R3/R4 の RC4 鍵\")\n             .apply(&mut user_entry_prefix);\n     }\n-    assert_eq!(&user_entry_prefix, &handler.user_key()[..16]);\n+    assert_eq!(&user_entry_prefix, &handler.user_key().as_bytes()[..16]);\n }",
+          "patchLines": 16,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/standard.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 46,
+          "deletions": 6,
+          "patch": "@@ -12,6 +12,38 @@ use crate::object::dictionary::PdfDictionary;\n /// `/EncryptMetadata` の既定値（ISO 32000-1 表 21）。\n const DEFAULT_ENCRYPT_METADATA: bool = true;\n \n+/// 暗号化辞書の `/O`。バイト列を無検証で保持し、認証・鍵導出で使う時点で長さを検証する。\n+#[derive(Debug, Clone, PartialEq, Eq)]\n+pub struct OwnerKey(Vec<u8>);\n+\n+impl OwnerKey {\n+    /// 辞書から読み取った `/O` のバイト列を借用する。\n+    #[must_use]\n+    pub fn as_bytes(&self) -> &[u8] {\n+        &self.0\n+    }\n+}\n+\n+/// 暗号化辞書の `/U`。バイト列を無検証で保持し、認証で使う時点で長さを検証する。\n+///\n+/// ```compile_fail,E0308\n+/// use pdfmod_core::encrypt::standard::{StandardSecurityHandler, UserKey};\n+///\n+/// fn user_key(handler: &StandardSecurityHandler) -> &UserKey {\n+///     handler.owner_key()\n+/// }\n+/// ```\n+#[derive(Debug, Clone, PartialEq, Eq)]\n+pub struct UserKey(Vec<u8>);\n+\n+impl UserKey {\n+    /// 辞書から読み取った `/U` のバイト列を借用する。\n+    #[must_use]\n+    pub fn as_bytes(&self) -> &[u8] {\n+        &self.0\n+    }\n+}\n+\n /// 標準セキュリティハンドラの暗号化辞書。\n ///\n /// `/V` × `/R` の組み合わせに依存する値は [`StandardAlgorithm`] が、\n@@ -21,8 +53,8 @@ const DEFAULT_ENCRYPT_METADATA: bool = true;\n #[must_use]\n pub struct StandardSecurityHandler {\n     algorithm: StandardAlgorithm,\n-    owner_key: Vec<u8>,\n-    user_key: Vec<u8>,\n+    owner_key: OwnerKey,\n+    user_key: UserKey,\n     permissions: Permissions,\n     encrypt_metadata: bool,\n }\n@@ -43,8 +75,16 @@ impl StandardSecurityHandler {\n         position: ByteOffset,\n     ) -> Result<Self, EncryptError> {\n         let algorithm = StandardAlgorithm::take(kind, &mut dictionary, position)?;\n-        let owner_key = take_required_bytes(&mut dictionary, EncryptKey::O, position)?;\n-        let user_key = take_required_bytes(&mut dictionary, EncryptKey::U, position)?;\n+        let owner_key = OwnerKey(take_required_bytes(\n+            &mut dictionary,\n+            EncryptKey::O,\n+            position,\n+        )?);\n+        let user_key = UserKey(take_required_bytes(\n+            &mut dictionary,\n+            EncryptKey::U,\n+            position,\n+        )?);\n         let permissions = take_permissions(&mut dictionary, position)?;\n         let encrypt_metadata =\n             take_optional_bool(&mut dictionary, EncryptKey::EncryptMetadata, position)?\n@@ -66,13 +106,13 @@ impl StandardSecurityHandler {\n \n     /// `/O` — 所有者パスワードから導出した値。長さは検証していない。\n     #[must_use]\n-    pub fn owner_key(&self) -> &[u8] {\n+    pub fn owner_key(&self) -> &OwnerKey {\n         &self.owner_key\n     }\n \n     /// `/U` — 利用者パスワードから導出した値。長さは検証していない。\n     #[must_use]\n-    pub fn user_key(&self) -> &[u8] {\n+    pub fn user_key(&self) -> &UserKey {\n         &self.user_key\n     }\n ",
+          "patchLines": 85,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/keys.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 5,
+          "patch": "@@ -32,10 +32,10 @@ fn handler(source: &[u8]) -> StandardSecurityHandler {\n // /O /U がバイト列として保持されることを確認する\n #[test]\n fn owner_and_user_keys_are_kept_as_bytes() {\n-    let handler = handler(&source_with_required_keys(\"\"));\n+    let handler = handler(&source(\"/O <00ff> /U (user) /P -1\"));\n \n-    assert_eq!(handler.owner_key(), KEY_32_BYTES);\n-    assert_eq!(handler.user_key(), KEY_32_BYTES);\n+    assert_eq!(handler.owner_key().as_bytes(), &[0, 255]);\n+    assert_eq!(handler.user_key().as_bytes(), b\"user\");\n }\n \n // 仕様外の長さの /O でも長さ検証をせず保持することを確認する\n@@ -45,7 +45,7 @@ fn owner_key_with_non_specified_length_is_kept() {\n         \"/O (12345678) /U (0123456789abcdef0123456789abcdef) /P -1\",\n     ));\n \n-    assert_eq!(handler.owner_key(), b\"12345678\");\n+    assert_eq!(handler.owner_key().as_bytes(), b\"12345678\");\n }\n \n // /P が符号付きのビットパターンとして保持されることを確認する\n@@ -91,7 +91,7 @@ fn encrypt_metadata_defaults_to_true() {\n fn unknown_keys_are_ignored() {\n     let handler = handler(&source_with_required_keys(\"/Foo 1 /Bar << /Baz (x) >>\"));\n \n-    assert_eq!(handler.owner_key(), KEY_32_BYTES);\n+    assert_eq!(handler.owner_key().as_bytes(), KEY_32_BYTES);\n }\n \n // 必須キーの欠落が MissingRequiredKey になることを確認する",
+          "patchLines": 32,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "7f249655799b3a83df416a6c3dea81d83f4b7eda",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-11T17:29:01+09:00",
+      "subject": "🐛 [Bug Fix]: 所有者鍵と利用者鍵の再ブランド化を防ぐ",
+      "body": "- 生成関数の入力を未ブランドのバイト列か同じ役割の鍵に限定する\n- 両方向の取り違えと同じ役割の再利用を型テストで検査する",
+      "files": [
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 2,
+          "patch": "@@ -4,11 +4,10 @@ import type {\n   CryptFilterMethod,\n   EncryptDictionary,\n   KeyLength,\n-  OwnerKey,\n   StandardAlgorithm,\n   StandardSecurityHandler,\n-  UserKey,\n } from \"../../../index\";\n+import { OwnerKey, UserKey } from \"../../../index\";\n \n test(\"所有者用 /O と利用者用 /U は相互に代入できない\", () => {\n   expectTypeOf<StandardSecurityHandler[\"ownerKey\"]>().toEqualTypeOf<OwnerKey>();\n@@ -19,6 +18,20 @@ test(\"所有者用 /O と利用者用 /U は相互に代入できない\", () =>\n   expectTypeOf<UserKey>().toExtend<Uint8Array>();\n });\n \n+test(\"鍵の生成は生のバイト列と同じ役割の鍵を受け付ける\", () => {\n+  const bytes = new Uint8Array();\n+  const owner = OwnerKey.fromBytes(bytes);\n+  const user = UserKey.fromBytes(bytes);\n+\n+  expectTypeOf(OwnerKey.fromBytes(owner)).toEqualTypeOf<OwnerKey>();\n+  expectTypeOf(UserKey.fromBytes(user)).toEqualTypeOf<UserKey>();\n+\n+  // @ts-expect-error /U を /O として扱うことはできない。\n+  OwnerKey.fromBytes(user);\n+  // @ts-expect-error /O を /U として扱うことはできない。\n+  UserKey.fromBytes(owner);\n+});\n+\n test(\"/V と /R の有効な6組だけを型として表現できる\", () => {\n   expectTypeOf<StandardAlgorithm[\"kind\"]>().toEqualTypeOf<\n     \"V1R2\" | \"V1R3\" | \"V2R3\" | \"V4R4\" | \"V5R5\" | \"V5R6\"",
+          "patchLines": 34,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 2,
+          "patch": "@@ -3,6 +3,8 @@ import type { Brand } from \"../../../utils/brand/index\";\n declare const OwnerKeyBrand: unique symbol;\n declare const UserKeyBrand: unique symbol;\n \n+type UnbrandedBytes = Uint8Array & { readonly __brand?: never };\n+\n /** 暗号化辞書の /O。長さは所有者用の値を使う認証・鍵導出時に検証する。 */\n export type OwnerKey = Brand<Uint8Array, typeof OwnerKeyBrand>;\n \n@@ -11,7 +13,7 @@ export const OwnerKey = {\n    * @param bytes 暗号化辞書の /O から読み取ったバイト列。\n    * @returns 元のバイト列を所有者用として扱う値。\n    */\n-  fromBytes(bytes: Uint8Array): OwnerKey {\n+  fromBytes(bytes: UnbrandedBytes | OwnerKey): OwnerKey {\n     return bytes as OwnerKey;\n   },\n } as const;\n@@ -24,7 +26,7 @@ export const UserKey = {\n    * @param bytes 暗号化辞書の /U から読み取ったバイト列。\n    * @returns 元のバイト列を利用者用として扱う値。\n    */\n-  fromBytes(bytes: Uint8Array): UserKey {\n+  fromBytes(bytes: UnbrandedBytes | UserKey): UserKey {\n     return bytes as UserKey;\n   },\n } as const;",
+          "patchLines": 27,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "d009484a663c055ea908d64e3b982541b09cf75a",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-11T17:29:17+09:00",
+      "subject": "🐛 [Bug Fix]: 旧方式の認証まで所有者鍵と利用者鍵を区別する",
+      "body": "- 長さを検証した /O と /U を別々の借用型で復元と照合に渡す\n- 複数項目が不正なときのエラー優先順を両方の役割で検査する",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 10,
+          "patch": "@@ -10,8 +10,8 @@ use crate::encrypt::aes256_key::{\n use crate::encrypt::algorithm::{KeyLength, StandardAlgorithm};\n use crate::encrypt::key::EncryptKey;\n use crate::encrypt::legacy_key::{\n-    padded_password, LegacyFileKey, LegacyFileKeyError, PADDED_PASSWORD_LEN, PASSWORD_PADDING,\n-    REHASH_COUNT,\n+    padded_password, LegacyFileKey, LegacyFileKeyError, LegacyOwnerKey, PADDED_PASSWORD_LEN,\n+    PASSWORD_PADDING, REHASH_COUNT,\n };\n use crate::encrypt::md5::{Md5, DIGEST_LEN};\n use crate::encrypt::object_key::AuthenticatedObjectState;\n@@ -319,9 +319,9 @@ impl StandardSecurityHandler {\n         let file_id = file_id.ok_or(AuthError::MissingFileId)?;\n         let owner_key = self\n             .owner_key()\n-            .legacy_bytes()\n+            .as_legacy()\n             .map_err(AuthError::from_legacy_error)?;\n-        let user_key = self.user_key().legacy_bytes()?;\n+        let user_key = self.user_key().as_legacy()?;\n \n         let padded_user = match role {\n             PasswordRole::User => padded_password(password),\n@@ -344,7 +344,7 @@ impl StandardSecurityHandler {\n         &self,\n         revision: LegacyRevision,\n         padded_user: &[u8; PADDED_PASSWORD_LEN],\n-        user_entry: &[u8; PADDED_PASSWORD_LEN],\n+        user_key: LegacyUserKey<'_>,\n         file_id: &FileId,\n     ) -> Result<LegacyFileKey, AuthError> {\n         let file_key = self\n@@ -356,7 +356,7 @@ impl StandardSecurityHandler {\n             LegacyRevision::R2 => {\n                 let mut expected = PASSWORD_PADDING;\n                 apply_rc4(file_key.as_bytes(), key_length, &mut expected)?;\n-                ct_eq(&expected, user_entry)\n+                ct_eq(&expected, user_key.0)\n             }\n             LegacyRevision::R3OrR4 => {\n                 let mut md5 = Md5::new();\n@@ -367,7 +367,7 @@ impl StandardSecurityHandler {\n                     apply_rc4_round(file_key.as_bytes(), key_length, round, &mut expected)?;\n                 }\n                 // Algorithm 5 は /U（32 バイト）の先頭 16 バイト（MD5 ダイジェスト長）だけを照合する。\n-                ct_eq_prefix(&expected, user_entry)\n+                ct_eq_prefix(&expected, user_key.0)\n             }\n         };\n \n@@ -382,7 +382,7 @@ impl StandardSecurityHandler {\n         &self,\n         revision: LegacyRevision,\n         password: &[u8],\n-        owner_key: &[u8; PADDED_PASSWORD_LEN],\n+        owner_key: LegacyOwnerKey<'_>,\n     ) -> Result<[u8; PADDED_PASSWORD_LEN], AuthError> {\n         let mut digest = Md5::digest(&padded_password(password));\n         if matches!(revision, LegacyRevision::R3OrR4) {\n@@ -398,7 +398,7 @@ impl StandardSecurityHandler {\n             return Err(AuthError::InvalidKeyLength { length: key_length });\n         };\n \n-        let mut recovered_user = *owner_key;\n+        let mut recovered_user = *owner_key.as_bytes();\n         match revision {\n             LegacyRevision::R2 => {\n                 apply_rc4(owner_rc4_key, key_length, &mut recovered_user)?;\n@@ -462,10 +462,15 @@ fn prepare_aes256_password(password: &[u8]) -> Option<&str> {\n     }\n }\n \n+/// R2〜R4 の利用者パスワード照合に使う、長さを検証済みの /U。\n+#[derive(Clone, Copy)]\n+struct LegacyUserKey<'a>(&'a [u8; PADDED_PASSWORD_LEN]);\n+\n impl UserKey {\n-    fn legacy_bytes(&self) -> Result<&[u8; PADDED_PASSWORD_LEN], AuthError> {\n+    fn as_legacy(&self) -> Result<LegacyUserKey<'_>, AuthError> {\n         self.as_bytes()\n             .try_into()\n+            .map(LegacyUserKey)\n             .map_err(|_| AuthError::InvalidEntryLength {\n                 key: EncryptKey::U,\n                 actual: self.as_bytes().len(),",
+          "patchLines": 85,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/errors.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 24,
+          "deletions": 0,
+          "patch": "@@ -46,6 +46,30 @@ fn legacy_reports_invalid_o_and_u_lengths_separately_from_incorrect_password() {\n     }\n }\n \n+#[test]\n+fn legacy_checks_file_id_before_owner_key_and_owner_key_before_user_key() {\n+    let trailer = parse_trailer(TRAILER);\n+    let broken_owner = replace_hex_entry(R2, EncryptKey::O, \"00\");\n+    let broken_both = replace_hex_entry(&broken_owner, EncryptKey::U, \"\");\n+    let handler = standard_handler(broken_both.as_bytes());\n+\n+    for role in [PasswordRole::User, PasswordRole::Owner] {\n+        assert_eq!(\n+            handler.authenticate_as(role, b\"\", None).unwrap_err(),\n+            AuthError::MissingFileId\n+        );\n+        assert_eq!(\n+            handler\n+                .authenticate_as(role, b\"\", trailer.id())\n+                .unwrap_err(),\n+            AuthError::InvalidEntryLength {\n+                key: EncryptKey::O,\n+                actual: 1,\n+            }\n+        );\n+    }\n+}\n+\n #[test]\n fn r2_verifies_all_32_bytes_of_u_while_r4_ignores_trailing_16_bytes() {\n     let trailer = parse_trailer(TRAILER);",
+          "patchLines": 31,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 17,
+          "deletions": 7,
+          "patch": "@@ -59,14 +59,24 @@ pub enum LegacyFileKeyError {\n     },\n }\n \n+/// R2〜R4 の鍵導出と所有者認証に使う、長さを検証済みの /O。\n+#[derive(Clone, Copy)]\n+pub(super) struct LegacyOwnerKey<'a>(&'a [u8; PADDED_PASSWORD_LEN]);\n+\n+impl<'a> LegacyOwnerKey<'a> {\n+    pub(super) fn as_bytes(self) -> &'a [u8; PADDED_PASSWORD_LEN] {\n+        self.0\n+    }\n+}\n+\n impl OwnerKey {\n-    pub(super) fn legacy_bytes(&self) -> Result<&[u8; PADDED_PASSWORD_LEN], LegacyFileKeyError> {\n+    pub(super) fn as_legacy(&self) -> Result<LegacyOwnerKey<'_>, LegacyFileKeyError> {\n         // Algorithm 3 の /O は 32 バイトに整えたパスワードの暗号化結果。\n-        self.as_bytes()\n-            .try_into()\n-            .map_err(|_| LegacyFileKeyError::InvalidOwnerEntryLength {\n+        self.as_bytes().try_into().map(LegacyOwnerKey).map_err(|_| {\n+            LegacyFileKeyError::InvalidOwnerEntryLength {\n                 actual: self.as_bytes().len(),\n-            })\n+            }\n+        })\n     }\n }\n \n@@ -106,7 +116,7 @@ impl StandardSecurityHandler {\n         };\n \n         let file_id = file_id.ok_or(LegacyFileKeyError::MissingFileId)?;\n-        let owner_key = self.owner_key().legacy_bytes()?;\n+        let owner_key = self.owner_key().as_legacy()?;\n \n         let length = algorithm.key_length();\n         if usize::from(length.bytes()) > DIGEST_LEN {\n@@ -115,7 +125,7 @@ impl StandardSecurityHandler {\n \n         let mut md5 = Md5::new();\n         md5.update(padded);\n-        md5.update(owner_key);\n+        md5.update(owner_key.as_bytes());\n         md5.update(&self.permissions().bits().to_le_bytes());\n         md5.update(file_id.permanent());\n ",
+          "patchLines": 48,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "packages/core/src/__tests__/namespace-export.runtime.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/__tests__/namespace-export.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/content-stream/interpreter/__tests__/interpreter.form-xobject.integration.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/content-stream/resources/__tests__/content-stream-resources.integration.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/document/resources/__tests__/pdf-resources.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/color-space-resources/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/ext-gstate/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/alpha/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/blend-mode/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/soft-mask/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/graphics-state/text-font/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/interpreter/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/marked-content/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/operand-stack/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/operator-registry/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/paint-resources/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/resources/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/content-stream/tokenizer/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/document/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/document/resources/pattern/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/document/resources/shading/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/ext/number/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/ext/string-array/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/ext/uint8-array/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/lexer/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/objects/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/pdf/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/utils/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/utils/interop/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/utils/option/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/index.ts",
+      "to": "packages/core/src/xref/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-store/__tests__/object-store.type-export.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-stream-extractor/body/__tests__/object-stream-body.type-export.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.crypt-filter.test.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.validation.test.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/dictionary-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/crypt-filters/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/error/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/key-length/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/types/byte-offset/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/types/pdf-types/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "to": "packages/core/src/utils/brand/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v1r2/__tests__/v1r2.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v1r3/__tests__/v1r3.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v2r3/__tests__/v2r3.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v4r4/__tests__/v4r4.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v5r5/__tests__/v5r5.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-algorithm/v5r6/__tests__/v5r6.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "to": "packages/core/src/pdf/dictionary-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "to": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "to": "packages/core/src/pdf/encryption/error/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "to": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/errors/error/__tests__/error.basic.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/errors/error/__tests__/error.type-export.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/errors/warning/__tests__/warning.type.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/index.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/free-object-number/__tests__/free-object-number.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.pdf-object.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.pdf-object.test.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/pdf-types/__tests__/pdf-types.type-export.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/__tests__/token.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/utils/brand/__tests__/brand.type.test-d.ts",
+      "to": "packages/core/src/index.ts",
+      "status": "kept"
+    }
+  ]
+}

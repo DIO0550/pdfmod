@@ -1,0 +1,706 @@
+{
+  "version": 1,
+  "pr": 808,
+  "sha": "d009484a663c055ea908d64e3b982541b09cf75a",
+  "overview": {
+    "title": "所有者と利用者の鍵を取り違えた箇所を見つける",
+    "lead": "PDF の暗号化辞書にある /O と /U は、同じ長さのバイト列でも使い道が異なる。辞書から読み取った値が、どの関数に渡せるかを追う。",
+    "before": [
+      {
+        "text": "どちらのフィールドにも同じ種類のバイト列を代入できた。"
+      }
+    ],
+    "after": [
+      {
+        "text": "辞書を読んだ時点で役割を記録し、生成や旧方式の照合でも役割を検査する。"
+      }
+    ]
+  },
+  "commitStories": [
+    {
+      "sha": "f9798f06049ee225a393e3b5eea9bf2ec069e449",
+      "phase": "core",
+      "role": "辞書の二つの値に役割を付ける",
+      "why": "所有者用と利用者用がどちらもバイト配列だったため、フィールド間の代入間違いを検出できなかった。",
+      "notes": [
+        {
+          "path": "packages/core/src/index.ts",
+          "start": 172,
+          "end": 179,
+          "text": "パッケージの入口から二種類の鍵を公開し、利用側もパーサーと同じ型で引数を宣言できる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 7,
+          "end": 10,
+          "text": "公開 API 経由の型を参照し、内部だけで成立する取り決めになることを防ぐ。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 13,
+          "end": 20,
+          "text": "ハンドラが返す型、相互代入の禁止、どちらもバイト列として読めることをチェックする。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "start": 20,
+          "end": 20,
+          "text": "暗号化モジュールの入口で鍵の型と生成関数を再公開する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "start": 1,
+          "end": 7,
+          "text": "二つの固有シンボルで同じバイト配列に異なる役割を付ける。識別子は型検査だけに使う。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "start": 9,
+          "end": 17,
+          "text": "所有者の値には所有者用の型を付けて返す。元の配列をそのまま使い、ここで長さを固定しない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "start": 19,
+          "end": 30,
+          "text": "利用者の値にも独立した型と生成関数を用意する。読み取り時点ではリビジョン固有の検証をしない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+          "start": 5,
+          "end": 13,
+          "text": "暗号化辞書を表す型の二つのフィールドに対応する鍵型を指定する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+          "start": 65,
+          "end": 66,
+          "text": "辞書の /O と /U をそれぞれの生成関数に渡し、読み取った時点で区別する。"
+        }
+      ]
+    },
+    {
+      "sha": "0ad7a8270be08d9ca7b5bbe5603fde5247dfbe83",
+      "phase": "core",
+      "role": "辞書から認証まで役割を受け渡す",
+      "why": "Rust でも解析時に役割を記録し、方式ごとに必要な値と長さを従来のタイミングで検証する。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 12,
+          "end": 12,
+          "text": "AES用の検証をそれぞれの鍵に実装するため、二つの型を取り込む。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 151,
+          "end": 161,
+          "text": "/O と /U の各型から48バイトの参照を得る。エラーにはその型に対応する辞書名を付ける。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 169,
+          "end": 169,
+          "text": "どちらの役割にも必要な /U の長さを先に検証する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 177,
+          "end": 177,
+          "text": "所有者で認証するときに限り /O を取り出す。利用者だけの認証に不要な条件を加えない。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 19,
+          "end": 19,
+          "text": "旧方式での長さ検査を利用者鍵に結び付けるため、その型を読み込む。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 320,
+          "end": 324,
+          "text": "ファイル識別子に続き所有者鍵、利用者鍵を順に検査し、不正な辞書値をパスワード不一致と区別する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 326,
+          "end": 333,
+          "text": "利用者は入力をパディングし、所有者は /O からその値を復元する。どちらも同じ利用者照合へ渡す。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 381,
+          "end": 386,
+          "text": "所有者用の処理は復元した32バイトを返し、照合は呼び出し側に集約する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 401,
+          "end": 401,
+          "text": "RC4 が書き換える作業配列には、所有者鍵の内容をコピーして辞書を保護する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 413,
+          "end": 413,
+          "text": "復元した利用者パスワードを返し、通常の鍵導出に使えるようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 465,
+          "end": 474,
+          "text": "/U を32バイトの参照へ変換する。長さが合わないときは /U と実際の長さを返す。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "start": 36,
+          "end": 43,
+          "text": "空の /O と有効な /U を用意し、R5 の利用者指定で既知のファイル鍵が得られることを確認する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "start": 44,
+          "end": 53,
+          "text": "明示したパスワードの自動認証は所有者から試すため、同じ辞書でも /O の長さエラーを返す。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "start": 7,
+          "end": 7,
+          "text": "旧方式の鍵導出で使う所有者鍵を読み込む。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "start": 62,
+          "end": 72,
+          "text": "/O の32バイト検証を所有者鍵に置き、失敗時に実際の長さを記録する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "start": 109,
+          "end": 109,
+          "text": "ファイル識別子の後に /O を検証し、従来のエラー優先順を保つ。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "start": 118,
+          "end": 118,
+          "text": "検証した所有者鍵をパディング済みパスワードの直後に MD5 へ入力する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key/tests/vectors.rs",
+          "start": 97,
+          "end": 97,
+          "text": "R2 の既知ベクトルでは /U の全32バイトを比較する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key/tests/vectors.rs",
+          "start": 112,
+          "end": 112,
+          "text": "R3・R4 の既知ベクトルでは仕様上有効な先頭16バイトを比較する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/standard.rs",
+          "start": 15,
+          "end": 29,
+          "text": "所有者鍵が辞書から取り出した配列を所有し、読み取り専用の参照を公開する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/standard.rs",
+          "start": 31,
+          "end": 46,
+          "text": "利用者鍵にも別の構造体を与え、同じバイト表現でも所有者鍵と取り違えられないようにする。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/standard.rs",
+          "start": 56,
+          "end": 57,
+          "text": "ハンドラは二つの値をそれぞれ固有の型で保持する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/standard.rs",
+          "start": 78,
+          "end": 87,
+          "text": "必須項目の読み取りで得た配列を対応する型へ移し、解析時に新たな長さ検証を加えない。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/standard.rs",
+          "start": 109,
+          "end": 115,
+          "text": "公開アクセサは型付き参照を返し、配列の所有権をハンドラに保つ。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/keys.rs",
+          "start": 35,
+          "end": 38,
+          "text": "十六進文字列とリテラル文字列を渡し、辞書の両方の値が元のバイトを保持することを確認する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/keys.rs",
+          "start": 48,
+          "end": 48,
+          "text": "8バイトの /O を読み取れることを検査し、長さの判定が認証時に行われる契約を保つ。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/keys.rs",
+          "start": 94,
+          "end": 94,
+          "text": "余分な辞書項目があっても /O の内容が正しく読み取れることを確認する。"
+        }
+      ]
+    },
+    {
+      "sha": "7f249655799b3a83df416a6c3dea81d83f4b7eda",
+      "phase": "core",
+      "role": "生成時の役割の付け替えを防ぐ",
+      "why": "型付きの鍵もバイト配列として使えるため、生成関数の引数にも役割の制約が必要だった。",
+      "notes": [
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 10,
+          "end": 10,
+          "text": "公開されている生成関数を呼び出すため、テストで値としてインポートする。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 21,
+          "end": 27,
+          "text": "生の配列を渡して各役割の鍵を作り、同じ役割で再利用した結果の型を検証する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 29,
+          "end": 32,
+          "text": "反対役割の生成関数へ渡す二通りの呼び出しではコンパイルエラーを期待する。誤って通るとテストが失敗する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "start": 6,
+          "end": 6,
+          "text": "任意プロパティに never を指定し、ブランドが付いた値を未分類のバイト列として扱えないようにする。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "start": 16,
+          "end": 16,
+          "text": "所有者鍵の生成では、生の配列か既に所有者と分かっている鍵を受け付ける。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "start": 29,
+          "end": 29,
+          "text": "利用者鍵の生成にも同じ条件を適用し、所有者鍵からの付け替えを拒否する。"
+        }
+      ]
+    },
+    {
+      "sha": "d009484a663c055ea908d64e3b982541b09cf75a",
+      "phase": "core",
+      "role": "長さの検証後も二つの役割を区別する",
+      "why": "旧方式では二つの値が同じ32バイト長になる。復元と照合まで別の借用型を渡して取り違えを防ぐ。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 13,
+          "end": 14,
+          "text": "復元処理が検証済みの所有者鍵を指定できるように、借用型を読み込む。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 322,
+          "end": 324,
+          "text": "長さを調べた結果を役割別の参照で受け取る。検証順は識別子、所有者鍵、利用者鍵の順。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 347,
+          "end": 347,
+          "text": "利用者照合の引数を専用型にし、所有者鍵を渡す呼び出しを型エラーにする。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 359,
+          "end": 359,
+          "text": "R2 は利用者鍵から参照した32バイトすべてを比較する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 370,
+          "end": 370,
+          "text": "R3・R4 は利用者鍵の先頭だけを比較する。比較範囲は各方式の既存規則に従う。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 385,
+          "end": 385,
+          "text": "所有者パスワードからの復元は所有者鍵の参照だけを受け取る。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 401,
+          "end": 401,
+          "text": "復号用作業配列を作る箇所で所有者鍵のバイトを取り出す。借用型の導入による配列コピーは増えない。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 465,
+          "end": 473,
+          "text": "利用者鍵の32バイト検証に成功した場合だけ専用の借用型を作る。エラー経路は元の辞書名と長さを保つ。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/errors.rs",
+          "start": 49,
+          "end": 54,
+          "text": "/O と /U を同時に不正にした R2 の辞書を用意する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/errors.rs",
+          "start": 56,
+          "end": 70,
+          "text": "所有者・利用者の双方で、識別子が欠けていればそれを、識別子があれば /O の長さを先に報告することを確認する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "start": 62,
+          "end": 70,
+          "text": "固定長配列の参照を所有者用の構造体で包む。必要な処理だけが内部のバイトを借りる。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "start": 73,
+          "end": 79,
+          "text": "/O が正確に32バイトなら検証済みの所有者鍵を返す。長さが合わなければ実際の長さを含む従来のエラーを返す。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "start": 119,
+          "end": 119,
+          "text": "ファイル鍵の導出でも同じ所有者鍵の検証を使う。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "start": 128,
+          "end": 128,
+          "text": "ハッシュに入力する直前で検証済み /O からバイト列を得る。入力順と内容を維持する。"
+        }
+      ]
+    }
+  ],
+  "impact": {
+    "title": "同じパスワードで開ける文書を保つ",
+    "lead": "型を検査する開発時点で、所有者と利用者の値の取り違えに気付ける。",
+    "kept": [
+      {
+        "text": "正しいパスワードで同じ権限とファイル鍵が得られる。"
+      },
+      {
+        "text": "旧方式で複数の辞書項目が壊れているときも、最初に通知するエラーは同じ。"
+      }
+    ]
+  },
+  "primers": [
+    {
+      "kind": "language",
+      "id": "brand",
+      "category": "TypeScript",
+      "label": "配列に役割を付ける",
+      "gist": "同じバイト配列に、型検査でだけ使う印を付ける。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "const owner = OwnerKey.fromBytes(bytes);\nOwnerKey.fromBytes(owner); // 同じ役割"
+        },
+        {
+          "kind": "text",
+          "text": "縦線 | はどちらかの型を受け取るという意味。? はプロパティを省略でき、never はその値を用意できないことを表す。未分類の配列に利用者の印が付いていれば、この入力条件には合わない。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+            "start": 3,
+            "end": 18,
+            "text": "declare const OwnerKeyBrand: unique symbol;\ndeclare const UserKeyBrand: unique symbol;\n\ntype UnbrandedBytes = Uint8Array & { readonly __brand?: never };\n\n/** 暗号化辞書の /O。長さは所有者用の値を使う認証・鍵導出時に検証する。 */\nexport type OwnerKey = Brand<Uint8Array, typeof OwnerKeyBrand>;\n\nexport const OwnerKey = {\n  /**\n   * @param bytes 暗号化辞書の /O から読み取ったバイト列。\n   * @returns 元のバイト列を所有者用として扱う値。\n   */\n  fromBytes(bytes: UnbrandedBytes | OwnerKey): OwnerKey {\n    return bytes as OwnerKey;\n  },"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "所有者用の生成関数は元の配列をそのまま返すため、コピーも認証時の追加処理も生じない。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "text": "所有者用の生成関数は元の配列をそのまま返すため、コピーも認証時の追加処理も生じない。",
+          "lineRange": {
+            "start": 3,
+            "end": 18
+          }
+        }
+      ]
+    },
+    {
+      "kind": "language",
+      "id": "borrow",
+      "category": "Rust",
+      "label": "固定長配列を借りる",
+      "gist": "配列の参照を役割別の構造体に収める。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "struct Owner<'a>(&'a [u8; 32]);\nstruct User<'a>(&'a [u8; 32]);"
+        },
+        {
+          "kind": "text",
+          "text": "& はデータを借りる記号で、角括弧の中は要素の型と個数を示す。ライフタイムは借用元より長く参照が生きないための指定。二つの構造体は中身が同じでも別の引数型になる。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+            "start": 62,
+            "end": 80,
+            "text": "/// R2〜R4 の鍵導出と所有者認証に使う、長さを検証済みの /O。\n#[derive(Clone, Copy)]\npub(super) struct LegacyOwnerKey<'a>(&'a [u8; PADDED_PASSWORD_LEN]);\n\nimpl<'a> LegacyOwnerKey<'a> {\n    pub(super) fn as_bytes(self) -> &'a [u8; PADDED_PASSWORD_LEN] {\n        self.0\n    }\n}\n\nimpl OwnerKey {\n    pub(super) fn as_legacy(&self) -> Result<LegacyOwnerKey<'_>, LegacyFileKeyError> {\n        // Algorithm 3 の /O は 32 バイトに整えたパスワードの暗号化結果。\n        self.as_bytes().try_into().map(LegacyOwnerKey).map_err(|_| {\n            LegacyFileKeyError::InvalidOwnerEntryLength {\n                actual: self.as_bytes().len(),\n            }\n        })\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "検証で32バイトの配列を借りることができた場合だけ、その参照を所有者の型で包む。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+          "text": "検証で32バイトの配列を借りることができた場合だけ、その参照を所有者の型で包む。",
+          "lineRange": {
+            "start": 62,
+            "end": 80
+          }
+        }
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "pdf",
+      "category": "PDF · 標準セキュリティハンドラ",
+      "label": "暗号化辞書の二つの値",
+      "gist": "/O は所有者認証、/U は利用者の照合に使われる辞書値。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Filter /Standard /V 1 /R 2\n   /O <…> /U <…> /P -4 >>"
+        },
+        {
+          "kind": "text",
+          "text": "山括弧は十六進バイト列。例の省略記号は実際にはバイト列で、R2 の /O と /U はどちらも32バイト。所有者認証では /O から利用者用のパディング済みパスワードを復元し、次に /U で照合する。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/auth.rs",
+            "start": 318,
+            "end": 334,
+            "text": "    ) -> Result<AuthenticatedFileKey<'_>, AuthError> {\n        let file_id = file_id.ok_or(AuthError::MissingFileId)?;\n        let owner_key = self\n            .owner_key()\n            .as_legacy()\n            .map_err(AuthError::from_legacy_error)?;\n        let user_key = self.user_key().as_legacy()?;\n\n        let padded_user = match role {\n            PasswordRole::User => padded_password(password),\n            PasswordRole::Owner => {\n                self.recover_padded_user_password(revision, password, owner_key)?\n            }\n        };\n        let key =\n            self.authenticate_legacy_padded_user(revision, &padded_user, user_key, file_id)?;\n"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "未指定のパスワードと明示パスワードで既存の試行順を維持する。この抜粋は一つの役割が選ばれた後の処理。"
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-1:2008 §7.6.3.3–4、Algorithm 2・6・7。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "text": "未指定のパスワードと明示パスワードで既存の試行順を維持する。この抜粋は一つの役割が選ばれた後の処理。",
+          "lineRange": {
+            "start": 318,
+            "end": 334
+          }
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "aes",
+      "category": "Rust · 認証",
+      "label": "必要な鍵だけを検証する",
+      "gist": "R5・R6 は利用者だけを指定した場合、所有者用の辞書値を照合に使わない。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "利用者指定 → /U と /UE\n所有者指定 → /U と /O と /OE"
+        },
+        {
+          "kind": "text",
+          "text": "/U はどちらの分岐でも先に調べる。所有者側ではこの値もハッシュの入力に使う。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 163,
+            "end": 181,
+            "text": "impl<'a> PasswordEntry<'a> {\n    fn from_handler(\n        handler: &'a StandardSecurityHandler,\n        keys: &'a AesKeyMaterial,\n        role: PasswordRole,\n    ) -> Result<Self, Aes256FileKeyError> {\n        let user = handler.user_key().aes256_bytes()?;\n        match role {\n            PasswordRole::User => Ok(Self {\n                value: user,\n                encrypted_key: fixed_entry(EncryptKey::UE, &keys.user_encrypted_key)?,\n                user_data: &[],\n            }),\n            PasswordRole::Owner => Ok(Self {\n                value: handler.owner_key().aes256_bytes()?,\n                encrypted_key: fixed_entry(EncryptKey::OE, &keys.owner_encrypted_key)?,\n                user_data: user,\n            }),\n        }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "利用者の分岐だけを通ると、不正な /O があっても正しい利用者パスワードでファイル鍵が得られる。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "text": "利用者の分岐だけを通ると、不正な /O があっても正しい利用者パスワードでファイル鍵が得られる。",
+          "lineRange": {
+            "start": 163,
+            "end": 181
+          }
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "types",
+      "label": "公開 API の型",
+      "file": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts"
+    },
+    {
+      "id": "legacy",
+      "label": "旧方式の検証順",
+      "file": "rust/crates/core/src/encrypt/auth/tests/errors.rs"
+    },
+    {
+      "id": "aes",
+      "label": "AES の役割別認証",
+      "file": "rust/crates/core/src/encrypt/auth/tests/aes256.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "factories",
+      "suite": "types",
+      "name": "鍵の生成は生のバイト列と同じ役割の鍵を受け付ける",
+      "when": "未分類、同じ役割、反対の役割をそれぞれ生成関数に渡す。",
+      "then": "取り違えた二方向の呼び出しだけが型エラーになる。",
+      "why": "生成関数を経由した役割の付け替えを検出するため。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+        "start": 21,
+        "end": 33,
+        "text": "test(\"鍵の生成は生のバイト列と同じ役割の鍵を受け付ける\", () => {\n  const bytes = new Uint8Array();\n  const owner = OwnerKey.fromBytes(bytes);\n  const user = UserKey.fromBytes(bytes);\n\n  expectTypeOf(OwnerKey.fromBytes(owner)).toEqualTypeOf<OwnerKey>();\n  expectTypeOf(UserKey.fromBytes(user)).toEqualTypeOf<UserKey>();\n\n  // @ts-expect-error /U を /O として扱うことはできない。\n  OwnerKey.fromBytes(user);\n  // @ts-expect-error /O を /U として扱うことはできない。\n  UserKey.fromBytes(owner);\n});"
+      },
+      "commit": "7f249655799b3a83df416a6c3dea81d83f4b7eda",
+      "given": "型情報のないバイト列と役割の異なる二つの鍵。",
+      "techniques": [
+        "error"
+      ]
+    },
+    {
+      "id": "priority",
+      "suite": "legacy",
+      "name": "legacy_checks_file_id_before_owner_key_and_owner_key_before_user_key",
+      "when": "二つの辞書値が不正な状態で識別子を付け外しし、両役割の認証を試す。",
+      "then": "識別子がなければ識別子のエラー、あれば所有者鍵の長さエラーを返す。",
+      "why": "複数の不正がある文書でエラーの優先順位が変わるのを検出するため。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/auth/tests/errors.rs",
+        "start": 49,
+        "end": 71,
+        "text": "#[test]\nfn legacy_checks_file_id_before_owner_key_and_owner_key_before_user_key() {\n    let trailer = parse_trailer(TRAILER);\n    let broken_owner = replace_hex_entry(R2, EncryptKey::O, \"00\");\n    let broken_both = replace_hex_entry(&broken_owner, EncryptKey::U, \"\");\n    let handler = standard_handler(broken_both.as_bytes());\n\n    for role in [PasswordRole::User, PasswordRole::Owner] {\n        assert_eq!(\n            handler.authenticate_as(role, b\"\", None).unwrap_err(),\n            AuthError::MissingFileId\n        );\n        assert_eq!(\n            handler\n                .authenticate_as(role, b\"\", trailer.id())\n                .unwrap_err(),\n            AuthError::InvalidEntryLength {\n                key: EncryptKey::O,\n                actual: 1,\n            }\n        );\n    }\n}"
+      },
+      "commit": "d009484a663c055ea908d64e3b982541b09cf75a",
+      "given": "所有者鍵は1バイト、利用者鍵は空の R2 辞書。",
+      "techniques": [
+        "error",
+        "boundary"
+      ]
+    },
+    {
+      "id": "select",
+      "suite": "aes",
+      "name": "r5_user_authentication_accepts_an_invalid_owner_key_length",
+      "when": "空の所有者鍵を含む文書で利用者指定と自動認証を比較する。",
+      "then": "利用者指定は既知のファイル鍵を返し、所有者から試す自動認証は所有者鍵の不正を報告する。",
+      "why": "別の役割の鍵にまで早く検証を掛けてしまう変更を検出するため。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+        "start": 36,
+        "end": 52,
+        "text": "#[test]\nfn r5_user_authentication_accepts_an_invalid_owner_key_length() {\n    let source = replace_hex_entry(R5, EncryptKey::O, \"\");\n    let handler = standard_handler(source.as_bytes());\n\n    let user = handler\n        .authenticate_as(PasswordRole::User, b\"user-r5\", None)\n        .expect(\"利用者認証には /O を使わない\");\n    assert_eq!(user.as_bytes(), R5_KEY);\n\n    assert_eq!(\n        handler.authenticate(Some(b\"user-r5\"), None).unwrap_err(),\n        AuthError::InvalidEntryLength {\n            key: EncryptKey::O,\n            actual: 0,\n        }\n    );"
+      },
+      "commit": "0ad7a8270be08d9ca7b5bbe5603fde5247dfbe83",
+      "given": "正しい利用者鍵と空の所有者鍵を持つ R5 辞書。",
+      "techniques": [
+        "error"
+      ]
+    }
+  ],
+  "concepts": [
+    {
+      "path": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "name": "辞書の読み取り",
+      "role": "PDF の各キーから対応する役割の値を作る。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "name": "役割付きバイト列",
+      "role": "生成時に適切な役割だけを受け付ける。"
+    },
+    {
+      "path": "rust/crates/core/src/encrypt/auth.rs",
+      "name": "パスワードの照合",
+      "role": "選んだ役割に対応する手順でファイル鍵を照合する。"
+    },
+    {
+      "path": "rust/crates/core/src/encrypt/legacy_key.rs",
+      "name": "旧方式のファイル鍵",
+      "role": "所有者鍵を検証してからファイル鍵を導出する。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "classify",
+      "from": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "to": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "kind": "qry",
+      "name": "辞書の値に役割を付ける",
+      "code": "OwnerKey.fromBytes / UserKey.fromBytes",
+      "via": "call",
+      "payload": "辞書から読んだバイト列",
+      "returns": "対応する役割のバイト列"
+    },
+    {
+      "id": "derive",
+      "from": "rust/crates/core/src/encrypt/auth.rs",
+      "to": "rust/crates/core/src/encrypt/legacy_key.rs",
+      "kind": "qry",
+      "name": "旧方式のファイル鍵を導出する",
+      "code": "derive_legacy_file_key_from_padded",
+      "via": "call",
+      "payload": "32バイトのパスワードと識別子",
+      "returns": "ファイル鍵または辞書エラー"
+    }
+  ],
+  "flows": [
+    {
+      "id": "parse",
+      "label": "辞書を読み取るとき",
+      "steps": [
+        "classify"
+      ]
+    },
+    {
+      "id": "authenticate",
+      "label": "旧方式で照合するとき",
+      "steps": [
+        "derive"
+      ]
+    }
+  ]
+}
