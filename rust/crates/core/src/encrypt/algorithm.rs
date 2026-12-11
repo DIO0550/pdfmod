@@ -221,7 +221,20 @@ pub struct AesKeyMaterial {
     pub owner_encrypted_key: OwnerEncryptedKey,
     /// `/UE` — 利用者用の暗号化ファイル鍵。
     pub user_encrypted_key: UserEncryptedKey,
-    /// `/Perms` — 権限の暗号化コピー。
+    /// `/Perms` — 権限の暗号化コピー。旧 `Vec<u8>` フィールドからの破壊的変更。
+    /// 手動構築には `bytes.into()`、長さの取得には `as_bytes().len()` を使う。
+    ///
+    /// ```
+    /// use pdfmod_core::encrypt::algorithm::AesKeyMaterial;
+    ///
+    /// let bytes = vec![0x80];
+    /// let keys = AesKeyMaterial {
+    ///     owner_encrypted_key: Vec::new().into(),
+    ///     user_encrypted_key: Vec::new().into(),
+    ///     perms: bytes.into(),
+    /// };
+    /// assert_eq!(keys.perms.as_bytes().len(), 1);
+    /// ```
     pub perms: EncryptedPermissions,
 }
 

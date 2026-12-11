@@ -45,8 +45,8 @@ export type EncryptedPermissions = Brand<
 
 export const EncryptedPermissions = {
   /**
-   * @param bytes 暗号化辞書の /Perms から読み取ったバイト列。
-   * @returns コピーせずに権限ブロックとして扱う値。長さは認証時に検証する。
+   * @param bytes 暗号化辞書の /Perms から読み取った任意長のバイト列。
+   * @returns 元の配列。AES-256 鍵導出に使う側が16バイトであることを確認する。
    */
   fromBytes(
     bytes: Unbranded<Uint8Array> | EncryptedPermissions,

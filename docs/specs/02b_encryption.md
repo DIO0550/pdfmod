@@ -172,6 +172,19 @@ ISO 32000-1 表 20（共通）・表 21（標準ハンドラ）に基づく主�
 | 未対応時の検証範囲 | 未対応の `/V`×`/R` は `/V`・`/R` の型を検証したうえで生辞書を保持する。未対応ハンドラは `/Filter` のみ検証する |
 | TS 版のエラー位置情報 | `EncryptError` はキーのパスと呼び出し側が渡した辞書の開始位置を保持する（個々の値の位置は取得しない） |
 
+### 6.3 公開 API の移行 — 暗号化権限ブロック
+
+`AesKeyMaterial.perms` は両言語とも `EncryptedPermissions` 型になりました。従来の型で手動構築するコードには修正が必要となる、破壊的変更です。
+
+| 操作 | 以前 | 今回から |
+| --- | --- | --- |
+| Rust で `bytes: Vec<u8>` を格納 | `perms: bytes` | `perms: bytes.into()` |
+| Rust で長さを読む | `keys.perms.len()` | `keys.perms.as_bytes().len()` |
+| Rust で元の配列を取り出す | `let bytes = keys.perms;` | `let bytes = keys.perms.into_bytes();` |
+| TypeScript で `bytes: Uint8Array` を格納 | `perms: bytes` | `perms: EncryptedPermissions.fromBytes(bytes)` |
+
+TypeScript の生成関数は `@pdfmod/core` からインポートできます。生成関数と辞書解析は任意長のバイト列をそのまま保持します。現在の TypeScript 版はパスワード認証を提供していないため、暗号文を AES-256 の鍵導出に使う側が `keys.perms.length === 16` を確認します。Rust の認証では、パスワードを照合する前に長さを検証し、候補鍵を得てから復号した内容を検証します。
+
 ---
 
 ## 7. 旧リビジョンの鍵導出に使う MD5

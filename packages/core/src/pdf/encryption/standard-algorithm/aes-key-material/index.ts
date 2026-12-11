@@ -44,6 +44,11 @@ export const UserEncryptedKey = {
 export type AesKeyMaterial = {
   readonly ownerEncryptedKey: OwnerEncryptedKey;
   readonly userEncryptedKey: UserEncryptedKey;
+  /**
+   * /Perms の暗号文。旧 Uint8Array フィールドからの破壊的変更。
+   * 手動構築では `perms: EncryptedPermissions.fromBytes(bytes)` とする。
+   * 辞書解析は任意長を保持する。AES-256 鍵導出に使う側が16バイトであることを確認する。
+   */
   readonly perms: EncryptedPermissions;
 };
 
