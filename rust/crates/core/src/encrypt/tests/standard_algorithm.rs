@@ -1,5 +1,7 @@
 use super::{encrypt, encrypt_err};
-use crate::encrypt::algorithm::{KeyLength, StandardAlgorithm};
+use crate::encrypt::algorithm::{
+    KeyLength, OwnerEncryptedKey, StandardAlgorithm, UserEncryptedKey,
+};
 use crate::encrypt::error::EncryptErrorKind;
 use crate::encrypt::key::{EncryptKey, EncryptKeyPath};
 use crate::encrypt::EncryptDictionary;
@@ -132,8 +134,8 @@ fn v5_dictionaries_keep_aes_key_material() {
         else {
             panic!("expected a /V 5 combination for /R {revision}");
         };
-        assert_eq!(keys.owner_encrypted_key, b"owner-encrypted");
-        assert_eq!(keys.user_encrypted_key, b"user-encrypted");
+        assert_eq!(keys.owner_encrypted_key.as_bytes(), b"owner-encrypted");
+        assert_eq!(keys.user_encrypted_key.as_bytes(), b"user-encrypted");
         assert_eq!(keys.perms, b"perms-copy");
         assert_eq!(algorithm.key_length(), KeyLength::BITS_256);
         assert_eq!(
@@ -197,4 +199,20 @@ fn standard_dictionary_with_non_integer_version_is_rejected() {
             actual: ObjectKind::Name,
         }
     );
+}
+
+#[test]
+fn encrypted_file_keys_return_the_original_owned_buffers() {
+    let owner_bytes = b"owner".to_vec();
+    let user_bytes = b"user".to_vec();
+    let owner_ptr = owner_bytes.as_ptr();
+    let user_ptr = user_bytes.as_ptr();
+
+    let owner = OwnerEncryptedKey::from(owner_bytes).into_bytes();
+    let user = UserEncryptedKey::from(user_bytes).into_bytes();
+
+    assert_eq!(owner.as_ptr(), owner_ptr);
+    assert_eq!(owner, b"owner");
+    assert_eq!(user.as_ptr(), user_ptr);
+    assert_eq!(user, b"user");
 }

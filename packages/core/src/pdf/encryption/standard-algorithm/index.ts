@@ -10,7 +10,11 @@ import { V4R4 } from "./v4r4/index";
 import { V5R5 } from "./v5r5/index";
 import { V5R6 } from "./v5r6/index";
 
-export { AesKeyMaterial } from "./aes-key-material/index";
+export {
+  AesKeyMaterial,
+  OwnerEncryptedKey,
+  UserEncryptedKey,
+} from "./aes-key-material/index";
 export { V1R2 } from "./v1r2/index";
 export { V1R3 } from "./v1r3/index";
 export { V2R3 } from "./v2r3/index";

@@ -6,7 +6,7 @@ use std::fmt;
 
 use self::hash::Revision;
 use super::aes::Aes;
-use super::algorithm::{AesKeyMaterial, StandardAlgorithm};
+use super::algorithm::{AesKeyMaterial, OwnerEncryptedKey, StandardAlgorithm, UserEncryptedKey};
 use super::key::EncryptKey;
 use super::permissions::Permissions;
 use super::standard::{OwnerKey, StandardSecurityHandler, UserKey};
@@ -111,11 +111,11 @@ impl StandardSecurityHandler {
             }
         };
 
-        let entry = PasswordEntry::from_handler(self, keys, role)?;
+        let material = Aes256PasswordMaterial::from_handler(self, keys, role)?;
         let perms = fixed_entry::<PERMS_LEN>(EncryptKey::Perms, &keys.perms)?;
         let bytes = prepared_password.as_bytes();
         let password = bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes);
-        let key = entry.unlock(revision, password)?;
+        let key = material.unlock(revision, password)?;
         Aes256FileKey::verify_permissions(key, perms, self.permissions(), self.encrypt_metadata())
     }
 
@@ -135,14 +135,14 @@ impl StandardSecurityHandler {
                 return Err(Aes256FileKeyError::UnsupportedRevision);
             }
         };
-        let _ = PasswordEntry::from_handler(self, keys, role)?;
+        let _ = Aes256PasswordMaterial::from_handler(self, keys, role)?;
         let _ = fixed_entry::<PERMS_LEN>(EncryptKey::Perms, &keys.perms)?;
         Ok(())
     }
 }
 
 /// 一方の役割の検証値・暗号化ファイル鍵と、ハッシュに加える利用者情報をまとめて借りる。
-struct PasswordEntry<'a> {
+struct Aes256PasswordMaterial<'a> {
     value: &'a [u8; ENTRY_LEN],
     encrypted_key: &'a [u8; KEY_LEN],
     user_data: &'a [u8],
@@ -160,25 +160,44 @@ impl UserKey {
     }
 }
 
-impl<'a> PasswordEntry<'a> {
+impl<'a> Aes256PasswordMaterial<'a> {
     fn from_handler(
         handler: &'a StandardSecurityHandler,
         keys: &'a AesKeyMaterial,
         role: PasswordRole,
     ) -> Result<Self, Aes256FileKeyError> {
-        let user = handler.user_key().aes256_bytes()?;
         match role {
-            PasswordRole::User => Ok(Self {
-                value: user,
-                encrypted_key: fixed_entry(EncryptKey::UE, &keys.user_encrypted_key)?,
-                user_data: &[],
-            }),
-            PasswordRole::Owner => Ok(Self {
-                value: handler.owner_key().aes256_bytes()?,
-                encrypted_key: fixed_entry(EncryptKey::OE, &keys.owner_encrypted_key)?,
-                user_data: user,
-            }),
+            PasswordRole::User => Self::for_user(handler.user_key(), &keys.user_encrypted_key),
+            PasswordRole::Owner => Self::for_owner(
+                handler.user_key(),
+                handler.owner_key(),
+                &keys.owner_encrypted_key,
+            ),
         }
+    }
+
+    fn for_user(
+        user: &'a UserKey,
+        encrypted_key: &'a UserEncryptedKey,
+    ) -> Result<Self, Aes256FileKeyError> {
+        Ok(Self {
+            value: user.aes256_bytes()?,
+            encrypted_key: fixed_entry(EncryptKey::UE, encrypted_key.as_bytes())?,
+            user_data: &[],
+        })
+    }
+
+    fn for_owner(
+        user: &'a UserKey,
+        owner: &'a OwnerKey,
+        encrypted_key: &'a OwnerEncryptedKey,
+    ) -> Result<Self, Aes256FileKeyError> {
+        let user_data = user.aes256_bytes()?;
+        Ok(Self {
+            value: owner.aes256_bytes()?,
+            encrypted_key: fixed_entry(EncryptKey::OE, encrypted_key.as_bytes())?,
+            user_data,
+        })
     }
 
     fn unlock(

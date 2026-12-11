@@ -21,7 +21,9 @@ export { OwnerKey, UserKey } from "./password-keys/index";
 export { Permissions } from "./permissions/index";
 export {
   AesKeyMaterial,
+  OwnerEncryptedKey,
   StandardAlgorithm,
+  UserEncryptedKey,
   V1R2,
   V1R3,
   V2R3,
