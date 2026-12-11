@@ -1,0 +1,99 @@
+{
+  "version": 2,
+  "pr": 811,
+  "headBranch": "refactor/aes256-key-derivation",
+  "baseBranch": "main",
+  "mergeBase": "fde11e7b8b24b2d4ffadafd2a61302acead79c2a",
+  "head": "daf6f488b2a5811f29048c9d0259f3adc8e080f6",
+  "groups": [
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 13,
+          "deletions": 22,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 8,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 23,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/encrypt/auth.rs"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+        "name": "r5_invalid_utf8_still_reports_a_malformed_user_key_on_fallback"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/encrypt/aes256_key.rs",
+      "rust/crates/core/src/encrypt/auth.rs",
+      "rust/crates/core/src/encrypt/auth/tests/aes256.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "daf6f488b2a5811f29048c9d0259f3adc8e080f6",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-11T21:25:31+09:00",
+      "subject": "♻️ [Refactoring]: AES-256 認証の辞書検証を一本化する",
+      "body": "- 役割別の辞書検証とパスワード照合の順序を鍵導出の内部で管理する\n- 不正な UTF-8 で利用者へ再試行した場合の /UE の長さエラーを確認する\n\n背景:\n辞書項目の選択と長さ検証が、パスワードを UTF-8 として準備できた場合と\nできなかった場合の二か所にあり、検証項目を変更すると差が生じ得た。\n\n採用理由:\n準備結果をそのまま鍵導出に渡し、辞書を調べた後でパスワードの結果を扱う。\n公開入口からは準備済み文字列を渡し、役割間では従来どおり準備結果を共有する。\n\n影響とトレードオフ:\n公開 API、試行順、検証エラーの優先順位を維持する。内部の None が不正な\nUTF-8 を表すことを、空パスワードとの違いを含めて引数のそばに記した。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 13,
+          "deletions": 22,
+          "patch": "@@ -110,6 +110,15 @@ impl StandardSecurityHandler {\n         &self,\n         role: PasswordRole,\n         prepared_password: &str,\n+    ) -> Result<Aes256FileKey, Aes256FileKeyError> {\n+        self.derive_aes256_file_key_from_utf8(role, Some(prepared_password))\n+    }\n+\n+    /// UTF-8 として準備できなかったパスワードは `None`、空のパスワードは `Some(\"\")`。\n+    pub(super) fn derive_aes256_file_key_from_utf8(\n+        &self,\n+        role: PasswordRole,\n+        utf8_password: Option<&str>,\n     ) -> Result<Aes256FileKey, Aes256FileKeyError> {\n         let (revision, keys) = match self.algorithm() {\n             StandardAlgorithm::V5R5 { keys, .. } => (Revision::R5, keys),\n@@ -124,32 +133,14 @@ impl StandardSecurityHandler {\n \n         let material = Aes256PasswordMaterial::from_handler(self, keys, role)?;\n         let perms = keys.perms.aes256_block()?;\n-        let bytes = prepared_password.as_bytes();\n+        // パスワードの UTF-8 が不正でも、この役割で使う辞書項目の破損を先に報告する。\n+        let bytes = utf8_password\n+            .ok_or(Aes256FileKeyError::IncorrectPassword)?\n+            .as_bytes();\n         let password = bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes);\n         let key = material.unlock(revision, password)?;\n         perms.verify_file_key(key, self.permissions(), self.encrypt_metadata())\n     }\n-\n-    /// 指定した役割の R5・R6 認証に必要な辞書項目（`/U` `/O` `/UE` `/OE` `/Perms`）の長さを検証する。\n-    ///\n-    /// パスワード文字列の UTF-8 判定より先に構造エラーを検出するために使用する。\n-    pub(super) fn validate_aes256_entries(\n-        &self,\n-        role: PasswordRole,\n-    ) -> Result<(), Aes256FileKeyError> {\n-        let keys = match self.algorithm() {\n-            StandardAlgorithm::V5R5 { keys, .. } | StandardAlgorithm::V5R6 { keys, .. } => keys,\n-            StandardAlgorithm::V1R2\n-            | StandardAlgorithm::V1R3\n-            | StandardAlgorithm::V2R3 { .. }\n-            | StandardAlgorithm::V4R4 { .. } => {\n-                return Err(Aes256FileKeyError::UnsupportedRevision);\n-            }\n-        };\n-        let _ = Aes256PasswordMaterial::from_handler(self, keys, role)?;\n-        let _ = keys.perms.aes256_block()?;\n-        Ok(())\n-    }\n }\n \n /// 一方の役割の検証値・暗号化ファイル鍵と、ハッシュに加える利用者情報をまとめて借りる。",
+          "patchLines": 53,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 8,
+          "patch": "@@ -418,15 +418,8 @@ impl StandardSecurityHandler {\n         role: PasswordRole,\n         prepared: Option<&str>,\n     ) -> Result<AuthenticatedFileKey<'_>, AuthError> {\n-        let Some(prepared) = prepared else {\n-            // 不正な UTF-8 入力でも辞書項目の長さ不正（構造破損）を隠さないよう先に検証する。\n-            self.validate_aes256_entries(role)\n-                .map_err(AuthError::from_aes256_error)?;\n-            return Err(AuthError::IncorrectPassword);\n-        };\n-\n         let key = self\n-            .derive_aes256_file_key(role, prepared)\n+            .derive_aes256_file_key_from_utf8(role, prepared)\n             .map_err(AuthError::from_aes256_error)?;\n \n         Ok(AuthenticatedFileKey {",
+          "patchLines": 17,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 23,
+          "deletions": 0,
+          "patch": "@@ -67,6 +67,29 @@ fn r5_rejects_non_utf8_password_as_incorrect_password() {\n     );\n }\n \n+#[test]\n+fn r5_invalid_utf8_still_reports_a_malformed_user_key_on_fallback() {\n+    let broken = replace_hex_entry(R5, EncryptKey::UE, \"\");\n+    let handler = standard_handler(broken.as_bytes());\n+\n+    // 所有者は /UE を使わないため、ここではパスワード不一致になる。\n+    assert_eq!(\n+        handler\n+            .authenticate_as(PasswordRole::Owner, b\"\\xff\", None)\n+            .unwrap_err(),\n+        AuthError::IncorrectPassword\n+    );\n+\n+    // 自動認証は続いて利用者を試す。利用者に必要な /UE の不正は隠さない。\n+    assert_eq!(\n+        handler.authenticate(Some(b\"\\xff\"), None).unwrap_err(),\n+        AuthError::InvalidEntryLength {\n+            key: EncryptKey::UE,\n+            actual: 0\n+        }\n+    );\n+}\n+\n #[test]\n fn r6_pdf_authenticates_with_omitted_empty_user_and_explicit_owner_password() {\n     // qpdf --encrypt '' owner-r6 256 -- で生成した 1 ページ PDF。",
+          "patchLines": 30,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": []
+}

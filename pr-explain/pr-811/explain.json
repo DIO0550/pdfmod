@@ -1,0 +1,341 @@
+{
+  "version": 1,
+  "pr": 811,
+  "sha": "daf6f488b2a5811f29048c9d0259f3adc8e080f6",
+  "overview": {
+    "title": "パスワードを読めなかったとき、どのエラーを返すか",
+    "lead": "利用者用の暗号化ファイル鍵が空で、入力したパスワードも不正な UTF-8 だったらどうなるか。R5・R6 の標準認証が、どの役割を試しているかに応じて結果を決める順序を追う。",
+    "before": [
+      {
+        "text": "パスワードを文字列にできた場合とできなかった場合に、辞書の長さを調べる経路が二つあった。"
+      }
+    ],
+    "after": [
+      {
+        "text": "どちらも同じ鍵導出を呼び、試行中の役割の辞書項目を確認した後でパスワードの準備結果を使う。"
+      }
+    ]
+  },
+  "commitStories": [
+    {
+      "sha": "daf6f488b2a5811f29048c9d0259f3adc8e080f6",
+      "phase": "core",
+      "role": "辞書の構造とパスワードを決まった順序で調べる",
+      "why": "将来項目を増減するとき、片方の経路でだけエラーの優先順位が変わるのを避ける。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 113,
+          "end": 115,
+          "side": "new",
+          "text": "公開されている鍵導出は文字列を受け取る。すでに有効な UTF-8 なので、空文字列も含めて準備成功として共通処理へ渡す。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 117,
+          "end": 122,
+          "side": "new",
+          "text": "内部の入口は、選択した役割と、UTF-8 としてパスワードを準備できたかどうかを受け取る。公開 API の引数は従来と同じ。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 134,
+          "end": 139,
+          "side": "new",
+          "text": "役割に必要な辞書項目と権限ブロックの長さが正常なときだけ、UTF-8 の準備失敗をパスワード不一致に変える。これで両方の問題がある場合にも原因を区別できる。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 132,
+          "end": 153,
+          "side": "old",
+          "text": "不正な UTF-8 の場合だけ版を判定し、役割用の辞書と権限ブロックを検証して結果を捨てる関数を削除した。今後この順序を定める箇所は一つになる。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 421,
+          "end": 423,
+          "side": "new",
+          "text": "呼び出し側は UTF-8 の準備結果をそのまま渡す。鍵導出のエラーを認証のエラーに変換し、従来の役割の再試行に返す。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "start": 70,
+          "end": 74,
+          "side": "new",
+          "text": "R5 の辞書で利用者用の暗号化ファイル鍵だけを空にする。所有者に必要な項目は有効なので、役割を変えた時点で初めて辞書の異常が現れる。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "start": 75,
+          "end": 81,
+          "side": "new",
+          "text": "所有者だけを指定して不正な UTF-8 を与え、利用者用の項目を調べずパスワード不一致を返すことを確かめる。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "start": 83,
+          "end": 91,
+          "side": "new",
+          "text": "同じ入力を自動認証に渡す。所有者の不一致から利用者へ進み、長さが0の /UE がエラーとして返ることを確かめる。"
+        }
+      ]
+    }
+  ],
+  "impact": {
+    "title": "壊れた辞書項目を使う役割で報告する",
+    "lead": "明示したパスワードではまず所有者を試す。パスワード不一致の場合だけ利用者でも試し、辞書の破損が見つかればそこで返す。",
+    "kept": [
+      {
+        "text": "所有者を指定すると、利用者用の暗号化ファイル鍵の長さは結果に影響しない。",
+        "tests": [
+          "fallback"
+        ]
+      },
+      {
+        "text": "利用者の試行に進むと、その役割に必要な項目の長さの不正が、読み取れないパスワードより先に報告される。",
+        "tests": [
+          "fallback"
+        ]
+      },
+      {
+        "text": "正常な辞書で読み取れないパスワードを明示すると、パスワード不一致になる。",
+        "tests": [
+          "encoding"
+        ]
+      },
+      {
+        "text": "利用者パスワードが空の文書は、パスワードを省略しても利用者として開ける。",
+        "tests": [
+          "empty"
+        ]
+      }
+    ]
+  },
+  "suites": [
+    {
+      "id": "authentication",
+      "label": "R5・R6 のパスワード認証",
+      "file": "rust/crates/core/src/encrypt/auth/tests/aes256.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "fallback",
+      "suite": "authentication",
+      "name": "r5_invalid_utf8_still_reports_a_malformed_user_key_on_fallback",
+      "techniques": [
+        "regression"
+      ],
+      "why": "二つの問題が重なるときのエラーと役割の再試行を同時に確認する。",
+      "given": "利用者用の暗号化ファイル鍵が空の R5 辞書と、UTF-8 に変換できないパスワード。",
+      "when": "所有者指定と、役割を自動で試す入口に同じ入力を渡す。",
+      "then": "所有者指定ではパスワード不一致、自動認証では利用者用の鍵長エラーを受け取る。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+        "start": 70,
+        "end": 91,
+        "text": "#[test]\nfn r5_invalid_utf8_still_reports_a_malformed_user_key_on_fallback() {\n    let broken = replace_hex_entry(R5, EncryptKey::UE, \"\");\n    let handler = standard_handler(broken.as_bytes());\n\n    // 所有者は /UE を使わないため、ここではパスワード不一致になる。\n    assert_eq!(\n        handler\n            .authenticate_as(PasswordRole::Owner, b\"\\xff\", None)\n            .unwrap_err(),\n        AuthError::IncorrectPassword\n    );\n\n    // 自動認証は続いて利用者を試す。利用者に必要な /UE の不正は隠さない。\n    assert_eq!(\n        handler.authenticate(Some(b\"\\xff\"), None).unwrap_err(),\n        AuthError::InvalidEntryLength {\n            key: EncryptKey::UE,\n            actual: 0\n        }\n    );\n}"
+      },
+      "commit": "daf6f488b2a5811f29048c9d0259f3adc8e080f6"
+    },
+    {
+      "id": "encoding",
+      "suite": "authentication",
+      "name": "r5_rejects_non_utf8_password_as_incorrect_password",
+      "techniques": [
+        "regression"
+      ],
+      "why": "辞書が正常な場合は準備に失敗したパスワードだけをエラーにする。",
+      "given": "R5 の正常な辞書と不正な UTF-8。",
+      "when": "役割を自動で試す場合と利用者を指定する場合を試す。",
+      "then": "両方ともパスワード不一致になる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+        "start": 55,
+        "end": 68,
+        "text": "#[test]\nfn r5_rejects_non_utf8_password_as_incorrect_password() {\n    let handler = standard_handler(R5.as_bytes());\n    assert_eq!(\n        handler.authenticate(Some(b\"\\xff\\xfe\"), None).unwrap_err(),\n        AuthError::IncorrectPassword\n    );\n    assert_eq!(\n        handler\n            .authenticate_as(PasswordRole::User, b\"\\x80\", None)\n            .unwrap_err(),\n        AuthError::IncorrectPassword\n    );\n}"
+      },
+      "commit": "daf6f488b2a5811f29048c9d0259f3adc8e080f6"
+    },
+    {
+      "id": "empty",
+      "suite": "authentication",
+      "name": "r6_pdf_authenticates_with_omitted_empty_user_and_explicit_owner_password",
+      "techniques": [
+        "regression"
+      ],
+      "why": "準備できた空文字列を不正な UTF-8 と区別できることを確かめる。",
+      "given": "利用者パスワードが空の実際の R6 テスト文書。",
+      "when": "パスワード未指定と明示した空文字列で開く。",
+      "then": "どちらも利用者として同じファイル鍵を得る。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+        "start": 115,
+        "end": 125,
+        "text": "\n    // パスワード未指定・空指定はいずれも利用者として認証に成功する。\n    for password in [None, Some(b\"\".as_slice())] {\n        let user = handler\n            .authenticate(password, xref.trailer().id())\n            .expect(\"R6 の空利用者パスワードで認証できる\");\n        assert_eq!(user.role(), PasswordRole::User);\n        assert_eq!(user.as_bytes(), expected);\n    }\n\n    // 所有者パスワードは所有者として認証に成功する（/ID なしでも可）。"
+      },
+      "commit": "daf6f488b2a5811f29048c9d0259f3adc8e080f6"
+    }
+  ],
+  "primers": [
+    {
+      "kind": "language",
+      "id": "option",
+      "category": "Rust",
+      "label": "空の文字列と、準備できなかった値",
+      "gist": "Option は値があるかどうかを表す。中身が文字列なら、空の文字列も一つの有効な値になる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "let empty: Option<&str> = Some(\"\");\nlet unreadable: Option<&str> = None;"
+        },
+        {
+          "kind": "text",
+          "text": "&str は既存の文字列を借りて読む型、Some は中身がある場合、None は中身がない場合を表す。ok_or は None を指定したエラーに変える。直後の ? はエラーならその場で関数から返し、成功なら中身を取り出す。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 133,
+            "end": 142,
+            "text": "\n        let material = Aes256PasswordMaterial::from_handler(self, keys, role)?;\n        let perms = keys.perms.aes256_block()?;\n        // パスワードの UTF-8 が不正でも、この役割で使う辞書項目の破損を先に報告する。\n        let bytes = utf8_password\n            .ok_or(Aes256FileKeyError::IncorrectPassword)?\n            .as_bytes();\n        let password = bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes);\n        let key = material.unlock(revision, password)?;\n        perms.verify_file_key(key, self.permissions(), self.encrypt_metadata())"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "? を置く行の順序で、二つ以上の問題があるときに返る最初のエラーが決まる。辞書を確認した後で文字列を取り出す。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "text": "? を置く行の順序で、二つ以上の問題があるときに返る最初のエラーが決まる。辞書を確認した後で文字列を取り出す。",
+          "lineRange": {
+            "start": 133,
+            "end": 142
+          }
+        }
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "dictionary",
+      "category": "PDF · 暗号化辞書",
+      "label": "役割が変わると読む鍵も変わる",
+      "gist": "所有者と利用者は、それぞれのパスワードで同じファイル鍵を取り出せる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Filter /Standard /V 5 /R 5\n   /U <…> /UE <> /O <…> /OE <…> /Perms <…> >>"
+        },
+        {
+          "kind": "text",
+          "text": "/R は認証方式の版、山括弧はバイト列。例の /UE <> は空の利用者用暗号化ファイル鍵を表す。所有者は /O と /OE、および照合に加える /U を使う。利用者は /U と /UE を使う。両方で権限確認に /Perms を使う。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+            "start": 70,
+            "end": 91,
+            "text": "#[test]\nfn r5_invalid_utf8_still_reports_a_malformed_user_key_on_fallback() {\n    let broken = replace_hex_entry(R5, EncryptKey::UE, \"\");\n    let handler = standard_handler(broken.as_bytes());\n\n    // 所有者は /UE を使わないため、ここではパスワード不一致になる。\n    assert_eq!(\n        handler\n            .authenticate_as(PasswordRole::Owner, b\"\\xff\", None)\n            .unwrap_err(),\n        AuthError::IncorrectPassword\n    );\n\n    // 自動認証は続いて利用者を試す。利用者に必要な /UE の不正は隠さない。\n    assert_eq!(\n        handler.authenticate(Some(b\"\\xff\"), None).unwrap_err(),\n        AuthError::InvalidEntryLength {\n            key: EncryptKey::UE,\n            actual: 0\n        }\n    );\n}"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "テストで空にした /UE は利用者の試行で初めて必要になる。このため同じパスワードでも、所有者を指定した呼び出しと自動認証で報告する原因が異なる。"
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-2:2020 §7.6.4.3。複数の問題がある入力にどのエラーを返すかは pdfmod の既存動作。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+          "text": "テストで空にした /UE は利用者の試行で初めて必要になる。このため同じパスワードでも、所有者を指定した呼び出しと自動認証で報告する原因が異なる。",
+          "lineRange": {
+            "start": 70,
+            "end": 91
+          }
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "roles",
+      "category": "Rust · 認証",
+      "label": "役割を再試行する条件",
+      "gist": "パスワードを準備した結果を一度だけ作り、所有者と利用者の試行が同じ値を使う。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "パスワード不一致 → 次の役割を試す\n辞書の長さが不正 → そこで原因を返す"
+        },
+        {
+          "kind": "text",
+          "text": "認証が成功したらその場で鍵を返す。パスワードが違うときだけ次の役割へ進み、辞書エラーなどは呼び出し元に返す。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/auth.rs",
+            "start": 295,
+            "end": 309,
+            "text": "    fn authenticate_aes256_roles(\n        &self,\n        roles: [PasswordRole; 2],\n        password: &[u8],\n    ) -> Result<AuthenticatedFileKey<'_>, AuthError> {\n        // UTF-8 検証結果は認証 1 回につき一度だけ求めて役割間で共有する。\n        let prepared = prepare_aes256_password(password);\n        for role in roles {\n            match self.authenticate_aes256_prepared(role, prepared) {\n                Ok(authenticated) => return Ok(authenticated),\n                Err(AuthError::IncorrectPassword) => continue,\n                Err(error) => return Err(error),\n            }\n        }\n        Err(AuthError::IncorrectPassword)"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "鍵導出側が役割ごとに辞書の状態を確認するので、認証側は再試行する条件をそのまま維持できる。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "text": "鍵導出側が役割ごとに辞書の状態を確認するので、認証側は再試行する条件をそのまま維持できる。",
+          "lineRange": {
+            "start": 295,
+            "end": 309
+          }
+        }
+      ]
+    }
+  ],
+  "concepts": [
+    {
+      "path": "rust/crates/core/src/encrypt/auth.rs",
+      "name": "役割を試す認証",
+      "role": "明示・省略に応じて役割を選び、準備したパスワードを渡す。"
+    },
+    {
+      "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "name": "ファイル鍵の検証",
+      "role": "対象の役割に必要な辞書を調べ、パスワードに対応する鍵を検証して返す。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "derive",
+      "from": "rust/crates/core/src/encrypt/auth.rs",
+      "to": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "kind": "qry",
+      "name": "選択した役割の鍵を求める",
+      "code": "derive_aes256_file_key_from_utf8",
+      "via": "call",
+      "payload": "所有者または利用者と、UTF-8 の準備結果",
+      "returns": "確認済みのファイル鍵または失敗理由"
+    }
+  ],
+  "flows": [
+    {
+      "id": "attempt",
+      "label": "一つの役割を試すとき",
+      "steps": [
+        "derive"
+      ]
+    }
+  ]
+}
