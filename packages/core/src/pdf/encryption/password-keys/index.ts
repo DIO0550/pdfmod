@@ -1,9 +1,9 @@
-import type { Brand } from "../../../utils/brand/index";
+import type { Brand, Unbranded } from "../../../utils/brand/index";
 
 declare const OwnerKeyBrand: unique symbol;
 declare const UserKeyBrand: unique symbol;
 
-type UnbrandedBytes = Uint8Array & { readonly __brand?: never };
+type UnbrandedBytes = Unbranded<Uint8Array>;
 
 /** 暗号化辞書の /O。長さは所有者用の値を使う認証・鍵導出時に検証する。 */
 export type OwnerKey = Brand<Uint8Array, typeof OwnerKeyBrand>;

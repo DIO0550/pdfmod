@@ -14,3 +14,6 @@
  * ```
  */
 export type Brand<T, B extends symbol> = T & { readonly __brand: B };
+
+/** 既にブランドが付いている値を、未分類の入力として受け取らないための型。 */
+export type Unbranded<T> = T & { readonly __brand?: never };

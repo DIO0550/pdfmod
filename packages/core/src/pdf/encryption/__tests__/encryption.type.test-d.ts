@@ -1,5 +1,6 @@
 import { expectTypeOf, test } from "vitest";
 import type {
+  AesKeyMaterial,
   CryptFilter,
   CryptFilterMethod,
   EncryptDictionary,
@@ -7,7 +8,12 @@ import type {
   StandardAlgorithm,
   StandardSecurityHandler,
 } from "../../../index";
-import { OwnerKey, UserKey } from "../../../index";
+import {
+  OwnerEncryptedKey,
+  OwnerKey,
+  UserEncryptedKey,
+  UserKey,
+} from "../../../index";
 
 test("所有者用 /O と利用者用 /U は相互に代入できない", () => {
   expectTypeOf<StandardSecurityHandler["ownerKey"]>().toEqualTypeOf<OwnerKey>();
@@ -30,6 +36,30 @@ test("鍵の生成は生のバイト列と同じ役割の鍵を受け付ける",
   OwnerKey.fromBytes(user);
   // @ts-expect-error /O を /U として扱うことはできない。
   UserKey.fromBytes(owner);
+});
+
+test("暗号化ファイル鍵は役割と認証用の値を取り違えられない", () => {
+  const bytes = new Uint8Array();
+  const owner = OwnerEncryptedKey.fromBytes(bytes);
+  const user = UserEncryptedKey.fromBytes(bytes);
+
+  expectTypeOf(owner).toEqualTypeOf<AesKeyMaterial["ownerEncryptedKey"]>();
+  expectTypeOf(user).toEqualTypeOf<AesKeyMaterial["userEncryptedKey"]>();
+  expectTypeOf(owner).not.toExtend<typeof user>();
+  expectTypeOf(user).not.toExtend<typeof owner>();
+  expectTypeOf(OwnerEncryptedKey.fromBytes(owner)).toEqualTypeOf<
+    typeof owner
+  >();
+  expectTypeOf(UserEncryptedKey.fromBytes(user)).toEqualTypeOf<typeof user>();
+
+  // @ts-expect-error /UE は /OE に使えない。
+  OwnerEncryptedKey.fromBytes(user);
+  // @ts-expect-error /OE は /UE に使えない。
+  UserEncryptedKey.fromBytes(owner);
+  // @ts-expect-error 所有者の認証値 /O は暗号化ファイル鍵 /OE に使えない。
+  OwnerEncryptedKey.fromBytes(OwnerKey.fromBytes(bytes));
+  // @ts-expect-error 利用者の暗号化ファイル鍵 /UE は認証値 /U に使えない。
+  UserKey.fromBytes(user);
 });
 
 test("/V と /R の有効な6組だけを型として表現できる", () => {
