@@ -47,6 +47,17 @@ fn checks_short_and_long_entries_before_hashing() {
 }
 
 #[test]
+fn only_the_selected_roles_encrypted_file_key_must_have_32_bytes() {
+    for (role, password, unused_key) in [
+        (PasswordRole::Owner, "owner-r5", EncryptKey::UE),
+        (PasswordRole::User, "user-r5", EncryptKey::OE),
+    ] {
+        let changed = replace_hex_entry(R5, unused_key, "");
+        assert_eq!(derive(&changed, role, password).unwrap().as_bytes(), R5_KEY);
+    }
+}
+
+#[test]
 fn legacy_revisions_use_a_separate_key_algorithm() {
     let legacy = "<< /Filter /Standard /V 1 /R 2 /P -4 /O () /U () >>";
     assert_eq!(

@@ -153,17 +153,61 @@ pub enum StandardAlgorithm {
     },
 }
 
+/// `/OE`。所有者パスワードから導出した鍵で暗号化されたファイル鍵。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OwnerEncryptedKey(Vec<u8>);
+
+impl From<Vec<u8>> for OwnerEncryptedKey {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self(bytes)
+    }
+}
+
+impl OwnerEncryptedKey {
+    /// 辞書から読み取った暗号文を借用する。長さはこの鍵を使うときに検証する。
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+}
+
+/// `/UE`。利用者パスワードから導出した鍵で暗号化されたファイル鍵。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UserEncryptedKey(Vec<u8>);
+
+impl From<Vec<u8>> for UserEncryptedKey {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self(bytes)
+    }
+}
+
+impl UserEncryptedKey {
+    /// 辞書から読み取った暗号文を借用する。長さはこの鍵を使うときに検証する。
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+}
+
 /// `/R 5` `/R 6` でのみ現れる鍵・権限のバイト列。
 ///
 /// 辞書解析では生の値を保持し、鍵導出時に使う項目の長さを検証する。
 /// `/OE` と `/UE` は各 32 バイト、`/Perms` は 16 バイト。
+///
+/// ```compile_fail,E0308
+/// use pdfmod_core::encrypt::algorithm::AesKeyMaterial;
+///
+/// fn swap_roles(keys: &mut AesKeyMaterial) {
+///     std::mem::swap(&mut keys.owner_encrypted_key, &mut keys.user_encrypted_key);
+/// }
+/// ```
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[must_use]
 pub struct AesKeyMaterial {
     /// `/OE` — 所有者用の暗号化ファイル鍵。
-    pub owner_encrypted_key: Vec<u8>,
+    pub owner_encrypted_key: OwnerEncryptedKey,
     /// `/UE` — 利用者用の暗号化ファイル鍵。
-    pub user_encrypted_key: Vec<u8>,
+    pub user_encrypted_key: UserEncryptedKey,
     /// `/Perms` — 権限の暗号化コピー。
     pub perms: Vec<u8>,
 }
@@ -249,8 +293,10 @@ fn take_aes_key_material(
     dictionary: &mut PdfDictionary,
     position: ByteOffset,
 ) -> Result<AesKeyMaterial, EncryptError> {
-    let owner_encrypted_key = take_required_bytes(dictionary, EncryptKey::OE, position)?;
-    let user_encrypted_key = take_required_bytes(dictionary, EncryptKey::UE, position)?;
+    let owner_encrypted_key =
+        OwnerEncryptedKey::from(take_required_bytes(dictionary, EncryptKey::OE, position)?);
+    let user_encrypted_key =
+        UserEncryptedKey::from(take_required_bytes(dictionary, EncryptKey::UE, position)?);
     let perms = take_required_bytes(dictionary, EncryptKey::Perms, position)?;
     Ok(AesKeyMaterial {
         owner_encrypted_key,

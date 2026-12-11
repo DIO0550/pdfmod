@@ -132,8 +132,8 @@ fn v5_dictionaries_keep_aes_key_material() {
         else {
             panic!("expected a /V 5 combination for /R {revision}");
         };
-        assert_eq!(keys.owner_encrypted_key, b"owner-encrypted");
-        assert_eq!(keys.user_encrypted_key, b"user-encrypted");
+        assert_eq!(keys.owner_encrypted_key.as_bytes(), b"owner-encrypted");
+        assert_eq!(keys.user_encrypted_key.as_bytes(), b"user-encrypted");
         assert_eq!(keys.perms, b"perms-copy");
         assert_eq!(algorithm.key_length(), KeyLength::BITS_256);
         assert_eq!(
