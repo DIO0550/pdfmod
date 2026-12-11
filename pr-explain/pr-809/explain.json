@@ -1,0 +1,515 @@
+{
+  "version": 1,
+  "pr": 809,
+  "sha": "a88208b8822f885ae40fd81fb2336dbcf73081b5",
+  "overview": {
+    "title": "暗号化されたファイル鍵を所有者用と利用者用に分ける",
+    "lead": "R5・R6 の PDF は一つのファイル暗号鍵を二通りに包む。どのパスワードで開くかに合わせて暗号文を選ぶところを、辞書と認証の両側から追う。",
+    "before": [
+      {
+        "text": "二つの暗号文は同じ種類の配列で、一方をもう一方のフィールドや処理に渡せた。"
+      }
+    ],
+    "after": [
+      {
+        "text": "辞書を読む時点で役割を付け、認証に渡すときに対応する型を要求する。"
+      }
+    ]
+  },
+  "commitStories": [
+    {
+      "sha": "df33cb4c23a0a6a314eb83a1b117d25c83a1dcc8",
+      "phase": "core",
+      "role": "辞書の暗号文に所有者と利用者の型を付ける",
+      "why": "生の配列を入れる二つのフィールドには、反対の役割を割り当ててもコンパイラが区別できなかった。",
+      "notes": [
+        {
+          "path": "packages/core/src/index.ts",
+          "start": 172,
+          "end": 172,
+          "text": "パッケージの公開入口に所有者用の型と生成関数を加え、利用側が辞書値を手動構築できるようにする。"
+        },
+        {
+          "path": "packages/core/src/index.ts",
+          "start": 180,
+          "end": 180,
+          "text": "利用者用の型と生成関数も公開し、利用者鍵の構築で暗号化モジュール内部を直接参照する必要をなくす。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 3,
+          "end": 3,
+          "text": "型テストから公開済みの鍵材料型を参照し、辞書のフィールドと生成関数の戻り値が一致するか検査する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 11,
+          "end": 16,
+          "text": "公開パッケージの入口から四つの鍵の生成関数を取得する。テストは外部の利用者と同じ API を使う。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 41,
+          "end": 53,
+          "text": "未分類の配列をそれぞれの役割の値に変え、対応するフィールドへ代入できること、相互に代入できないこと、同じ役割の再利用を検査する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+          "start": 55,
+          "end": 63,
+          "text": "暗号文同士の交換と、認証用の値と暗号文の付け替えを試す。誤った呼び出しが通った場合に型テストが失敗する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "start": 24,
+          "end": 26,
+          "text": "暗号化モジュールから方式固有の二つの型を再公開し、公開 API の経路をそろえる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "start": 1,
+          "end": 6,
+          "text": "認証用の /O と /U の生成にも共通の未ブランド入力型を使う。先に役割が付いた値の付け替えを引き続き拒否する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "start": 1,
+          "end": 9,
+          "text": "共通のブランド型と未分類の入力条件を使い、所有者用を識別するシンボルを型として宣言する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "start": 11,
+          "end": 24,
+          "text": "所有者の暗号文に専用の型を付け、元の配列を返す。すでに役割が付いている場合は所有者の暗号文だけを許す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "start": 27,
+          "end": 39,
+          "text": "利用者用には別のシンボルと生成関数を使う。辞書の値の長さはここでは検査しない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "start": 44,
+          "end": 45,
+          "text": "鍵材料を手動構築する場合も、各フィールドが対応する暗号文を要求する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "start": 86,
+          "end": 87,
+          "text": "辞書から取り出した /OE と /UE のバイト列にそれぞれの役割を付ける。権限ブロックは従来の値を渡す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+          "start": 13,
+          "end": 17,
+          "text": "標準方式の公開入口に二つの新しい型を加え、鍵材料と同じ経路から利用できるようにする。"
+        },
+        {
+          "path": "packages/core/src/utils/brand/index.ts",
+          "start": 18,
+          "end": 19,
+          "text": "型引数の値にブランド用プロパティが存在しないという制約を加える。四つの鍵で同じ入力規則を共有する。"
+        }
+      ]
+    },
+    {
+      "sha": "a88208b8822f885ae40fd81fb2336dbcf73081b5",
+      "phase": "core",
+      "role": "辞書から役割ごとの鍵を渡して認証する",
+      "why": "所有者用も利用者用も32バイトの暗号文なので、長さだけを検証しても取り違えは見つからない。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 9,
+          "end": 9,
+          "text": "所有者用と利用者用の暗号文型を読み込み、それぞれの認証処理の引数に使う。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 114,
+          "end": 118,
+          "text": "役割に対応する鍵材料を先に取得し、権限ブロックの長さ確認、パスワード照合、復号、権限検証へ渡す。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 138,
+          "end": 145,
+          "text": "パスワード入力の検証エラー時も同じ入口で必要な辞書項目を確認する。借用する値のまとまりに AES 認証での用途を示す名前を付ける。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 163,
+          "end": 176,
+          "text": "利用者は /U と /UE、所有者は /U と /O と /OE を渡す。役割に対応しない暗号文を渡すと引数の型が合わない。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 179,
+          "end": 188,
+          "text": "利用者用の鍵材料を作る時点で /U と /UE を順番に検証する。ハッシュに追加する利用者情報は空。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 190,
+          "end": 200,
+          "text": "所有者用の鍵材料は最初に /U 全体を検証してハッシュ用に借り、次に /O、最後に /OE を検証する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+          "start": 49,
+          "end": 59,
+          "text": "利用者認証では /OE、所有者認証では /UE を空にする。どちらのパスワードからも独立に既知のファイル鍵を復元できることを調べる。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 156,
+          "end": 172,
+          "text": "辞書から取り出した /OE の配列を所有者用の構造体に移す。読み出しは借用なので配列の複製を増やさない。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 174,
+          "end": 190,
+          "text": "/UE の配列も専用型で所有する。所有者用と同じ長さでも型の段階で区別できる。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 197,
+          "end": 203,
+          "text": "二つのフィールドを交換する例がコンパイルできないことを文書テストにする。両方が同じ型に戻ると失敗する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 208,
+          "end": 210,
+          "text": "鍵材料が持つ二つのフィールドを専用型に切り替え、認証に渡す前から役割を区別する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 296,
+          "end": 300,
+          "text": "辞書で /OE と /UE を取り出した直後に対応する構造体へ変換する。必須項目の読み取り順、遅延した長さ検証を維持する。"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/tests/standard_algorithm.rs",
+          "start": 135,
+          "end": 136,
+          "text": "R5 と R6 の辞書に別々の短い文字列を入れ、各フィールドが入力のバイト列をそのまま保持することを確認する。"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "public",
+      "label": "公開 API の型",
+      "file": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts"
+    },
+    {
+      "id": "derive",
+      "label": "役割別の鍵導出",
+      "file": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs"
+    },
+    {
+      "id": "swap",
+      "label": "暗号化ファイル鍵の型",
+      "file": "rust/crates/core/src/encrypt/algorithm.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "brand",
+      "suite": "public",
+      "name": "暗号化ファイル鍵は役割と認証用の値を取り違えられない",
+      "techniques": [
+        "type"
+      ],
+      "why": "暗号文同士の取り違えや、認証値との付け替えをコンパイラで検出する。",
+      "given": "生の配列と型を付けた所有者・利用者の値。",
+      "when": "それぞれを公開生成関数に渡す。",
+      "then": "同じ役割と生の配列は通り、反対の役割と認証用の値への付け替えは型エラーになる。",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/__tests__/encryption.type.test-d.ts",
+        "start": 41,
+        "end": 63,
+        "text": "test(\"暗号化ファイル鍵は役割と認証用の値を取り違えられない\", () => {\n  const bytes = new Uint8Array();\n  const owner = OwnerEncryptedKey.fromBytes(bytes);\n  const user = UserEncryptedKey.fromBytes(bytes);\n\n  expectTypeOf(owner).toEqualTypeOf<AesKeyMaterial[\"ownerEncryptedKey\"]>();\n  expectTypeOf(user).toEqualTypeOf<AesKeyMaterial[\"userEncryptedKey\"]>();\n  expectTypeOf(owner).not.toExtend<typeof user>();\n  expectTypeOf(user).not.toExtend<typeof owner>();\n  expectTypeOf(OwnerEncryptedKey.fromBytes(owner)).toEqualTypeOf<\n    typeof owner\n  >();\n  expectTypeOf(UserEncryptedKey.fromBytes(user)).toEqualTypeOf<typeof user>();\n\n  // @ts-expect-error /UE は /OE に使えない。\n  OwnerEncryptedKey.fromBytes(user);\n  // @ts-expect-error /OE は /UE に使えない。\n  UserEncryptedKey.fromBytes(owner);\n  // @ts-expect-error 所有者の認証値 /O は暗号化ファイル鍵 /OE に使えない。\n  OwnerEncryptedKey.fromBytes(OwnerKey.fromBytes(bytes));\n  // @ts-expect-error 利用者の暗号化ファイル鍵 /UE は認証値 /U に使えない。\n  UserKey.fromBytes(user);\n});"
+      },
+      "commit": "df33cb4c23a0a6a314eb83a1b117d25c83a1dcc8"
+    },
+    {
+      "id": "unused",
+      "suite": "derive",
+      "name": "only_the_selected_roles_encrypted_file_key_must_have_32_bytes",
+      "techniques": [
+        "boundary",
+        "regression"
+      ],
+      "why": "辞書読み取り時に両方の暗号文を一括検証すると、有効だった認証まで失敗する。",
+      "given": "既知のファイル鍵を持つ R5 辞書。",
+      "when": "選ばない役割の暗号文だけを空にして、両方の役割を別々に試す。",
+      "then": "使わない暗号文の長さにかかわらず、選んだ役割で同じ既知の鍵が得られる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/aes256_key/tests/invalid.rs",
+        "start": 49,
+        "end": 59,
+        "text": "#[test]\nfn only_the_selected_roles_encrypted_file_key_must_have_32_bytes() {\n    for (role, password, unused_key) in [\n        (PasswordRole::Owner, \"owner-r5\", EncryptKey::UE),\n        (PasswordRole::User, \"user-r5\", EncryptKey::OE),\n    ] {\n        let changed = replace_hex_entry(R5, unused_key, \"\");\n        assert_eq!(derive(&changed, role, password).unwrap().as_bytes(), R5_KEY);\n    }\n}\n"
+      },
+      "commit": "a88208b8822f885ae40fd81fb2336dbcf73081b5"
+    },
+    {
+      "id": "interchange",
+      "suite": "swap",
+      "name": "AesKeyMaterial の compile_fail 文書テスト",
+      "techniques": [
+        "type"
+      ],
+      "why": "同じ長さの二つの暗号文をうっかり交換できないようにする。",
+      "given": "型付きの暗号化辞書。",
+      "when": "標準の関数で所有者用と利用者用の値を交換しようとする。",
+      "then": "二つの型が一致せずコンパイル時に拒否される。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/algorithm.rs",
+        "start": 197,
+        "end": 203,
+        "text": "/// ```compile_fail,E0308\n/// use pdfmod_core::encrypt::algorithm::AesKeyMaterial;\n///\n/// fn swap_roles(keys: &mut AesKeyMaterial) {\n///     std::mem::swap(&mut keys.owner_encrypted_key, &mut keys.user_encrypted_key);\n/// }\n/// ```"
+      },
+      "commit": "a88208b8822f885ae40fd81fb2336dbcf73081b5"
+    }
+  ],
+  "impact": {
+    "title": "正しい役割の鍵で文書を開く",
+    "lead": "ライブラリを使う開発者は、役割を取り違えた場所を実行前に見つけられる。",
+    "changed": {
+      "before": [
+        {
+          "text": "同じバイト列の型を使う二つの暗号文を交換できた。"
+        }
+      ],
+      "after": [
+        {
+          "text": "役割の異なる暗号文を交換しようとすると型エラーになる。"
+        }
+      ],
+      "text": "辞書を手で組み立てる場合は、暗号文を対応する役割の型にしてから渡す。"
+    },
+    "kept": [
+      {
+        "text": "必要な暗号文が正しい長さなら、選ばなかった側が空でも同じファイル鍵を得られる。",
+        "tests": [
+          "unused"
+        ]
+      },
+      {
+        "text": "認証に必要な暗号文の長さが不正なときは、従来と同じ項目名と長さを報告する。"
+      }
+    ]
+  },
+  "primers": [
+    {
+      "kind": "language",
+      "id": "brand",
+      "category": "TypeScript",
+      "label": "ブランドと型引数",
+      "gist": "同じ配列に対して、型検査で識別できる役割を付ける。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "const owner = OwnerEncryptedKey.fromBytes(bytes);\nOwnerEncryptedKey.fromBytes(owner);"
+        },
+        {
+          "kind": "text",
+          "text": "typeof は宣言したシンボル固有の型を取り出す。型引数はバイト表現と役割の二つ。縦線はどちらかの型に合えばよいことを表す。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+            "start": 9,
+            "end": 24,
+            "text": "declare const OwnerEncryptedKeyBrand: unique symbol;\n\n/** /OE。所有者パスワードから導出した鍵で暗号化されたファイル鍵。 */\nexport type OwnerEncryptedKey = Brand<\n  Uint8Array,\n  typeof OwnerEncryptedKeyBrand\n>;\n\nexport const OwnerEncryptedKey = {\n  /**\n   * @param bytes 暗号化辞書の /OE から読んだバイト列。\n   * @returns 元のバイト列を所有者用の暗号化ファイル鍵として扱う値。\n   */\n  fromBytes(bytes: UnbrandedBytes | OwnerEncryptedKey): OwnerEncryptedKey {\n    return bytes as OwnerEncryptedKey;\n  },"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "未分類のバイト列か所有者用の暗号文だけがこの入口に合う。型だけを付けるので配列の参照は同じ。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "lineRange": {
+            "start": 9,
+            "end": 24
+          },
+          "text": "未分類のバイト列か所有者用の暗号文だけがこの入口に合う。型だけを付けるので配列の参照は同じ。"
+        }
+      ]
+    },
+    {
+      "kind": "language",
+      "id": "into",
+      "category": "Rust",
+      "label": "配列の所有権を移す",
+      "gist": "ベクターを包んだ構造体は、フィールドが同じでも別々の型になる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "let bytes = vec![1, 2];\nlet key = OwnerEncryptedKey::from(bytes);\nlet view = key.as_bytes();"
+        },
+        {
+          "kind": "text",
+          "text": "Vec<u8> はバイト列を所有する型。from の引数 bytes は所有権ごと渡す。Self(bytes) はこの構造体の値を作り、&self と &[u8] はある値を借りて読むことを表す。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/algorithm.rs",
+            "start": 156,
+            "end": 172,
+            "text": "/// `/OE`。所有者パスワードから導出した鍵で暗号化されたファイル鍵。\n#[derive(Debug, Clone, PartialEq, Eq)]\npub struct OwnerEncryptedKey(Vec<u8>);\n\nimpl From<Vec<u8>> for OwnerEncryptedKey {\n    fn from(bytes: Vec<u8>) -> Self {\n        Self(bytes)\n    }\n}\n\nimpl OwnerEncryptedKey {\n    /// 辞書から読み取った暗号文を借用する。長さはこの鍵を使うときに検証する。\n    #[must_use]\n    pub fn as_bytes(&self) -> &[u8] {\n        &self.0\n    }\n}"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "変換で配列の内容をコピーせずに役割を付けられる。バイト列を読む間も鍵の所有者はこの構造体。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "lineRange": {
+            "start": 156,
+            "end": 172
+          },
+          "text": "変換で配列の内容をコピーせずに役割を付けられる。バイト列を読む間も鍵の所有者はこの構造体。"
+        }
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "dictionary",
+      "category": "PDF · AES-256",
+      "label": "一つのファイル鍵を二通りに包む",
+      "gist": "所有者・利用者のどちらで認証しても、同じファイル暗号鍵が必要になる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Filter /Standard /V 5 /R 6\n   /O <…> /U <…> /OE <…> /UE <…> /Perms <…> >>"
+        },
+        {
+          "kind": "text",
+          "text": "各スラッシュで始まる名前は暗号化辞書のキー。山括弧の中は十六進文字列で、この例では内容を省略している。/O と /U の48バイトは認証に使い、/OE と /UE の32バイトはファイル鍵を暗号化したもの。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 169,
+            "end": 199,
+            "text": "        match role {\n            PasswordRole::User => Self::for_user(handler.user_key(), &keys.user_encrypted_key),\n            PasswordRole::Owner => Self::for_owner(\n                handler.user_key(),\n                handler.owner_key(),\n                &keys.owner_encrypted_key,\n            ),\n        }\n    }\n\n    fn for_user(\n        user: &'a UserKey,\n        encrypted_key: &'a UserEncryptedKey,\n    ) -> Result<Self, Aes256FileKeyError> {\n        Ok(Self {\n            value: user.aes256_bytes()?,\n            encrypted_key: fixed_entry(EncryptKey::UE, encrypted_key.as_bytes())?,\n            user_data: &[],\n        })\n    }\n\n    fn for_owner(\n        user: &'a UserKey,\n        owner: &'a OwnerKey,\n        encrypted_key: &'a OwnerEncryptedKey,\n    ) -> Result<Self, Aes256FileKeyError> {\n        let user_data = user.aes256_bytes()?;\n        Ok(Self {\n            value: owner.aes256_bytes()?,\n            encrypted_key: fixed_entry(EncryptKey::OE, encrypted_key.as_bytes())?,\n            user_data,"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "利用者の暗号文に必要な項目は /U と /UE。所有者は /O と /OE に加えて /U の全48バイトをハッシュに使う。"
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-2:2020 §7.6.4.3–4。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "lineRange": {
+            "start": 169,
+            "end": 199
+          },
+          "text": "利用者の暗号文に必要な項目は /U と /UE。所有者は /O と /OE に加えて /U の全48バイトをハッシュに使う。"
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "lazy",
+      "category": "Rust · 認証",
+      "label": "役割を選んでから長さを調べる",
+      "gist": "辞書が値を持っていることと、その値が選んだ認証で使えることを別の段階で判断する。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "利用者指定 → /U → /UE\n所有者指定 → /U → /O → /OE"
+        },
+        {
+          "kind": "text",
+          "text": "例えば /UE が空でも、所有者を指定したときには /UE を読み直す必要がない。/Perms の確認はどちらの役割でも共通に実行される。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 179,
+            "end": 200,
+            "text": "    fn for_user(\n        user: &'a UserKey,\n        encrypted_key: &'a UserEncryptedKey,\n    ) -> Result<Self, Aes256FileKeyError> {\n        Ok(Self {\n            value: user.aes256_bytes()?,\n            encrypted_key: fixed_entry(EncryptKey::UE, encrypted_key.as_bytes())?,\n            user_data: &[],\n        })\n    }\n\n    fn for_owner(\n        user: &'a UserKey,\n        owner: &'a OwnerKey,\n        encrypted_key: &'a OwnerEncryptedKey,\n    ) -> Result<Self, Aes256FileKeyError> {\n        let user_data = user.aes256_bytes()?;\n        Ok(Self {\n            value: owner.aes256_bytes()?,\n            encrypted_key: fixed_entry(EncryptKey::OE, encrypted_key.as_bytes())?,\n            user_data,\n        })"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "専用の引数型を要求するのは役割ごとの入口まで。以後は対応が確定した一組を同じ復号処理に渡す。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "lineRange": {
+            "start": 179,
+            "end": 200
+          },
+          "text": "専用の引数型を要求するのは役割ごとの入口まで。以後は対応が確定した一組を同じ復号処理に渡す。"
+        }
+      ]
+    }
+  ],
+  "concepts": [
+    {
+      "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+      "name": "辞書値の型付け",
+      "role": "元の配列を保持し、取得した項目名に応じて役割を付ける。"
+    },
+    {
+      "path": "rust/crates/core/src/encrypt/algorithm.rs",
+      "name": "役割別の暗号文",
+      "role": "所有者用か利用者用かを表す型で元の配列を所有する。"
+    },
+    {
+      "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "name": "役割別の認証",
+      "role": "パスワードに対応する認証値と暗号文を受け取り、共通の復号処理を呼ぶ。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "read",
+      "from": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "to": "rust/crates/core/src/encrypt/algorithm.rs",
+      "kind": "qry",
+      "name": "役割に合う暗号文を借りる",
+      "code": "encrypted_key.as_bytes()",
+      "via": "call",
+      "payload": "所有者用または利用者用の暗号文",
+      "returns": "辞書に保存されたバイト列の参照"
+    }
+  ],
+  "flows": [
+    {
+      "id": "authenticate",
+      "label": "指定した役割でファイル鍵を取り出すとき",
+      "steps": [
+        "read"
+      ]
+    }
+  ]
+}
