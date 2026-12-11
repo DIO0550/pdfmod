@@ -84,6 +84,33 @@ fn rejects_mismatched_permissions_metadata_reserved_bytes_and_marker() {
 }
 
 #[test]
+fn permissions_length_precedes_password_check_and_contents_follow_it() {
+    for (role, key) in [
+        (PasswordRole::User, EncryptKey::UE),
+        (PasswordRole::Owner, EncryptKey::OE),
+    ] {
+        let short_perms = replace_hex_entry(R5, EncryptKey::Perms, "");
+        let both_short = replace_hex_entry(&short_perms, key, "00");
+        assert_eq!(
+            derive(&both_short, role, "wrong").unwrap_err(),
+            Aes256FileKeyError::InvalidEntryLength { key, actual: 1 }
+        );
+        assert_eq!(
+            derive(&short_perms, role, "wrong").unwrap_err(),
+            Aes256FileKeyError::InvalidEntryLength {
+                key: EncryptKey::Perms,
+                actual: 0
+            }
+        );
+        let wrong_permissions = R5.replace("/P -2056", "/P -4");
+        assert_eq!(
+            derive(&wrong_permissions, role, "wrong").unwrap_err(),
+            Aes256FileKeyError::IncorrectPassword
+        );
+    }
+}
+
+#[test]
 fn accepts_arbitrary_random_tail_of_permissions() {
     let changed = replace_hex_entry(R5, EncryptKey::Perms, "0adb76072eadb8c96f0afd0b8d95f636");
     let key = derive(&changed, PasswordRole::User, "user-r5").unwrap();

@@ -6,6 +6,7 @@ use crate::byte_offset::ByteOffset;
 use crate::encrypt::crypt_filter::CryptFilters;
 use crate::encrypt::error::EncryptError;
 use crate::encrypt::key::EncryptKey;
+use crate::encrypt::permissions::EncryptedPermissions;
 use crate::encrypt::{take_optional_integer, take_required_bytes};
 use crate::object::dictionary::PdfDictionary;
 
@@ -221,7 +222,7 @@ pub struct AesKeyMaterial {
     /// `/UE` — 利用者用の暗号化ファイル鍵。
     pub user_encrypted_key: UserEncryptedKey,
     /// `/Perms` — 権限の暗号化コピー。
-    pub perms: Vec<u8>,
+    pub perms: EncryptedPermissions,
 }
 
 impl StandardAlgorithm {
@@ -309,7 +310,11 @@ fn take_aes_key_material(
         OwnerEncryptedKey::from(take_required_bytes(dictionary, EncryptKey::OE, position)?);
     let user_encrypted_key =
         UserEncryptedKey::from(take_required_bytes(dictionary, EncryptKey::UE, position)?);
-    let perms = take_required_bytes(dictionary, EncryptKey::Perms, position)?;
+    let perms = EncryptedPermissions::from(take_required_bytes(
+        dictionary,
+        EncryptKey::Perms,
+        position,
+    )?);
     Ok(AesKeyMaterial {
         owner_encrypted_key,
         user_encrypted_key,
