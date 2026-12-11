@@ -169,6 +169,12 @@ impl OwnerEncryptedKey {
     pub fn as_bytes(&self) -> &[u8] {
         &self.0
     }
+
+    /// 元の配列をコピーせず、暗号文の所有権を返す。
+    #[must_use]
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.0
+    }
 }
 
 /// `/UE`。利用者パスワードから導出した鍵で暗号化されたファイル鍵。
@@ -186,6 +192,12 @@ impl UserEncryptedKey {
     #[must_use]
     pub fn as_bytes(&self) -> &[u8] {
         &self.0
+    }
+
+    /// 元の配列をコピーせず、暗号文の所有権を返す。
+    #[must_use]
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.0
     }
 }
 
