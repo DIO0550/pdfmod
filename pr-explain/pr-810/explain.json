@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 810,
-  "sha": "d09dda300a5de7d9bf9f8c76253b80881f6b75cc",
+  "sha": "0571923c5cfe96cbece386c1c23e3e4552839538",
   "overview": {
     "title": "暗号化された権限をファイル鍵と照合する",
     "lead": "PDF の /P は権限を示す整数、/Perms は権限などを暗号化した16バイトのブロック。辞書からの読み取り、長さの検証、復号した値の照合という順に追う。",
@@ -256,6 +256,56 @@
           "side": "new"
         }
       ]
+    },
+    {
+      "sha": "0571923c5cfe96cbece386c1c23e3e4552839538",
+      "phase": "core",
+      "role": "既存コードの移行例と検証を行う側を示す",
+      "why": "役割の型付けは手動の辞書構築を変える。TypeScript の生成処理が長さまで保証すると誤解されないようにする。",
+      "notes": [
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "start": 175,
+          "end": 177,
+          "text": "権限ブロックの型変更が、手動で辞書を作るコードにとって破壊的変更になることを示す。",
+          "side": "new"
+        },
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "start": 179,
+          "end": 186,
+          "text": "両言語の従来の呼び出しを新しい API に対応付ける。TypeScript で暗号文を使う側と Rust の標準認証での長さ検証の違いも確認できる。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "start": 48,
+          "end": 49,
+          "text": "生成関数は任意長をそのまま受け付ける。AES-256 鍵導出に使うコードが16バイトを確認することを公開ドキュメントに明記する。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "start": 47,
+          "end": 51,
+          "text": "公開フィールドの説明に変更前の型と移行例を添える。値を構築する際に長さが保証されるという誤解を防ぐ。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 224,
+          "end": 225,
+          "text": "公開フィールドを直接初期化していたコードと長さを読むコードの移行手順を示す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "start": 227,
+          "end": 237,
+          "text": "短い配列を実際に辞書の値に変換してから長さを読み出す例。Rust のドキュメントテストでも実行される。",
+          "side": "new"
+        }
+      ]
     }
   ],
   "impact": {
@@ -434,12 +484,16 @@
             "path": "packages/core/src/pdf/encryption/permissions/index.ts",
             "start": 38,
             "end": 55,
-            "text": "declare const EncryptedPermissionsBrand: unique symbol;\n\n/** R5・R6 の /Perms。暗号化された権限ブロックを辞書のバイト列のまま保持する。 */\nexport type EncryptedPermissions = Brand<\n  Uint8Array,\n  typeof EncryptedPermissionsBrand\n>;\n\nexport const EncryptedPermissions = {\n  /**\n   * @param bytes 暗号化辞書の /Perms から読み取ったバイト列。\n   * @returns コピーせずに権限ブロックとして扱う値。長さは認証時に検証する。\n   */\n  fromBytes(\n    bytes: Unbranded<Uint8Array> | EncryptedPermissions,\n  ): EncryptedPermissions {\n    return bytes as EncryptedPermissions;\n  },"
+            "text": "declare const EncryptedPermissionsBrand: unique symbol;\n\n/** R5・R6 の /Perms。暗号化された権限ブロックを辞書のバイト列のまま保持する。 */\nexport type EncryptedPermissions = Brand<\n  Uint8Array,\n  typeof EncryptedPermissionsBrand\n>;\n\nexport const EncryptedPermissions = {\n  /**\n   * @param bytes 暗号化辞書の /Perms から読み取った任意長のバイト列。\n   * @returns 元の配列。AES-256 鍵導出に使う側が16バイトであることを確認する。\n   */\n  fromBytes(\n    bytes: Unbranded<Uint8Array> | EncryptedPermissions,\n  ): EncryptedPermissions {\n    return bytes as EncryptedPermissions;\n  },"
           }
         },
         {
           "kind": "text",
           "text": "戻り値の配列は入力と同じ。所有者用など別用途の印がある入力は型検査で拒否される。"
+        },
+        {
+          "kind": "caution",
+          "text": "現在の TypeScript は辞書の型付けまでを提供する。型が付いた後でも長さは任意なので、AES-256 の鍵導出に使う側で16バイトであることを確かめる。"
         }
       ],
       "occurrences": [
@@ -480,6 +534,19 @@
         {
           "kind": "text",
           "text": "変換に失敗すれば辞書名と実際の長さを返す。成功すれば配列をコピーせず、長さを型に記録できる。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/algorithm.rs",
+            "start": 227,
+            "end": 237,
+            "text": "    /// ```\n    /// use pdfmod_core::encrypt::algorithm::AesKeyMaterial;\n    ///\n    /// let bytes = vec![0x80];\n    /// let keys = AesKeyMaterial {\n    ///     owner_encrypted_key: Vec::new().into(),\n    ///     user_encrypted_key: Vec::new().into(),\n    ///     perms: bytes.into(),\n    /// };\n    /// assert_eq!(keys.perms.as_bytes().len(), 1);\n    /// ```"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "Rust の手動構築では bytes.into() で元の配列を移し、keys.perms.as_bytes().len() で読み取った長さを調べる。例の1バイトは辞書として保持できるが、認証に進むと長さエラーになる。"
         }
       ],
       "occurrences": [

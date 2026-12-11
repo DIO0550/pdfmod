@@ -4,7 +4,7 @@
   "headBranch": "refactor/aes256-encrypted-permissions",
   "baseBranch": "main",
   "mergeBase": "6d2f90fbb12603ba0429adfca024e7d17960deb1",
-  "head": "d09dda300a5de7d9bf9f8c76253b80881f6b75cc",
+  "head": "0571923c5cfe96cbece386c1c23e3e4552839538",
   "groups": [
     {
       "label": "TypeScript · core",
@@ -152,7 +152,7 @@
           "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
           "status": "M",
           "oldPath": null,
-          "additions": 3,
+          "additions": 8,
           "deletions": 2,
           "changed": true,
           "target": null
@@ -341,8 +341,8 @@
           "path": "rust/crates/core/src/encrypt/algorithm.rs",
           "status": "M",
           "oldPath": null,
-          "additions": 7,
-          "deletions": 2,
+          "additions": 21,
+          "deletions": 3,
           "changed": true,
           "target": null
         },
@@ -372,6 +372,20 @@
           "deletions": 1,
           "changed": true,
           "target": "rust/crates/core/src/encrypt.rs"
+        }
+      ]
+    },
+    {
+      "label": "仕様・設計",
+      "files": [
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 13,
+          "deletions": 0,
+          "changed": true,
+          "target": null
         }
       ]
     }
@@ -528,6 +542,56 @@
           "deletions": 1,
           "patch": "@@ -4,6 +4,7 @@ use crate::encrypt::algorithm::{\n };\n use crate::encrypt::error::EncryptErrorKind;\n use crate::encrypt::key::{EncryptKey, EncryptKeyPath};\n+use crate::encrypt::permissions::EncryptedPermissions;\n use crate::encrypt::EncryptDictionary;\n use crate::object::object_kind::ObjectKind;\n \n@@ -136,7 +137,7 @@ fn v5_dictionaries_keep_aes_key_material() {\n         };\n         assert_eq!(keys.owner_encrypted_key.as_bytes(), b\"owner-encrypted\");\n         assert_eq!(keys.user_encrypted_key.as_bytes(), b\"user-encrypted\");\n-        assert_eq!(keys.perms, b\"perms-copy\");\n+        assert_eq!(keys.perms.as_bytes(), b\"perms-copy\");\n         assert_eq!(algorithm.key_length(), KeyLength::BITS_256);\n         assert_eq!(\n             matches!(algorithm, StandardAlgorithm::V5R5 { .. }),\n@@ -216,3 +217,16 @@ fn encrypted_file_keys_return_the_original_owned_buffers() {\n     assert_eq!(user.as_ptr(), user_ptr);\n     assert_eq!(user, b\"user\");\n }\n+\n+#[test]\n+fn encrypted_permissions_return_the_original_owned_bytes() {\n+    let bytes = b\"short\".to_vec();\n+    let address = bytes.as_ptr();\n+\n+    let perms = EncryptedPermissions::from(bytes);\n+    assert_eq!(perms.as_bytes(), b\"short\");\n+\n+    let bytes = perms.into_bytes();\n+    assert_eq!(bytes.as_ptr(), address);\n+    assert_eq!(bytes, b\"short\");\n+}",
           "patchLines": 34,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "0571923c5cfe96cbece386c1c23e3e4552839538",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-11T19:22:39+09:00",
+      "subject": "📝 [Doc]: 権限ブロックへの移行と長さの検証責務を示す",
+      "body": "- Rust と TypeScript の公開型に破壊的変更と移行例を明記する\n- 任意長を保持する TypeScript の契約と、鍵導出側の16バイト検証を説明する",
+      "files": [
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 13,
+          "deletions": 0,
+          "patch": "@@ -172,6 +172,19 @@ ISO 32000-1 表 20（共通）・表 21（標準ハンドラ）に基づく主\n | 未対応時の検証範囲 | 未対応の `/V`×`/R` は `/V`・`/R` の型を検証したうえで生辞書を保持する。未対応ハンドラは `/Filter` のみ検証する |\n | TS 版のエラー位置情報 | `EncryptError` はキーのパスと呼び出し側が渡した辞書の開始位置を保持する（個々の値の位置は取得しない） |\n \n+### 6.3 公開 API の移行 — 暗号化権限ブロック\n+\n+`AesKeyMaterial.perms` は両言語とも `EncryptedPermissions` 型になりました。従来の型で手動構築するコードには修正が必要となる、破壊的変更です。\n+\n+| 操作 | 以前 | 今回から |\n+| --- | --- | --- |\n+| Rust で `bytes: Vec<u8>` を格納 | `perms: bytes` | `perms: bytes.into()` |\n+| Rust で長さを読む | `keys.perms.len()` | `keys.perms.as_bytes().len()` |\n+| Rust で元の配列を取り出す | `let bytes = keys.perms;` | `let bytes = keys.perms.into_bytes();` |\n+| TypeScript で `bytes: Uint8Array` を格納 | `perms: bytes` | `perms: EncryptedPermissions.fromBytes(bytes)` |\n+\n+TypeScript の生成関数は `@pdfmod/core` からインポートできます。生成関数と辞書解析は任意長のバイト列をそのまま保持します。現在の TypeScript 版はパスワード認証を提供していないため、暗号文を AES-256 の鍵導出に使う側が `keys.perms.length === 16` を確認します。Rust の認証では、パスワードを照合する前に長さを検証し、候補鍵を得てから復号した内容を検証します。\n+\n ---\n \n ## 7. 旧リビジョンの鍵導出に使う MD5",
+          "patchLines": 20,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 2,
+          "patch": "@@ -45,8 +45,8 @@ export type EncryptedPermissions = Brand<\n \n export const EncryptedPermissions = {\n   /**\n-   * @param bytes 暗号化辞書の /Perms から読み取ったバイト列。\n-   * @returns コピーせずに権限ブロックとして扱う値。長さは認証時に検証する。\n+   * @param bytes 暗号化辞書の /Perms から読み取った任意長のバイト列。\n+   * @returns 元の配列。AES-256 鍵導出に使う側が16バイトであることを確認する。\n    */\n   fromBytes(\n     bytes: Unbranded<Uint8Array> | EncryptedPermissions,",
+          "patchLines": 11,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/aes-key-material/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 0,
+          "patch": "@@ -44,6 +44,11 @@ export const UserEncryptedKey = {\n export type AesKeyMaterial = {\n   readonly ownerEncryptedKey: OwnerEncryptedKey;\n   readonly userEncryptedKey: UserEncryptedKey;\n+  /**\n+   * /Perms の暗号文。旧 Uint8Array フィールドからの破壊的変更。\n+   * 手動構築では `perms: EncryptedPermissions.fromBytes(bytes)` とする。\n+   * 辞書解析は任意長を保持する。AES-256 鍵導出に使う側が16バイトであることを確認する。\n+   */\n   readonly perms: EncryptedPermissions;\n };\n ",
+          "patchLines": 12,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/algorithm.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 14,
+          "deletions": 1,
+          "patch": "@@ -221,7 +221,20 @@ pub struct AesKeyMaterial {\n     pub owner_encrypted_key: OwnerEncryptedKey,\n     /// `/UE` — 利用者用の暗号化ファイル鍵。\n     pub user_encrypted_key: UserEncryptedKey,\n-    /// `/Perms` — 権限の暗号化コピー。\n+    /// `/Perms` — 権限の暗号化コピー。旧 `Vec<u8>` フィールドからの破壊的変更。\n+    /// 手動構築には `bytes.into()`、長さの取得には `as_bytes().len()` を使う。\n+    ///\n+    /// ```\n+    /// use pdfmod_core::encrypt::algorithm::AesKeyMaterial;\n+    ///\n+    /// let bytes = vec![0x80];\n+    /// let keys = AesKeyMaterial {\n+    ///     owner_encrypted_key: Vec::new().into(),\n+    ///     user_encrypted_key: Vec::new().into(),\n+    ///     perms: bytes.into(),\n+    /// };\n+    /// assert_eq!(keys.perms.as_bytes().len(), 1);\n+    /// ```\n     pub perms: EncryptedPermissions,\n }\n ",
+          "patchLines": 22,
           "truncated": false
         }
       ]
