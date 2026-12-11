@@ -6,6 +6,7 @@ use crate::byte_offset::ByteOffset;
 use crate::encrypt::crypt_filter::CryptFilters;
 use crate::encrypt::error::EncryptError;
 use crate::encrypt::key::EncryptKey;
+use crate::encrypt::permissions::EncryptedPermissions;
 use crate::encrypt::{take_optional_integer, take_required_bytes};
 use crate::object::dictionary::PdfDictionary;
 
@@ -220,8 +221,21 @@ pub struct AesKeyMaterial {
     pub owner_encrypted_key: OwnerEncryptedKey,
     /// `/UE` — 利用者用の暗号化ファイル鍵。
     pub user_encrypted_key: UserEncryptedKey,
-    /// `/Perms` — 権限の暗号化コピー。
-    pub perms: Vec<u8>,
+    /// `/Perms` — 権限の暗号化コピー。旧 `Vec<u8>` フィールドからの破壊的変更。
+    /// 手動構築には `bytes.into()`、長さの取得には `as_bytes().len()` を使う。
+    ///
+    /// ```
+    /// use pdfmod_core::encrypt::algorithm::AesKeyMaterial;
+    ///
+    /// let bytes = vec![0x80];
+    /// let keys = AesKeyMaterial {
+    ///     owner_encrypted_key: Vec::new().into(),
+    ///     user_encrypted_key: Vec::new().into(),
+    ///     perms: bytes.into(),
+    /// };
+    /// assert_eq!(keys.perms.as_bytes().len(), 1);
+    /// ```
+    pub perms: EncryptedPermissions,
 }
 
 impl StandardAlgorithm {
@@ -309,7 +323,11 @@ fn take_aes_key_material(
         OwnerEncryptedKey::from(take_required_bytes(dictionary, EncryptKey::OE, position)?);
     let user_encrypted_key =
         UserEncryptedKey::from(take_required_bytes(dictionary, EncryptKey::UE, position)?);
-    let perms = take_required_bytes(dictionary, EncryptKey::Perms, position)?;
+    let perms = EncryptedPermissions::from(take_required_bytes(
+        dictionary,
+        EncryptKey::Perms,
+        position,
+    )?);
     Ok(AesKeyMaterial {
         owner_encrypted_key,
         user_encrypted_key,

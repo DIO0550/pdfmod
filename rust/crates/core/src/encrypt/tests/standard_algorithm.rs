@@ -4,6 +4,7 @@ use crate::encrypt::algorithm::{
 };
 use crate::encrypt::error::EncryptErrorKind;
 use crate::encrypt::key::{EncryptKey, EncryptKeyPath};
+use crate::encrypt::permissions::EncryptedPermissions;
 use crate::encrypt::EncryptDictionary;
 use crate::object::object_kind::ObjectKind;
 
@@ -136,7 +137,7 @@ fn v5_dictionaries_keep_aes_key_material() {
         };
         assert_eq!(keys.owner_encrypted_key.as_bytes(), b"owner-encrypted");
         assert_eq!(keys.user_encrypted_key.as_bytes(), b"user-encrypted");
-        assert_eq!(keys.perms, b"perms-copy");
+        assert_eq!(keys.perms.as_bytes(), b"perms-copy");
         assert_eq!(algorithm.key_length(), KeyLength::BITS_256);
         assert_eq!(
             matches!(algorithm, StandardAlgorithm::V5R5 { .. }),
@@ -215,4 +216,17 @@ fn encrypted_file_keys_return_the_original_owned_buffers() {
     assert_eq!(owner, b"owner");
     assert_eq!(user.as_ptr(), user_ptr);
     assert_eq!(user, b"user");
+}
+
+#[test]
+fn encrypted_permissions_return_the_original_owned_bytes() {
+    let bytes = b"short".to_vec();
+    let address = bytes.as_ptr();
+
+    let perms = EncryptedPermissions::from(bytes);
+    assert_eq!(perms.as_bytes(), b"short");
+
+    let bytes = perms.into_bytes();
+    assert_eq!(bytes.as_ptr(), address);
+    assert_eq!(bytes, b"short");
 }

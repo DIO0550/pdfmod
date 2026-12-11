@@ -1,5 +1,5 @@
-//! アクセス権限フラグ `/P`（ISO 32000-1:2008 §7.6.3.2 表 22、
-//! `docs/specs/02b_encryption.md` §5）。
+//! 暗号化辞書のアクセス権限フラグ `/P` と、R5・R6 の権限ブロック `/Perms`。
+//! `/P` は ISO 32000-1:2008 §7.6.3.2 表 22、`/Perms` は `docs/specs/02b_encryption.md` §12 を参照。
 //!
 //! ビット位置は表 22 の表記に合わせて 1 起点で数える。ビット 1-2 と 7-8 は予約。
 
@@ -97,6 +97,30 @@ impl Permissions {
     #[must_use]
     pub fn print_high_quality(self) -> bool {
         self.has_bit(12)
+    }
+}
+
+/// R5・R6 の `/Perms`。辞書解析では任意長の暗号文を保持する。
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EncryptedPermissions(Vec<u8>);
+
+impl From<Vec<u8>> for EncryptedPermissions {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self(bytes)
+    }
+}
+
+impl EncryptedPermissions {
+    /// 辞書から読み取った暗号文を借用する。
+    #[must_use]
+    pub fn as_bytes(&self) -> &[u8] {
+        &self.0
+    }
+
+    /// 元の配列をコピーせず、暗号文の所有権を返す。
+    #[must_use]
+    pub fn into_bytes(self) -> Vec<u8> {
+        self.0
     }
 }
 

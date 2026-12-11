@@ -8,7 +8,7 @@ use self::hash::Revision;
 use super::aes::Aes;
 use super::algorithm::{AesKeyMaterial, OwnerEncryptedKey, StandardAlgorithm, UserEncryptedKey};
 use super::key::EncryptKey;
-use super::permissions::Permissions;
+use super::permissions::{EncryptedPermissions, Permissions};
 use super::standard::{OwnerKey, StandardSecurityHandler, UserKey};
 
 const ENTRY_LEN: usize = 48;
@@ -41,23 +41,6 @@ impl Aes256FileKey {
     pub(super) fn copy_for_object_decryption(&self) -> Self {
         Self(self.0)
     }
-
-    fn verify_permissions(
-        bytes: [u8; KEY_LEN],
-        perms: &[u8; 16],
-        permissions: Permissions,
-        metadata: bool,
-    ) -> Result<Self, Aes256FileKeyError> {
-        let clear = Aes::new_256(&bytes).decrypt_ecb_block(perms);
-        let [a, b, c, d] = permissions.bits().to_le_bytes();
-        let flag = if metadata { b'T' } else { b'F' };
-        let expected = [a, b, c, d, 0xff, 0xff, 0xff, 0xff, flag, b'a', b'd', b'b'];
-        // 末尾 4 バイトは PDF 作成時の乱数なので比較しない。
-        if !clear.starts_with(&expected) {
-            return Err(Aes256FileKeyError::InvalidPermissions);
-        }
-        Ok(Self(bytes))
-    }
 }
 
 impl fmt::Debug for Aes256FileKey {
@@ -88,6 +71,34 @@ pub enum Aes256FileKeyError {
     InvalidHashInput,
 }
 
+/// 長さの検証を終えた /Perms。内容は候補のファイル鍵を使って照合する。
+struct EncryptedPermissionsBlock<'a>(&'a [u8; PERMS_LEN]);
+
+impl EncryptedPermissions {
+    fn aes256_block(&self) -> Result<EncryptedPermissionsBlock<'_>, Aes256FileKeyError> {
+        fixed_entry(EncryptKey::Perms, self.as_bytes()).map(EncryptedPermissionsBlock)
+    }
+}
+
+impl EncryptedPermissionsBlock<'_> {
+    fn verify_file_key(
+        self,
+        candidate: [u8; KEY_LEN],
+        permissions: Permissions,
+        encrypt_metadata: bool,
+    ) -> Result<Aes256FileKey, Aes256FileKeyError> {
+        let clear = Aes::new_256(&candidate).decrypt_ecb_block(self.0);
+        let [a, b, c, d] = permissions.bits().to_le_bytes();
+        let flag = if encrypt_metadata { b'T' } else { b'F' };
+        let expected = [a, b, c, d, 0xff, 0xff, 0xff, 0xff, flag, b'a', b'd', b'b'];
+        // 末尾 4 バイトは PDF 作成時の乱数なので比較しない。
+        if !clear.starts_with(&expected) {
+            return Err(Aes256FileKeyError::InvalidPermissions);
+        }
+        Ok(Aes256FileKey(candidate))
+    }
+}
+
 impl StandardSecurityHandler {
     /// 指定した役割でパスワードと権限を検証し、R5・R6 のファイル暗号鍵を返す。
     /// SASLprep は呼び出し側で行う。準備済み文字列の UTF-8 の先頭 127 バイトを使用する。
@@ -112,11 +123,11 @@ impl StandardSecurityHandler {
         };
 
         let material = Aes256PasswordMaterial::from_handler(self, keys, role)?;
-        let perms = fixed_entry::<PERMS_LEN>(EncryptKey::Perms, &keys.perms)?;
+        let perms = keys.perms.aes256_block()?;
         let bytes = prepared_password.as_bytes();
         let password = bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes);
         let key = material.unlock(revision, password)?;
-        Aes256FileKey::verify_permissions(key, perms, self.permissions(), self.encrypt_metadata())
+        perms.verify_file_key(key, self.permissions(), self.encrypt_metadata())
     }
 
     /// 指定した役割の R5・R6 認証に必要な辞書項目（`/U` `/O` `/UE` `/OE` `/Perms`）の長さを検証する。
@@ -136,7 +147,7 @@ impl StandardSecurityHandler {
             }
         };
         let _ = Aes256PasswordMaterial::from_handler(self, keys, role)?;
-        let _ = fixed_entry::<PERMS_LEN>(EncryptKey::Perms, &keys.perms)?;
+        let _ = keys.perms.aes256_block()?;
         Ok(())
     }
 }

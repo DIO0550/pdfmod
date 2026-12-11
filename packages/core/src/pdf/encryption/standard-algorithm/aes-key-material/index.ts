@@ -3,6 +3,7 @@ import { ok, type Result } from "../../../../utils/result/index";
 import type { PdfDictionaryReader } from "../../../dictionary-reader/index";
 import { EncryptDictReader } from "../../dict-reader/index";
 import type { EncryptError } from "../../error/index";
+import { EncryptedPermissions } from "../../permissions/index";
 
 type UnbrandedBytes = Unbranded<Uint8Array>;
 
@@ -43,7 +44,12 @@ export const UserEncryptedKey = {
 export type AesKeyMaterial = {
   readonly ownerEncryptedKey: OwnerEncryptedKey;
   readonly userEncryptedKey: UserEncryptedKey;
-  readonly perms: Uint8Array;
+  /**
+   * /Perms の暗号文。旧 Uint8Array フィールドからの破壊的変更。
+   * 手動構築では `perms: EncryptedPermissions.fromBytes(bytes)` とする。
+   * 辞書解析は任意長を保持する。AES-256 鍵導出に使う側が16バイトであることを確認する。
+   */
+  readonly perms: EncryptedPermissions;
 };
 
 export const AesKeyMaterial = {
@@ -85,7 +91,7 @@ export const AesKeyMaterial = {
     return ok({
       ownerEncryptedKey: OwnerEncryptedKey.fromBytes(owner.value.value),
       userEncryptedKey: UserEncryptedKey.fromBytes(user.value.value),
-      perms: perms.value.value,
+      perms: EncryptedPermissions.fromBytes(perms.value.value),
     });
   },
 } as const;
