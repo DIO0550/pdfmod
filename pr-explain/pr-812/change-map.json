@@ -1,0 +1,153 @@
+{
+  "version": 2,
+  "pr": 812,
+  "headBranch": "refactor/aes256-password",
+  "baseBranch": "main",
+  "mergeBase": "b5bd598a39a3c70a022bfe6308a791a51fea3cd7",
+  "head": "39cdad74dbcc2004433e5fa4d43ecbf9b4dbfb54",
+  "groups": [
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 44,
+          "deletions": 10,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/hash.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 2,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 7,
+          "deletions": 33,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 23,
+          "deletions": 2,
+          "changed": true,
+          "target": "rust/crates/core/src/encrypt/aes256_key.rs"
+        }
+      ]
+    },
+    {
+      "label": "仕様・設計",
+      "files": [
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+        "name": "password_checks_through_byte_130_and_keeps_127_bytes"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/encrypt/aes256_key.rs",
+      "rust/crates/core/src/encrypt/aes256_key/hash.rs",
+      "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+      "rust/crates/core/src/encrypt/auth.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "9a7762dd10c868f6de4494bb9b17429ca7f691f3",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-12T23:26:03+09:00",
+      "subject": "♻️ [Refactoring]: AES-256 のパスワードを専用型にする",
+      "body": "- UTF-8 の検証と先頭 127 バイトの切り出しを Aes256Password に集める\n- 認証からハッシュの入口まで、同じ入力を借りる専用型を渡す\n- 127 バイト目に始まる 4 バイト文字の末尾の欠落と破損を検証する\n\n背景:\n認証が UTF-8 を検証し、鍵導出がバイト数を制限していた。検証済みの\n文字列とハッシュに使うバイト列の関係が二つの処理に分散していた。\n\n採用理由:\n借用したスライスを包み、文字列とバイト列の両方に同じ上限を適用する。\n認証では役割を試す前に一度だけ入力を準備できる。\n\n影響とトレードオフ:\n公開 API とエラーの優先順位を保つ。内部で保持する末尾は文字の途中に\nなることがあるため、ハッシュへバイト列として渡す。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 44,
+          "deletions": 10,
+          "patch": "@@ -15,7 +15,7 @@ const ENTRY_LEN: usize = 48;\n const KEY_LEN: usize = 32;\n const PERMS_LEN: usize = 16;\n const SALT_LEN: usize = 8;\n-pub(super) const MAX_PASSWORD_BYTES: usize = 127;\n+const MAX_PASSWORD_BYTES: usize = 127;\n \n /// 指定したパスワードに対応する辞書項目を選ぶ。\n #[derive(Clone, Copy, Debug, Eq, PartialEq)]\n@@ -26,6 +26,42 @@ pub enum PasswordRole {\n     Owner,\n }\n \n+/// R5・R6 の鍵導出に使う、UTF-8 入力の先頭から最大 127 バイト。\n+/// 末尾が文字の途中になることがあるため、バイト列として借用する。\n+#[derive(Clone, Copy)]\n+pub(super) struct Aes256Password<'a>(&'a [u8]);\n+\n+impl<'a> Aes256Password<'a> {\n+    /// 先頭 127 バイトを覆う文字までに不正な UTF-8 があれば `None` を返す。\n+    pub(super) fn from_bytes(bytes: &'a [u8]) -> Option<Self> {\n+        // 127 バイト目から始まる 4 バイト文字の末尾まで確認できれば十分。\n+        const UTF8_WINDOW_LEN: usize = MAX_PASSWORD_BYTES + 3;\n+        let window = bytes.get(..UTF8_WINDOW_LEN).unwrap_or(bytes);\n+        let utf8 = std::str::from_utf8(window);\n+\n+        // 先頭 127 バイトを覆う文字が有効なら、その後の不正や文字の途切れは無視する。\n+        if utf8.is_err_and(|error| error.valid_up_to() < MAX_PASSWORD_BYTES) {\n+            return None;\n+        }\n+\n+        Some(Self::truncate(window))\n+    }\n+\n+    fn truncate(bytes: &'a [u8]) -> Self {\n+        Self(bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes))\n+    }\n+\n+    fn as_bytes(&self) -> &[u8] {\n+        self.0\n+    }\n+}\n+\n+impl<'a> From<&'a str> for Aes256Password<'a> {\n+    fn from(prepared: &'a str) -> Self {\n+        Self::truncate(prepared.as_bytes())\n+    }\n+}\n+\n /// パスワードと `/Perms` の検証を通過した 32 バイトのファイル暗号鍵。\n #[must_use]\n pub struct Aes256FileKey([u8; KEY_LEN]);\n@@ -111,14 +147,14 @@ impl StandardSecurityHandler {\n         role: PasswordRole,\n         prepared_password: &str,\n     ) -> Result<Aes256FileKey, Aes256FileKeyError> {\n-        self.derive_aes256_file_key_from_utf8(role, Some(prepared_password))\n+        self.derive_aes256_file_key_prepared(role, Some(prepared_password.into()))\n     }\n \n-    /// UTF-8 として準備できなかったパスワードは `None`、空のパスワードは `Some(\"\")`。\n-    pub(super) fn derive_aes256_file_key_from_utf8(\n+    /// 不正な UTF-8 のみ `None` となり、空のパスワードは 0 バイトの値を持つ。\n+    pub(super) fn derive_aes256_file_key_prepared(\n         &self,\n         role: PasswordRole,\n-        utf8_password: Option<&str>,\n+        password: Option<Aes256Password<'_>>,\n     ) -> Result<Aes256FileKey, Aes256FileKeyError> {\n         let (revision, keys) = match self.algorithm() {\n             StandardAlgorithm::V5R5 { keys, .. } => (Revision::R5, keys),\n@@ -133,11 +169,9 @@ impl StandardSecurityHandler {\n \n         let material = Aes256PasswordMaterial::from_handler(self, keys, role)?;\n         let perms = keys.perms.aes256_block()?;\n+\n         // パスワードの UTF-8 が不正でも、この役割で使う辞書項目の破損を先に報告する。\n-        let bytes = utf8_password\n-            .ok_or(Aes256FileKeyError::IncorrectPassword)?\n-            .as_bytes();\n-        let password = bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes);\n+        let password = password.ok_or(Aes256FileKeyError::IncorrectPassword)?;\n         let key = material.unlock(revision, password)?;\n         perms.verify_file_key(key, self.permissions(), self.encrypt_metadata())\n     }\n@@ -205,7 +239,7 @@ impl<'a> Aes256PasswordMaterial<'a> {\n     fn unlock(\n         &self,\n         revision: Revision,\n-        password: &[u8],\n+        password: Aes256Password<'_>,\n     ) -> Result<[u8; KEY_LEN], Aes256FileKeyError> {\n         let (expected, salts) = self.value.split_at(KEY_LEN);\n         let (validation_salt, key_salt) = salts.split_at(SALT_LEN);",
+          "patchLines": 94,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/hash.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 2,
+          "patch": "@@ -1,6 +1,6 @@\n //! R5 の SHA-256 と R6 の Algorithm 2.B。\n \n-use super::{Aes256FileKeyError, KEY_LEN};\n+use super::{Aes256FileKeyError, Aes256Password, KEY_LEN};\n use crate::encrypt::aes::Aes;\n use crate::encrypt::sha2::sha256::Sha256;\n use crate::encrypt::sha2::sha512::{Sha384, Sha512};\n@@ -17,10 +17,11 @@ pub(super) enum Revision {\n impl Revision {\n     pub(super) fn hash(\n         self,\n-        password: &[u8],\n+        password: Aes256Password<'_>,\n         salt: &[u8],\n         user_data: &[u8],\n     ) -> Result<[u8; KEY_LEN], Aes256FileKeyError> {\n+        let password = password.as_bytes();\n         let mut sha = Sha256::new();\n         for part in [password, salt, user_data] {\n             sha.update(part)",
+          "patchLines": 21,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 23,
+          "deletions": 2,
+          "patch": "@@ -1,5 +1,7 @@\n use super::{derive, replace_hex_entry, R5, R5_KEY};\n-use crate::encrypt::aes256_key::{hash::Revision, Aes256FileKeyError, PasswordRole};\n+use crate::encrypt::aes256_key::{\n+    hash::Revision, Aes256FileKeyError, Aes256Password, PasswordRole,\n+};\n use crate::encrypt::key::EncryptKey;\n use crate::encrypt::EncryptDictionary;\n use crate::file::header::PdfHeader;\n@@ -56,11 +58,30 @@ fn r6_pdf_recovers_the_qpdf_key_with_empty_user_or_nonempty_owner_password() {\n #[test]\n fn r6_can_stop_on_round_64_when_the_last_encrypted_byte_is_32() {\n     // このソルトでは 64 ラウンド目の末尾が 0x20。pypdf AlgV5 の固定値。\n-    let result = Revision::R6.hash(b\"\", &30_u64.to_be_bytes(), b\"\").unwrap();\n+    let result = Revision::R6\n+        .hash(\"\".into(), &30_u64.to_be_bytes(), b\"\")\n+        .unwrap();\n     let expected = b\"\\x22\\x06\\xfe\\x56\\x7c\\xec\\xbc\\xaf\\x9a\\x58\\x8c\\x71\\x2b\\x18\\x3b\\x0a\\x3b\\xc4\\x26\\x87\\x9c\\xef\\x3a\\x7a\\xdd\\x50\\xec\\x4e\\xfd\\x2c\\xe2\\xd4\";\n     assert_eq!(&result, expected);\n }\n \n+#[test]\n+fn password_checks_through_byte_130_and_keeps_127_bytes() {\n+    let prefix = \"a\".repeat(126);\n+    let text = format!(\"{prefix}😀\");\n+    let expected = [prefix.as_bytes(), &[0xf0]].concat();\n+\n+    let password = Aes256Password::from_bytes(text.as_bytes()).unwrap();\n+    assert_eq!(password.as_bytes(), expected);\n+    assert_eq!(Aes256Password::from(text.as_str()).as_bytes(), expected);\n+\n+    // 130 バイト目が欠けても壊れても、先頭 127 バイトは同じ。\n+    let incomplete = [prefix.as_bytes(), &[0xf0, 0x9f, 0x98]].concat();\n+    let corrupt = [incomplete.as_slice(), &[0xff]].concat();\n+    assert!(Aes256Password::from_bytes(&incomplete).is_none());\n+    assert!(Aes256Password::from_bytes(&corrupt).is_none());\n+}\n+\n #[test]\n fn truncates_prepared_utf8_at_byte_127_inside_a_character() {\n     // 「界」の先頭 2 バイトまでを使った pypdf の /U と /UE。",
+          "patchLines": 41,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 7,
+          "deletions": 33,
+          "patch": "@@ -4,9 +4,7 @@\n use std::fmt;\n \n pub use crate::encrypt::aes256_key::PasswordRole;\n-use crate::encrypt::aes256_key::{\n-    Aes256FileKey, Aes256FileKeyError, MAX_PASSWORD_BYTES as AES256_MAX_PASSWORD_BYTES,\n-};\n+use crate::encrypt::aes256_key::{Aes256FileKey, Aes256FileKeyError, Aes256Password};\n use crate::encrypt::algorithm::{KeyLength, StandardAlgorithm};\n use crate::encrypt::key::EncryptKey;\n use crate::encrypt::legacy_key::{\n@@ -208,7 +206,7 @@ impl StandardSecurityHandler {\n     /// - R2〜R4 は `file_id`（トレイラの `/ID`）を必要とする。R5・R6 は `file_id` を使わず、\n     ///   鍵導出に使う先頭 127 バイトを覆う最小の UTF-8 文字境界まで（最大 130 バイト）を\n     ///   UTF-8 として検証する（範囲内の不正な UTF-8 は [`AuthError::IncorrectPassword`]、\n-    ///   その文字境界より後ろの未使用バイトは走査せず無視する）。\n+    ///   その文字境界より後ろの不正なバイトは無視する）。\n     ///\n     /// # Errors\n     ///\n@@ -248,7 +246,7 @@ impl StandardSecurityHandler {\n     /// R2〜R4 の [`PasswordRole::User`] は Algorithm 6、[`PasswordRole::Owner`] は Algorithm 7、\n     /// R5・R6 の [`PasswordRole::User`] は Algorithm 11、[`PasswordRole::Owner`] は Algorithm 12 を\n     /// 適用する。R5・R6 は鍵導出に使う先頭 127 バイトを覆う最小の UTF-8 文字境界まで\n-    /// （最大 130 バイト）を UTF-8 として検証し、その文字境界より後ろの未使用バイトは走査しない。\n+    /// （最大 130 バイト）を UTF-8 として検証し、その文字境界より後ろの不正なバイトは無視する。\n     ///\n     /// # Errors\n     ///\n@@ -270,7 +268,7 @@ impl StandardSecurityHandler {\n                 self.authenticate_legacy(LegacyRevision::R3OrR4, role, password, file_id)\n             }\n             StandardAlgorithm::V5R5 { .. } | StandardAlgorithm::V5R6 { .. } => {\n-                self.authenticate_aes256_prepared(role, prepare_aes256_password(password))\n+                self.authenticate_aes256_prepared(role, Aes256Password::from_bytes(password))\n             }\n         }\n     }\n@@ -298,7 +296,7 @@ impl StandardSecurityHandler {\n         password: &[u8],\n     ) -> Result<AuthenticatedFileKey<'_>, AuthError> {\n         // UTF-8 検証結果は認証 1 回につき一度だけ求めて役割間で共有する。\n-        let prepared = prepare_aes256_password(password);\n+        let prepared = Aes256Password::from_bytes(password);\n         for role in roles {\n             match self.authenticate_aes256_prepared(role, prepared) {\n                 Ok(authenticated) => return Ok(authenticated),\n@@ -416,10 +414,10 @@ impl StandardSecurityHandler {\n     fn authenticate_aes256_prepared(\n         &self,\n         role: PasswordRole,\n-        prepared: Option<&str>,\n+        prepared: Option<Aes256Password<'_>>,\n     ) -> Result<AuthenticatedFileKey<'_>, AuthError> {\n         let key = self\n-            .derive_aes256_file_key_from_utf8(role, prepared)\n+            .derive_aes256_file_key_prepared(role, prepared)\n             .map_err(AuthError::from_aes256_error)?;\n \n         Ok(AuthenticatedFileKey {\n@@ -431,30 +429,6 @@ impl StandardSecurityHandler {\n     }\n }\n \n-/// R5・R6 の鍵導出で使う先頭 127 バイトを覆う最小の UTF-8 プレフィックスを検証する。\n-///\n-/// 鍵導出（Algorithm 2.A）は先頭 127 バイトのみを使用するため、127 バイト目をまたぐ\n-/// 多バイト文字の終端（最大 130 バイト）までを UTF-8 として検証し、未使用の末尾は\n-/// 走査しない。\n-fn prepare_aes256_password(password: &[u8]) -> Option<&str> {\n-    // UTF-8 の 1 文字は最大 4 バイトなので、127 バイト目（添字 126）を含む文字は\n-    // 最大でも 126 + 4 = 130 バイト目で終わる。\n-    const UTF8_WINDOW_LEN: usize = AES256_MAX_PASSWORD_BYTES + 3;\n-    let window = password.get(..UTF8_WINDOW_LEN).unwrap_or(password);\n-    match std::str::from_utf8(window) {\n-        Ok(valid) => Some(valid),\n-        Err(error) => {\n-            let valid_len = error.valid_up_to();\n-            if valid_len >= AES256_MAX_PASSWORD_BYTES {\n-                let prefix = window.get(..valid_len)?;\n-                std::str::from_utf8(prefix).ok()\n-            } else {\n-                None\n-            }\n-        }\n-    }\n-}\n-\n /// R2〜R4 の利用者パスワード照合に使う、長さを検証済みの /U。\n #[derive(Clone, Copy)]\n struct LegacyUserKey<'a>(&'a [u8; PADDED_PASSWORD_LEN]);",
+          "patchLines": 91,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "39cdad74dbcc2004433e5fa4d43ecbf9b4dbfb54",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-12T23:26:19+09:00",
+      "subject": "📝 [Doc]: AES-256 の検証範囲と鍵導出の入力を説明する",
+      "body": "- 4 バイト文字を例に UTF-8 の検証範囲とハッシュに使う長さを示す\n- 役割ごとの辞書検証と不正な入力の報告順を補う\n\n背景:\n認証から公開の鍵導出 API に委譲するという記述が現在の経路と異なる。\n\n採用理由:\n二つの入口が同じパスワード型を使うことと、127 バイト目をまたぐ\n文字を最後まで検証する理由を示す。\n\n影響とトレードオフ:\n入力の準備とエラーの優先順位を仕様書から確認できる。",
+      "files": [
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 1,
+          "patch": "@@ -447,7 +447,11 @@ R2〜R4 はパスワードを生のバイト列（PDFDocEncoding 等）として\n \n ### 13.4 R5・R6 のパスワード認証（Algorithm 11 / 12）\n \n-R5・R6 はトレイラの `/ID` を参照しません。パスワードバイト列は鍵導出に使う先頭 127 バイトを覆う最小の UTF-8 文字境界まで（最大 130 バイト）を認証 1 回につき一度だけ UTF-8 として検証し、その範囲内に不正な UTF-8 があればどの検証ハッシュとも一致しないため `AuthError::IncorrectPassword` を返します（その文字境界より後ろの未使用バイトは走査せず無視します）。有効なプレフィックスは先頭 127 バイトで切り詰め（127 バイト目が多バイト文字の途中であってもそのまま切る。SASLprep は呼び出し側の責務）、`StandardSecurityHandler::derive_aes256_file_key`（§12）へ委譲します。\n+R5・R6 はトレイラの `/ID` を参照しません。Rust の認証処理は、役割を試す前に一度だけ入力から `Aes256Password` を作り、所有者と利用者の試行で準備結果を共有します。SASLprep は呼び出し側の責務です。\n+\n+- **UTF-8 の検証**には、先頭 127 バイトを覆う文字の末尾までが必要です。たとえば 127 バイト目から 4 バイト文字が始まると、130 バイト目までを確認します。その文字の後ろにある不正なバイトは無視します。\n+- **鍵導出**（§12）には先頭から最大 127 バイトを使います。上の例では 4 バイト文字の先頭 1 バイトだけが含まれます。公開の鍵導出 API が受け取る準備済み文字列にも同じ上限が適用されます。\n+- **エラーの順序**は役割ごとに決まります。その役割に必要な辞書項目と `/Perms` の長さを確認した後、必要な範囲の UTF-8 が不正なら `AuthError::IncorrectPassword` を返します。空のパスワードは有効な 0 バイトの入力です。\n \n - **Algorithm 11（利用者）**: `/U`（48 バイト）の検証用ソルトでハッシュ照合（定数時間比較）し、鍵用ソルトで `/UE`（32 バイト）を復号して `/Perms`（16 バイト）を検証する。\n - **Algorithm 12（所有者）**: `/O`（48 バイト）のソルトと追加データ `/U`（全 48 バイト）でハッシュ照合し、鍵用ソルトで `/OE`（32 バイト）を復号して `/Perms` を検証する。",
+          "patchLines": 13,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": []
+}

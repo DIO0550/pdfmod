@@ -1,0 +1,652 @@
+{
+  "version": 1,
+  "pr": 812,
+  "sha": "39cdad74dbcc2004433e5fa4d43ecbf9b4dbfb54",
+  "overview": {
+    "title": "127 バイトだけ使うのに、なぜ 130 バイトまで確認するのか",
+    "lead": "126 個の a に絵文字を 1 文字続けたパスワードで考える。最後の文字を正しく読めるか確かめるには 4 バイト全部が必要だが、鍵の計算に入るのはその先頭の 1 バイトだけだ。",
+    "before": [
+      {
+        "text": "認証側で UTF-8 を確かめ、鍵導出側で役割を試すたびにパスワードを切り出していた。"
+      }
+    ],
+    "after": [
+      {
+        "text": "専用型を作るときに二つの規則を適用し、所有者と利用者の試行に同じ範囲を渡す。"
+      }
+    ]
+  },
+  "commitStories": [
+    {
+      "sha": "9a7762dd10c868f6de4494bb9b17429ca7f691f3",
+      "phase": "core",
+      "role": "認証と鍵導出で同じパスワードを使う",
+      "why": "文字の境界を確認する範囲と、ハッシュに含める範囲を一か所で定める。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 18,
+          "end": 18,
+          "text": "127 バイトという上限を使う場所が専用型に集まったので、認証側から定数を参照する必要がなくなった。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 29,
+          "end": 32,
+          "text": "ハッシュ入力の末尾は文字の途中でもよい。元の入力から取り出した範囲をバイト列として借り、複数の役割を試すときも同じ領域を参照する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 34,
+          "end": 40,
+          "text": "入力から最大 130 バイトを取り、UTF-8 の検証結果を一度だけ求める。127 バイト目を先頭にする最長の文字はここで終わる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 42,
+          "end": 47,
+          "text": "エラーの直前までに有効な文字列が何バイトあるかを調べる。127 バイトに届かなければ準備失敗。それ以降のエラーなら有効な先頭部分を使える。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 50,
+          "end": 56,
+          "text": "長い入力では先頭 127 バイトを、短いときは全体を借りる。ハッシュを計算するときにこの範囲を読み取れる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 59,
+          "end": 63,
+          "text": "Rust の文字列は有効な UTF-8 なので、バイト数の制限だけを同じ処理で適用する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 150,
+          "end": 150,
+          "text": "公開の鍵導出は従来の文字列を受け取り、専用型に変換して内部の鍵導出へ渡す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 153,
+          "end": 157,
+          "text": "内部の鍵導出は準備済みの値、または準備失敗を受け取る。空文字列からは長さ 0 の値を作れる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 170,
+          "end": 175,
+          "text": "役割別の辞書項目と権限ブロックの長さを確認した後で準備失敗をパスワード不一致にする。ここでは切り出しを繰り返さない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "start": 242,
+          "end": 242,
+          "text": "検証用と復号用の二つのハッシュ計算に同じ型の入力を渡し、長さの制限をどちらにも適用する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/hash.rs",
+          "start": 3,
+          "end": 3,
+          "text": "どちらの版でも同じパスワードの型を引数に指定できるようにする。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/hash.rs",
+          "start": 20,
+          "end": 24,
+          "text": "ハッシュの入口は専用型を要求する。ここで取り出す最大 127 バイトが、最初のハッシュと R6 の反復処理の両方に入る。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+          "start": 2,
+          "end": 4,
+          "text": "文字列とバイト列からそれぞれ作ったパスワードを比較するために型を読み込む。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+          "start": 61,
+          "end": 63,
+          "text": "既存の R6 の既知値テストも空文字列を専用型へ変換する。従来の 64 回目の計算結果と比較する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+          "start": 68,
+          "end": 72,
+          "text": "126 個の a に 4 バイトの絵文字を続け、ハッシュに渡す末尾が絵文字の先頭の F0 になる例を作る。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+          "start": 74,
+          "end": 76,
+          "text": "同じパスワードをバイト列と文字列の両方で渡す。どちらの経路からも同じ 127 バイトが得られる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+          "start": 78,
+          "end": 82,
+          "text": "先頭 127 バイトが同じでも、文字の末尾を欠く入力と末尾が FF の入力はともに失敗する。先に切り詰めてしまう誤りを検出できる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 7,
+          "end": 7,
+          "text": "認証側は長さ定数の参照をやめ、パスワードの専用型を使う。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 209,
+          "end": 209,
+          "text": "自動認証で結果に影響するのは、127 バイト目を含む文字の終わりまでであると明確にした。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 249,
+          "end": 249,
+          "text": "役割を指定した場合にも同じ境界を適用する。判断に使わない末尾と、実際に読み取る範囲とを区別した。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 271,
+          "end": 271,
+          "text": "役割指定では入力から専用型を作り、指定した一方だけを試す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 299,
+          "end": 299,
+          "text": "自動認証では役割のループに入る前に、UTF-8 の確認と 127 バイトへの切り出しをまとめて済ませる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 417,
+          "end": 420,
+          "text": "準備結果をそのまま鍵導出に渡す。辞書の検証を終えるまでパスワードの失敗を確定させない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/encrypt/auth.rs",
+          "start": 434,
+          "end": 456,
+          "text": "以前は認証側の関数が文字列を返し、未使用の末尾に不正があると有効部分を再検証していた。この処理を専用型の生成にまとめた。",
+          "side": "old"
+        }
+      ]
+    },
+    {
+      "sha": "39cdad74dbcc2004433e5fa4d43ecbf9b4dbfb54",
+      "phase": "fin",
+      "role": "仕様書に文字とバイトの境界を示す",
+      "why": "認証と公開の鍵導出が共有する規則と、エラーの順序を説明する。",
+      "notes": [
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "start": 450,
+          "end": 450,
+          "text": "役割を試す前に一度パスワードを準備する経路を記載し、呼び出し側に任せる正規化にも触れた。",
+          "side": "new"
+        },
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "start": 452,
+          "end": 453,
+          "text": "127 バイト目から始まる文字を例に、検証では 4 バイトすべて、鍵導出では先頭の 1 バイトを使うと示した。",
+          "side": "new"
+        },
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "start": 454,
+          "end": 454,
+          "text": "辞書の異常が先に報告される条件と、空のパスワードが有効な入力であることを補足した。",
+          "side": "new"
+        }
+      ]
+    }
+  ],
+  "concepts": [
+    {
+      "path": "rust/crates/core/src/encrypt/auth.rs",
+      "name": "認証する役割の選択",
+      "role": "入力を一度準備し、指定された順に役割を試す。"
+    },
+    {
+      "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "name": "パスワードと鍵の導出",
+      "role": "検証範囲とバイト数を定め、役割ごとの辞書項目を確認する。"
+    },
+    {
+      "path": "rust/crates/core/src/encrypt/aes256_key/hash.rs",
+      "name": "ハッシュの計算",
+      "role": "切り出したバイト列とソルトを受け取り、版に応じて計算する。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "prepare",
+      "from": "rust/crates/core/src/encrypt/auth.rs",
+      "to": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "kind": "qry",
+      "via": "call",
+      "name": "入力を検証して先頭部分を借りる",
+      "code": "Aes256Password::from_bytes",
+      "payload": "入力のバイト列",
+      "returns": "最大 127 バイトの値または準備失敗"
+    },
+    {
+      "id": "derive",
+      "from": "rust/crates/core/src/encrypt/auth.rs",
+      "to": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "kind": "qry",
+      "via": "call",
+      "name": "一つの役割を試す",
+      "code": "derive_aes256_file_key_prepared",
+      "payload": "役割とパスワードの準備結果",
+      "returns": "検証済みのファイル鍵または失敗理由"
+    },
+    {
+      "id": "hash",
+      "from": "rust/crates/core/src/encrypt/aes256_key.rs",
+      "to": "rust/crates/core/src/encrypt/aes256_key/hash.rs",
+      "kind": "qry",
+      "via": "call",
+      "name": "ハッシュを求める",
+      "code": "revision.hash",
+      "payload": "パスワード・ソルト・役割に応じた追加データ",
+      "returns": "照合用または復号用の 32 バイト"
+    }
+  ],
+  "flows": [
+    {
+      "id": "authenticate",
+      "label": "バイト列を受け取って認証する",
+      "steps": [
+        "prepare",
+        "derive",
+        "hash"
+      ]
+    }
+  ],
+  "impact": {
+    "title": "有効な入力とエラーを分ける位置",
+    "lead": "利用者と所有者のどちらでも同じ範囲を検証する。空の入力も、長さが 0 のパスワードとして扱う。",
+    "kept": [
+      {
+        "text": "4 バイト文字が 127 バイト目で始まる場合、最後まで読めれば先頭 1 バイトを鍵の計算に使う。",
+        "tests": [
+          "edge"
+        ]
+      },
+      {
+        "text": "その文字の最後が欠けたり壊れたりすると、パスワードの準備に失敗する。",
+        "tests": [
+          "edge"
+        ]
+      },
+      {
+        "text": "境界をまたぐ文字の後ろに文字列を追加しても同じファイル鍵を取得できる。",
+        "tests": [
+          "key"
+        ]
+      },
+      {
+        "text": "空のパスワードでも従来と同じハッシュが得られる。",
+        "tests": [
+          "empty"
+        ]
+      }
+    ]
+  },
+  "suites": [
+    {
+      "id": "password",
+      "label": "パスワードと鍵の既知値",
+      "file": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs"
+    },
+    {
+      "id": "roles",
+      "label": "認証から鍵を取得する経路",
+      "file": "rust/crates/core/src/encrypt/auth/tests/aes256.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "edge",
+      "suite": "password",
+      "name": "password_checks_through_byte_130_and_keeps_127_bytes",
+      "techniques": [
+        "boundary",
+        "error"
+      ],
+      "why": "130 バイト目だけ違う入力を比べると、長さ制限を適用する順序の誤りを検出できる。",
+      "given": "126 個の a に絵文字を続ける。",
+      "when": "正しい文字列とバイト列、最後のバイトを除いた入力、最後を壊した入力で値を作る。",
+      "then": "正しい入力では末尾が F0 の 127 バイトを保持し、残り二つは準備に失敗する。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+        "start": 68,
+        "end": 83,
+        "text": "#[test]\nfn password_checks_through_byte_130_and_keeps_127_bytes() {\n    let prefix = \"a\".repeat(126);\n    let text = format!(\"{prefix}😀\");\n    let expected = [prefix.as_bytes(), &[0xf0]].concat();\n\n    let password = Aes256Password::from_bytes(text.as_bytes()).unwrap();\n    assert_eq!(password.as_bytes(), expected);\n    assert_eq!(Aes256Password::from(text.as_str()).as_bytes(), expected);\n\n    // 130 バイト目が欠けても壊れても、先頭 127 バイトは同じ。\n    let incomplete = [prefix.as_bytes(), &[0xf0, 0x9f, 0x98]].concat();\n    let corrupt = [incomplete.as_slice(), &[0xff]].concat();\n    assert!(Aes256Password::from_bytes(&incomplete).is_none());\n    assert!(Aes256Password::from_bytes(&corrupt).is_none());\n}"
+      },
+      "commit": "9a7762dd10c868f6de4494bb9b17429ca7f691f3",
+      "values": {
+        "columns": [
+          "127〜130 バイト目",
+          "検証結果",
+          "保持する末尾"
+        ],
+        "rows": [
+          {
+            "cells": [
+              "F0 9F 98 80",
+              "成功",
+              "F0"
+            ],
+            "boundary": true
+          },
+          {
+            "cells": [
+              "F0 9F 98",
+              "途中で終了",
+              "値なし"
+            ]
+          },
+          {
+            "cells": [
+              "F0 9F 98 FF",
+              "継続バイトが不正",
+              "値なし"
+            ]
+          }
+        ]
+      },
+      "targets": [
+        "rust/crates/core/src/encrypt/aes256_key.rs"
+      ],
+      "covers": [
+        "prepare"
+      ]
+    },
+    {
+      "id": "key",
+      "suite": "password",
+      "name": "truncates_prepared_utf8_at_byte_127_inside_a_character",
+      "techniques": [
+        "boundary",
+        "regression"
+      ],
+      "why": "公開 API でも、文字の途中で切ったバイト列から既知のファイル鍵を得られる必要がある。",
+      "given": "125 個の a と「界」の先頭 2 バイトで作成した R5 辞書。",
+      "when": "「界」までを含むパスワードと、さらに文字を追加したものを試す。",
+      "then": "どちらも同じファイル鍵を返す。「界」を丸ごと除いた入力は不一致になる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+        "start": 85,
+        "end": 109,
+        "text": "#[test]\nfn truncates_prepared_utf8_at_byte_127_inside_a_character() {\n    // 「界」の先頭 2 バイトまでを使った pypdf の /U と /UE。\n    let dictionary = replace_hex_entry(R5, EncryptKey::U,\n        \"1a732e8fd657e5944aeb12cf9b1d7cf51e4cdc39cfd255a140f38dabf395ddf231323334353637386162636465666768\");\n    let dictionary = replace_hex_entry(\n        &dictionary,\n        EncryptKey::UE,\n        \"f1118deb311faa1da160badfd5bcb5618903fad0e04e16ce4cd9c178e6745edf\",\n    );\n    let prefix = \"a\".repeat(125);\n    for suffix in [\"界\", \"界suffix\"] {\n        let key = derive(\n            &dictionary,\n            PasswordRole::User,\n            &format!(\"{prefix}{suffix}\"),\n        )\n        .unwrap();\n        assert_eq!(key.as_bytes(), R5_KEY);\n    }\n    assert_eq!(\n        derive(&dictionary, PasswordRole::User, &prefix).unwrap_err(),\n        Aes256FileKeyError::IncorrectPassword\n    );\n}"
+      },
+      "commit": "9a7762dd10c868f6de4494bb9b17429ca7f691f3",
+      "targets": [
+        "rust/crates/core/src/encrypt/aes256_key.rs",
+        "rust/crates/core/src/encrypt/aes256_key/hash.rs"
+      ],
+      "covers": [
+        "hash"
+      ]
+    },
+    {
+      "id": "empty",
+      "suite": "password",
+      "name": "r6_can_stop_on_round_64_when_the_last_encrypted_byte_is_32",
+      "techniques": [
+        "regression"
+      ],
+      "why": "空の入力も専用型で表現できることを R6 の既知値で確認する。",
+      "given": "空の文字列と固定のソルト。",
+      "when": "反復ハッシュを計算する。",
+      "then": "64 回目で終了する既知の値と一致する。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+        "start": 58,
+        "end": 66,
+        "text": "#[test]\nfn r6_can_stop_on_round_64_when_the_last_encrypted_byte_is_32() {\n    // このソルトでは 64 ラウンド目の末尾が 0x20。pypdf AlgV5 の固定値。\n    let result = Revision::R6\n        .hash(\"\".into(), &30_u64.to_be_bytes(), b\"\")\n        .unwrap();\n    let expected = b\"\\x22\\x06\\xfe\\x56\\x7c\\xec\\xbc\\xaf\\x9a\\x58\\x8c\\x71\\x2b\\x18\\x3b\\x0a\\x3b\\xc4\\x26\\x87\\x9c\\xef\\x3a\\x7a\\xdd\\x50\\xec\\x4e\\xfd\\x2c\\xe2\\xd4\";\n    assert_eq!(&result, expected);\n}"
+      },
+      "commit": "9a7762dd10c868f6de4494bb9b17429ca7f691f3",
+      "targets": [
+        "rust/crates/core/src/encrypt/aes256_key/hash.rs"
+      ]
+    },
+    {
+      "id": "flow",
+      "suite": "roles",
+      "name": "r5_authenticate_truncates_utf8_at_byte_127_across_multibyte_char_boundary",
+      "techniques": [
+        "boundary",
+        "regression"
+      ],
+      "why": "認証の公開入口から渡したバイト列でも同じ規則が働くことを確かめる。",
+      "given": "125 個の a の後に「界」を置いたパスワードと対応する R5 辞書。",
+      "when": "所有者、利用者の順で自動認証する。",
+      "then": "利用者として認証に成功し、期待するファイル鍵が得られる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/encrypt/auth/tests/aes256.rs",
+        "start": 155,
+        "end": 186,
+        "text": "#[test]\nfn r5_authenticate_truncates_utf8_at_byte_127_across_multibyte_char_boundary() {\n    // 「界」の先頭 2 バイト（計 127 バイト）で生成した pypdf の /U と /UE。\n    let dictionary = replace_hex_entry(\n        R5,\n        EncryptKey::U,\n        \"1a732e8fd657e5944aeb12cf9b1d7cf51e4cdc39cfd255a140f38dabf395ddf231323334353637386162636465666768\",\n    );\n    let dictionary = replace_hex_entry(\n        &dictionary,\n        EncryptKey::UE,\n        \"f1118deb311faa1da160badfd5bcb5618903fad0e04e16ce4cd9c178e6745edf\",\n    );\n    let handler = standard_handler(dictionary.as_bytes());\n    let prefix = \"a\".repeat(125);\n\n    for suffix in [\"界\", \"界suffix\"] {\n        let password = format!(\"{prefix}{suffix}\");\n        let auth = handler\n            .authenticate(Some(password.as_bytes()), None)\n            .expect(\"127 バイト境界をまたぐ多バイト文字でもパニックせず認証できる\");\n        assert_eq!(auth.role(), PasswordRole::User);\n        assert_eq!(auth.as_bytes(), R5_KEY);\n    }\n\n    assert_eq!(\n        handler\n            .authenticate(Some(prefix.as_bytes()), None)\n            .unwrap_err(),\n        AuthError::IncorrectPassword\n    );\n}"
+      },
+      "targets": [
+        "rust/crates/core/src/encrypt/auth.rs",
+        "rust/crates/core/src/encrypt/aes256_key.rs",
+        "rust/crates/core/src/encrypt/aes256_key/hash.rs"
+      ],
+      "covers": [
+        "prepare",
+        "derive",
+        "hash"
+      ]
+    }
+  ],
+  "primers": [
+    {
+      "kind": "language",
+      "id": "borrow",
+      "category": "Rust",
+      "label": "借用したバイト列に名前を付ける",
+      "gist": "& は元のデータを借りて読む印。型名と参照の両方にあるライフタイムは、借りた先より長く値を使えないことを表す。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "struct Aes256Password<'a>(&'a [u8]);"
+        },
+        {
+          "kind": "text",
+          "text": "丸括弧の中がこの型の唯一のフィールド。u8 は 1 バイト、[u8] はその並びを表す。Copy で値を渡すと、元の配列を指す参照と長さが複製される。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 29,
+            "end": 40,
+            "text": "/// R5・R6 の鍵導出に使う、UTF-8 入力の先頭から最大 127 バイト。\n/// 末尾が文字の途中になることがあるため、バイト列として借用する。\n#[derive(Clone, Copy)]\npub(super) struct Aes256Password<'a>(&'a [u8]);\n\nimpl<'a> Aes256Password<'a> {\n    /// 先頭 127 バイトを覆う文字までに不正な UTF-8 があれば `None` を返す。\n    pub(super) fn from_bytes(bytes: &'a [u8]) -> Option<Self> {\n        // 127 バイト目から始まる 4 バイト文字の末尾まで確認できれば十分。\n        const UTF8_WINDOW_LEN: usize = MAX_PASSWORD_BYTES + 3;\n        let window = bytes.get(..UTF8_WINDOW_LEN).unwrap_or(bytes);\n        let utf8 = std::str::from_utf8(window);"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "元のパスワードの一部をそのまま借りられる。認証中に二つの役割を試してもバイト列用の領域を追加で確保する必要がない。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "lineRange": {
+            "start": 29,
+            "end": 40
+          },
+          "text": "元のパスワードの一部をそのまま借りられる。認証中に二つの役割を試してもバイト列用の領域を追加で確保する必要がない。"
+        }
+      ]
+    },
+    {
+      "kind": "language",
+      "id": "from",
+      "category": "Rust",
+      "label": "文字列を専用型に変換する",
+      "gist": "From はある型から別の型へ必ず変換できるときに使う。代入先や引数の型が決まっていれば、into() で変換できる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "let password: Aes256Password = \"abc\".into();"
+        },
+        {
+          "kind": "text",
+          "text": "左側の型から変換先が決まる。入力が &str なら有効な UTF-8 であることを Rust が保証するため、上限を超える部分を切り詰めるだけでよい。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 50,
+            "end": 63,
+            "text": "    fn truncate(bytes: &'a [u8]) -> Self {\n        Self(bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes))\n    }\n\n    fn as_bytes(&self) -> &[u8] {\n        self.0\n    }\n}\n\nimpl<'a> From<&'a str> for Aes256Password<'a> {\n    fn from(prepared: &'a str) -> Self {\n        Self::truncate(prepared.as_bytes())\n    }\n}"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "短い入力に対する get は None を返すので、unwrap_or で元のバイト列全体を採用する。これで空文字列も有効な値になる。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 145,
+            "end": 151,
+            "text": "    pub fn derive_aes256_file_key(\n        &self,\n        role: PasswordRole,\n        prepared_password: &str,\n    ) -> Result<Aes256FileKey, Aes256FileKeyError> {\n        self.derive_aes256_file_key_prepared(role, Some(prepared_password.into()))\n    }"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "lineRange": {
+            "start": 50,
+            "end": 63
+          },
+          "text": "短い入力に対する get は None を返すので、unwrap_or で元のバイト列全体を採用する。これで空文字列も有効な値になる。"
+        }
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "bytes",
+      "category": "PDF · 標準暗号化",
+      "label": "ハッシュに入るパスワードの長さ",
+      "gist": "辞書の /R が 5 または 6 のとき、照合に使うパスワードは UTF-8 で最大 127 バイト。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Filter /Standard /V 5 /R 6\n   /U <…> /UE <…> /O <…> /OE <…> /Perms <…> >>"
+        },
+        {
+          "kind": "text",
+          "text": "/U と /O はそれぞれ利用者と所有者の検証値とソルトを含む。パスワードは文書を開くときに渡す。照合が通ると /UE または /OE からファイル鍵を取り出し、/Perms で確認する。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 239,
+            "end": 255,
+            "text": "    fn unlock(\n        &self,\n        revision: Revision,\n        password: Aes256Password<'_>,\n    ) -> Result<[u8; KEY_LEN], Aes256FileKeyError> {\n        let (expected, salts) = self.value.split_at(KEY_LEN);\n        let (validation_salt, key_salt) = salts.split_at(SALT_LEN);\n        let validation = revision.hash(password, validation_salt, self.user_data)?;\n        let mismatch = validation\n            .iter()\n            .zip(expected)\n            .fold(0, |diff, (a, b)| diff | (a ^ b));\n        if mismatch != 0 {\n            return Err(Aes256FileKeyError::IncorrectPassword);\n        }\n\n        let wrapping_key = revision.hash(password, key_salt, self.user_data)?;"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "検証用ソルトと鍵用ソルトに対して同じパスワードを使う。127 バイト目に絵文字の先頭 F0 が来るテストでは、どちらの計算にも F0 までが入る。"
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-2:2020 §7.6.4.3 と docs/specs/02b_encryption.md §12・§13.4。UTF-8 の異常をどの範囲まで報告するかは pdfmod の取り扱い。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "lineRange": {
+            "start": 239,
+            "end": 255
+          },
+          "text": "検証用ソルトと鍵用ソルトに対して同じパスワードを使う。127 バイト目に絵文字の先頭 F0 が来るテストでは、どちらの計算にも F0 までが入る。"
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "utf8",
+      "category": "Rust · 入力検証",
+      "label": "末尾のエラーを無視できる条件",
+      "gist": "UTF-8 検証が失敗したとき、valid_up_to() はエラーの前までにある有効なバイト数を返す。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "126 個の a と F0 9F 98 FF  →  126\n127 個の a と FF           →  127"
+        },
+        {
+          "kind": "text",
+          "text": "上の例は 127 バイト目から始まる文字そのものが壊れている。下の例では必要な 127 バイトがすでに完成している。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+            "start": 35,
+            "end": 52,
+            "text": "    /// 先頭 127 バイトを覆う文字までに不正な UTF-8 があれば `None` を返す。\n    pub(super) fn from_bytes(bytes: &'a [u8]) -> Option<Self> {\n        // 127 バイト目から始まる 4 バイト文字の末尾まで確認できれば十分。\n        const UTF8_WINDOW_LEN: usize = MAX_PASSWORD_BYTES + 3;\n        let window = bytes.get(..UTF8_WINDOW_LEN).unwrap_or(bytes);\n        let utf8 = std::str::from_utf8(window);\n\n        // 先頭 127 バイトを覆う文字が有効なら、その後の不正や文字の途切れは無視する。\n        if utf8.is_err_and(|error| error.valid_up_to() < MAX_PASSWORD_BYTES) {\n            return None;\n        }\n\n        Some(Self::truncate(window))\n    }\n\n    fn truncate(bytes: &'a [u8]) -> Self {\n        Self(bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes))\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "is_err_and は失敗した場合にだけ括弧内の条件を調べる。有効な長さが 127 に届かないときだけ None を返す。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/encrypt/aes256_key/tests/vectors.rs",
+            "start": 68,
+            "end": 83,
+            "text": "#[test]\nfn password_checks_through_byte_130_and_keeps_127_bytes() {\n    let prefix = \"a\".repeat(126);\n    let text = format!(\"{prefix}😀\");\n    let expected = [prefix.as_bytes(), &[0xf0]].concat();\n\n    let password = Aes256Password::from_bytes(text.as_bytes()).unwrap();\n    assert_eq!(password.as_bytes(), expected);\n    assert_eq!(Aes256Password::from(text.as_str()).as_bytes(), expected);\n\n    // 130 バイト目が欠けても壊れても、先頭 127 バイトは同じ。\n    let incomplete = [prefix.as_bytes(), &[0xf0, 0x9f, 0x98]].concat();\n    let corrupt = [incomplete.as_slice(), &[0xff]].concat();\n    assert!(Aes256Password::from_bytes(&incomplete).is_none());\n    assert!(Aes256Password::from_bytes(&corrupt).is_none());\n}"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/encrypt/aes256_key.rs",
+          "lineRange": {
+            "start": 35,
+            "end": 52
+          },
+          "text": "is_err_and は失敗した場合にだけ括弧内の条件を調べる。有効な長さが 127 に届かないときだけ None を返す。"
+        }
+      ]
+    }
+  ]
+}
