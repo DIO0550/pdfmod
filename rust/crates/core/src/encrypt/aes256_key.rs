@@ -15,7 +15,7 @@ const ENTRY_LEN: usize = 48;
 const KEY_LEN: usize = 32;
 const PERMS_LEN: usize = 16;
 const SALT_LEN: usize = 8;
-pub(super) const MAX_PASSWORD_BYTES: usize = 127;
+const MAX_PASSWORD_BYTES: usize = 127;
 
 /// 指定したパスワードに対応する辞書項目を選ぶ。
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -24,6 +24,42 @@ pub enum PasswordRole {
     User,
     /// 所有者。`/O` と `/OE` を使い、ハッシュには `/U` も加える。
     Owner,
+}
+
+/// R5・R6 の鍵導出に使う、UTF-8 入力の先頭から最大 127 バイト。
+/// 末尾が文字の途中になることがあるため、バイト列として借用する。
+#[derive(Clone, Copy)]
+pub(super) struct Aes256Password<'a>(&'a [u8]);
+
+impl<'a> Aes256Password<'a> {
+    /// 先頭 127 バイトを覆う文字までに不正な UTF-8 があれば `None` を返す。
+    pub(super) fn from_bytes(bytes: &'a [u8]) -> Option<Self> {
+        // 127 バイト目から始まる 4 バイト文字の末尾まで確認できれば十分。
+        const UTF8_WINDOW_LEN: usize = MAX_PASSWORD_BYTES + 3;
+        let window = bytes.get(..UTF8_WINDOW_LEN).unwrap_or(bytes);
+        let utf8 = std::str::from_utf8(window);
+
+        // 先頭 127 バイトを覆う文字が有効なら、その後の不正や文字の途切れは無視する。
+        if utf8.is_err_and(|error| error.valid_up_to() < MAX_PASSWORD_BYTES) {
+            return None;
+        }
+
+        Some(Self::truncate(window))
+    }
+
+    fn truncate(bytes: &'a [u8]) -> Self {
+        Self(bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes))
+    }
+
+    fn as_bytes(&self) -> &[u8] {
+        self.0
+    }
+}
+
+impl<'a> From<&'a str> for Aes256Password<'a> {
+    fn from(prepared: &'a str) -> Self {
+        Self::truncate(prepared.as_bytes())
+    }
 }
 
 /// パスワードと `/Perms` の検証を通過した 32 バイトのファイル暗号鍵。
@@ -111,14 +147,14 @@ impl StandardSecurityHandler {
         role: PasswordRole,
         prepared_password: &str,
     ) -> Result<Aes256FileKey, Aes256FileKeyError> {
-        self.derive_aes256_file_key_from_utf8(role, Some(prepared_password))
+        self.derive_aes256_file_key_prepared(role, Some(prepared_password.into()))
     }
 
-    /// UTF-8 として準備できなかったパスワードは `None`、空のパスワードは `Some("")`。
-    pub(super) fn derive_aes256_file_key_from_utf8(
+    /// 不正な UTF-8 のみ `None` となり、空のパスワードは 0 バイトの値を持つ。
+    pub(super) fn derive_aes256_file_key_prepared(
         &self,
         role: PasswordRole,
-        utf8_password: Option<&str>,
+        password: Option<Aes256Password<'_>>,
     ) -> Result<Aes256FileKey, Aes256FileKeyError> {
         let (revision, keys) = match self.algorithm() {
             StandardAlgorithm::V5R5 { keys, .. } => (Revision::R5, keys),
@@ -133,11 +169,9 @@ impl StandardSecurityHandler {
 
         let material = Aes256PasswordMaterial::from_handler(self, keys, role)?;
         let perms = keys.perms.aes256_block()?;
+
         // パスワードの UTF-8 が不正でも、この役割で使う辞書項目の破損を先に報告する。
-        let bytes = utf8_password
-            .ok_or(Aes256FileKeyError::IncorrectPassword)?
-            .as_bytes();
-        let password = bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes);
+        let password = password.ok_or(Aes256FileKeyError::IncorrectPassword)?;
         let key = material.unlock(revision, password)?;
         perms.verify_file_key(key, self.permissions(), self.encrypt_metadata())
     }
@@ -205,7 +239,7 @@ impl<'a> Aes256PasswordMaterial<'a> {
     fn unlock(
         &self,
         revision: Revision,
-        password: &[u8],
+        password: Aes256Password<'_>,
     ) -> Result<[u8; KEY_LEN], Aes256FileKeyError> {
         let (expected, salts) = self.value.split_at(KEY_LEN);
         let (validation_salt, key_salt) = salts.split_at(SALT_LEN);

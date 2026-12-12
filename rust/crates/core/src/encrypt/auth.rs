@@ -4,9 +4,7 @@
 use std::fmt;
 
 pub use crate::encrypt::aes256_key::PasswordRole;
-use crate::encrypt::aes256_key::{
-    Aes256FileKey, Aes256FileKeyError, MAX_PASSWORD_BYTES as AES256_MAX_PASSWORD_BYTES,
-};
+use crate::encrypt::aes256_key::{Aes256FileKey, Aes256FileKeyError, Aes256Password};
 use crate::encrypt::algorithm::{KeyLength, StandardAlgorithm};
 use crate::encrypt::key::EncryptKey;
 use crate::encrypt::legacy_key::{
@@ -208,7 +206,7 @@ impl StandardSecurityHandler {
     /// - R2〜R4 は `file_id`（トレイラの `/ID`）を必要とする。R5・R6 は `file_id` を使わず、
     ///   鍵導出に使う先頭 127 バイトを覆う最小の UTF-8 文字境界まで（最大 130 バイト）を
     ///   UTF-8 として検証する（範囲内の不正な UTF-8 は [`AuthError::IncorrectPassword`]、
-    ///   その文字境界より後ろの未使用バイトは走査せず無視する）。
+    ///   その文字境界より後ろの不正なバイトは無視する）。
     ///
     /// # Errors
     ///
@@ -248,7 +246,7 @@ impl StandardSecurityHandler {
     /// R2〜R4 の [`PasswordRole::User`] は Algorithm 6、[`PasswordRole::Owner`] は Algorithm 7、
     /// R5・R6 の [`PasswordRole::User`] は Algorithm 11、[`PasswordRole::Owner`] は Algorithm 12 を
     /// 適用する。R5・R6 は鍵導出に使う先頭 127 バイトを覆う最小の UTF-8 文字境界まで
-    /// （最大 130 バイト）を UTF-8 として検証し、その文字境界より後ろの未使用バイトは走査しない。
+    /// （最大 130 バイト）を UTF-8 として検証し、その文字境界より後ろの不正なバイトは無視する。
     ///
     /// # Errors
     ///
@@ -270,7 +268,7 @@ impl StandardSecurityHandler {
                 self.authenticate_legacy(LegacyRevision::R3OrR4, role, password, file_id)
             }
             StandardAlgorithm::V5R5 { .. } | StandardAlgorithm::V5R6 { .. } => {
-                self.authenticate_aes256_prepared(role, prepare_aes256_password(password))
+                self.authenticate_aes256_prepared(role, Aes256Password::from_bytes(password))
             }
         }
     }
@@ -298,7 +296,7 @@ impl StandardSecurityHandler {
         password: &[u8],
     ) -> Result<AuthenticatedFileKey<'_>, AuthError> {
         // UTF-8 検証結果は認証 1 回につき一度だけ求めて役割間で共有する。
-        let prepared = prepare_aes256_password(password);
+        let prepared = Aes256Password::from_bytes(password);
         for role in roles {
             match self.authenticate_aes256_prepared(role, prepared) {
                 Ok(authenticated) => return Ok(authenticated),
@@ -416,10 +414,10 @@ impl StandardSecurityHandler {
     fn authenticate_aes256_prepared(
         &self,
         role: PasswordRole,
-        prepared: Option<&str>,
+        prepared: Option<Aes256Password<'_>>,
     ) -> Result<AuthenticatedFileKey<'_>, AuthError> {
         let key = self
-            .derive_aes256_file_key_from_utf8(role, prepared)
+            .derive_aes256_file_key_prepared(role, prepared)
             .map_err(AuthError::from_aes256_error)?;
 
         Ok(AuthenticatedFileKey {
@@ -428,30 +426,6 @@ impl StandardSecurityHandler {
             role,
             permanent_file_id: None,
         })
-    }
-}
-
-/// R5・R6 の鍵導出で使う先頭 127 バイトを覆う最小の UTF-8 プレフィックスを検証する。
-///
-/// 鍵導出（Algorithm 2.A）は先頭 127 バイトのみを使用するため、127 バイト目をまたぐ
-/// 多バイト文字の終端（最大 130 バイト）までを UTF-8 として検証し、未使用の末尾は
-/// 走査しない。
-fn prepare_aes256_password(password: &[u8]) -> Option<&str> {
-    // UTF-8 の 1 文字は最大 4 バイトなので、127 バイト目（添字 126）を含む文字は
-    // 最大でも 126 + 4 = 130 バイト目で終わる。
-    const UTF8_WINDOW_LEN: usize = AES256_MAX_PASSWORD_BYTES + 3;
-    let window = password.get(..UTF8_WINDOW_LEN).unwrap_or(password);
-    match std::str::from_utf8(window) {
-        Ok(valid) => Some(valid),
-        Err(error) => {
-            let valid_len = error.valid_up_to();
-            if valid_len >= AES256_MAX_PASSWORD_BYTES {
-                let prefix = window.get(..valid_len)?;
-                std::str::from_utf8(prefix).ok()
-            } else {
-                None
-            }
-        }
     }
 }
 

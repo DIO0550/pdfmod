@@ -1,5 +1,7 @@
 use super::{derive, replace_hex_entry, R5, R5_KEY};
-use crate::encrypt::aes256_key::{hash::Revision, Aes256FileKeyError, PasswordRole};
+use crate::encrypt::aes256_key::{
+    hash::Revision, Aes256FileKeyError, Aes256Password, PasswordRole,
+};
 use crate::encrypt::key::EncryptKey;
 use crate::encrypt::EncryptDictionary;
 use crate::file::header::PdfHeader;
@@ -56,9 +58,28 @@ fn r6_pdf_recovers_the_qpdf_key_with_empty_user_or_nonempty_owner_password() {
 #[test]
 fn r6_can_stop_on_round_64_when_the_last_encrypted_byte_is_32() {
     // このソルトでは 64 ラウンド目の末尾が 0x20。pypdf AlgV5 の固定値。
-    let result = Revision::R6.hash(b"", &30_u64.to_be_bytes(), b"").unwrap();
+    let result = Revision::R6
+        .hash("".into(), &30_u64.to_be_bytes(), b"")
+        .unwrap();
     let expected = b"\x22\x06\xfe\x56\x7c\xec\xbc\xaf\x9a\x58\x8c\x71\x2b\x18\x3b\x0a\x3b\xc4\x26\x87\x9c\xef\x3a\x7a\xdd\x50\xec\x4e\xfd\x2c\xe2\xd4";
     assert_eq!(&result, expected);
+}
+
+#[test]
+fn password_checks_through_byte_130_and_keeps_127_bytes() {
+    let prefix = "a".repeat(126);
+    let text = format!("{prefix}😀");
+    let expected = [prefix.as_bytes(), &[0xf0]].concat();
+
+    let password = Aes256Password::from_bytes(text.as_bytes()).unwrap();
+    assert_eq!(password.as_bytes(), expected);
+    assert_eq!(Aes256Password::from(text.as_str()).as_bytes(), expected);
+
+    // 130 バイト目が欠けても壊れても、先頭 127 バイトは同じ。
+    let incomplete = [prefix.as_bytes(), &[0xf0, 0x9f, 0x98]].concat();
+    let corrupt = [incomplete.as_slice(), &[0xff]].concat();
+    assert!(Aes256Password::from_bytes(&incomplete).is_none());
+    assert!(Aes256Password::from_bytes(&corrupt).is_none());
 }
 
 #[test]
