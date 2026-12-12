@@ -68,6 +68,29 @@ fn r5_rejects_non_utf8_password_as_incorrect_password() {
 }
 
 #[test]
+fn r5_invalid_utf8_still_reports_a_malformed_user_key_on_fallback() {
+    let broken = replace_hex_entry(R5, EncryptKey::UE, "");
+    let handler = standard_handler(broken.as_bytes());
+
+    // 所有者は /UE を使わないため、ここではパスワード不一致になる。
+    assert_eq!(
+        handler
+            .authenticate_as(PasswordRole::Owner, b"\xff", None)
+            .unwrap_err(),
+        AuthError::IncorrectPassword
+    );
+
+    // 自動認証は続いて利用者を試す。利用者に必要な /UE の不正は隠さない。
+    assert_eq!(
+        handler.authenticate(Some(b"\xff"), None).unwrap_err(),
+        AuthError::InvalidEntryLength {
+            key: EncryptKey::UE,
+            actual: 0
+        }
+    );
+}
+
+#[test]
 fn r6_pdf_authenticates_with_omitted_empty_user_and_explicit_owner_password() {
     // qpdf --encrypt '' owner-r6 256 -- で生成した 1 ページ PDF。
     let pdf = include_bytes!("../../aes256_key/tests/r6-empty-user.pdf");

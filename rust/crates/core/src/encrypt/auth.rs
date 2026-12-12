@@ -418,15 +418,8 @@ impl StandardSecurityHandler {
         role: PasswordRole,
         prepared: Option<&str>,
     ) -> Result<AuthenticatedFileKey<'_>, AuthError> {
-        let Some(prepared) = prepared else {
-            // 不正な UTF-8 入力でも辞書項目の長さ不正（構造破損）を隠さないよう先に検証する。
-            self.validate_aes256_entries(role)
-                .map_err(AuthError::from_aes256_error)?;
-            return Err(AuthError::IncorrectPassword);
-        };
-
         let key = self
-            .derive_aes256_file_key(role, prepared)
+            .derive_aes256_file_key_from_utf8(role, prepared)
             .map_err(AuthError::from_aes256_error)?;
 
         Ok(AuthenticatedFileKey {

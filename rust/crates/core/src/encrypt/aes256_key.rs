@@ -111,6 +111,15 @@ impl StandardSecurityHandler {
         role: PasswordRole,
         prepared_password: &str,
     ) -> Result<Aes256FileKey, Aes256FileKeyError> {
+        self.derive_aes256_file_key_from_utf8(role, Some(prepared_password))
+    }
+
+    /// UTF-8 として準備できなかったパスワードは `None`、空のパスワードは `Some("")`。
+    pub(super) fn derive_aes256_file_key_from_utf8(
+        &self,
+        role: PasswordRole,
+        utf8_password: Option<&str>,
+    ) -> Result<Aes256FileKey, Aes256FileKeyError> {
         let (revision, keys) = match self.algorithm() {
             StandardAlgorithm::V5R5 { keys, .. } => (Revision::R5, keys),
             StandardAlgorithm::V5R6 { keys, .. } => (Revision::R6, keys),
@@ -124,31 +133,13 @@ impl StandardSecurityHandler {
 
         let material = Aes256PasswordMaterial::from_handler(self, keys, role)?;
         let perms = keys.perms.aes256_block()?;
-        let bytes = prepared_password.as_bytes();
+        // パスワードの UTF-8 が不正でも、この役割で使う辞書項目の破損を先に報告する。
+        let bytes = utf8_password
+            .ok_or(Aes256FileKeyError::IncorrectPassword)?
+            .as_bytes();
         let password = bytes.get(..MAX_PASSWORD_BYTES).unwrap_or(bytes);
         let key = material.unlock(revision, password)?;
         perms.verify_file_key(key, self.permissions(), self.encrypt_metadata())
-    }
-
-    /// 指定した役割の R5・R6 認証に必要な辞書項目（`/U` `/O` `/UE` `/OE` `/Perms`）の長さを検証する。
-    ///
-    /// パスワード文字列の UTF-8 判定より先に構造エラーを検出するために使用する。
-    pub(super) fn validate_aes256_entries(
-        &self,
-        role: PasswordRole,
-    ) -> Result<(), Aes256FileKeyError> {
-        let keys = match self.algorithm() {
-            StandardAlgorithm::V5R5 { keys, .. } | StandardAlgorithm::V5R6 { keys, .. } => keys,
-            StandardAlgorithm::V1R2
-            | StandardAlgorithm::V1R3
-            | StandardAlgorithm::V2R3 { .. }
-            | StandardAlgorithm::V4R4 { .. } => {
-                return Err(Aes256FileKeyError::UnsupportedRevision);
-            }
-        };
-        let _ = Aes256PasswordMaterial::from_handler(self, keys, role)?;
-        let _ = keys.perms.aes256_block()?;
-        Ok(())
     }
 }
 
