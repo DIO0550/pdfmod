@@ -6,7 +6,7 @@ use super::outcome::LexOutcome;
 use super::token::{Primitive, Token};
 use super::Lexer;
 
-impl<'a> Lexer<'a> {
+impl Lexer<'_> {
     /// 次のトークン 1 個を取り出す統合ディスパッチ API（ISO 32000-1 §7.2 / §7.3 全体）。
     ///
     /// 処理順:

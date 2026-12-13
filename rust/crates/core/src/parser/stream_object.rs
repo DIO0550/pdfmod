@@ -23,7 +23,7 @@ use crate::parser::error::ParseError;
 
 use super::Parser;
 
-impl<'a> Parser<'a> {
+impl Parser<'_> {
     /// 辞書パース完了直後に呼ばれるストリーム昇格エントリ。
     ///
     /// 次トークンが [`Token::StreamBegin`] であれば `Length` バイトを切り出して

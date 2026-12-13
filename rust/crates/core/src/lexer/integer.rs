@@ -3,7 +3,7 @@
 use super::byte_kind::ByteKind;
 use super::Lexer;
 
-impl<'a> Lexer<'a> {
+impl Lexer<'_> {
     /// 現在位置から PDF 整数トークン（ISO 32000-1 §7.3.3）を読み出す。
     ///
     /// 先頭の `+` / `-` 符号（任意）と ASCII 数字 1 文字以上から成る字句を整数として

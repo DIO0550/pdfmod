@@ -27,7 +27,7 @@ fn decode_hex_escape(high: Option<u8>, low: Option<u8>) -> Option<u8> {
     (decoded != NUL_BYTE).then_some(decoded)
 }
 
-impl<'a> Lexer<'a> {
+impl Lexer<'_> {
     /// ISO 32000-1 §7.3.5 に従う PDF Name トークンを読み取る。
     ///
     /// 受理する字句:

@@ -10,7 +10,7 @@ use super::outcome::LexOutcome;
 use super::token::Token;
 use super::Lexer;
 
-impl<'a> Lexer<'a> {
+impl Lexer<'_> {
     /// 次に消費されるトークンを参照で覗き見る（Comment 透過込み）。
     ///
     /// peek した値は次回 `take_token`（および続く `peek_token`）でも同じ値を返す。

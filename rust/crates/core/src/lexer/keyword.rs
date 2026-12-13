@@ -6,7 +6,7 @@ use super::byte_kind::ByteKind;
 use super::token::{Keyword, Primitive, Token};
 use super::Lexer;
 
-impl<'a> Lexer<'a> {
+impl Lexer<'_> {
     /// 連続する regular バイト列を 1 つ読み取り、既知キーワードなら専用 `Token` バリアントに、
     /// それ以外なら `Token::Keyword(Keyword)` として返す（ISO 32000-1 §7.2 / §7.3.2 / §7.3.8 / §7.3.9 / §7.3.10）。
     ///
