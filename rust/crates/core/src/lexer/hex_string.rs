@@ -93,7 +93,7 @@ pub(super) fn decode_hex_string(input: &[u8], pos: usize) -> Option<(Vec<u8>, us
     }
 }
 
-impl<'a> Lexer<'a> {
+impl Lexer<'_> {
     /// PDF 16 進文字列 `< ... >` (ISO 32000-1 §7.3.4.3) をデコード後のバイト列として読み取る。
     /// 計算は純関数 [`decode_hex_string`] に委譲し、本メソッドは結果の反映
     /// （`pos` 前進）のみを行う薄いラッパー。受理・拒否する字句の詳細は純関数側の doc を参照。

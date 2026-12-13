@@ -3,7 +3,7 @@
 use super::token::Token;
 use super::Lexer;
 
-impl<'a> Lexer<'a> {
+impl Lexer<'_> {
     /// 配列開始デリミタ `[`（ISO 32000-1 §7.3.6）を 1 バイト消費して `Token::ArrayBegin` を返す。
     ///
     /// 受理する字句:

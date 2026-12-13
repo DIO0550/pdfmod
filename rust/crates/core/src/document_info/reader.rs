@@ -8,12 +8,12 @@ use crate::{
     text_string::{DecodePolicy, PdfTextString},
 };
 
-pub(super) struct InfoReader<'a, 'r, 'input> {
-    pub(super) dictionary: &'a PdfDictionary,
-    pub(super) resolver: &'r mut ObjectResolver<'input>,
+pub(super) struct InfoReader<'read, 'input> {
+    pub(super) dictionary: &'read PdfDictionary,
+    pub(super) resolver: &'read mut ObjectResolver<'input>,
 }
 
-impl InfoReader<'_, '_, '_> {
+impl InfoReader<'_, '_> {
     fn read<T>(
         &mut self,
         key: &[u8],

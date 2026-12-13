@@ -3,7 +3,7 @@
 use super::byte_kind::ByteKind;
 use super::Lexer;
 
-impl<'a> Lexer<'a> {
+impl Lexer<'_> {
     /// ISO 32000-1 §7.3.3 に従う PDF 実数リテラルを読み取る。
     ///
     /// 受理する字句（いずれも `.` を必ず 1 つだけ含む）:

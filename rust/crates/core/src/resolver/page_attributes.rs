@@ -45,14 +45,14 @@ impl<'a> Value<'a> {
     }
 }
 
-struct AttributeReader<'a, 'r, 'input> {
+struct AttributeReader<'read, 'input> {
     node: ObjectId,
-    dictionary: &'a PdfDictionary,
-    resolver: &'r mut ObjectResolver<'input>,
-    warnings: &'r mut Vec<PageAttributeWarning>,
+    dictionary: &'read PdfDictionary,
+    resolver: &'read mut ObjectResolver<'input>,
+    warnings: &'read mut Vec<PageAttributeWarning>,
 }
 
-impl AttributeReader<'_, '_, '_> {
+impl AttributeReader<'_, '_> {
     fn read<T>(
         &mut self,
         key: PageAttributeKey,
