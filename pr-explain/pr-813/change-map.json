@@ -1,0 +1,284 @@
+{
+  "version": 2,
+  "pr": 813,
+  "headBranch": "refactor/rust-reader-lifetimes",
+  "baseBranch": "main",
+  "mergeBase": "11ea3aec138cc7d558717d06349ced29ee78fdfb",
+  "head": "5296987351ed311e52787f371d2036d456460012",
+  "groups": [
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/document_info/reader.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 4,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/delimiters.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/dispatch.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/hex_string.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/integer.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/keyword.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/literal_string.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/lookahead.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/name.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lexer/real.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/parser/stream_object.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 5,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/document_info/reader.rs",
+      "rust/crates/core/src/lexer/delimiters.rs",
+      "rust/crates/core/src/lexer/dispatch.rs",
+      "rust/crates/core/src/lexer/hex_string.rs",
+      "rust/crates/core/src/lexer/integer.rs",
+      "rust/crates/core/src/lexer/keyword.rs",
+      "rust/crates/core/src/lexer/literal_string.rs",
+      "rust/crates/core/src/lexer/lookahead.rs",
+      "rust/crates/core/src/lexer/name.rs",
+      "rust/crates/core/src/lexer/real.rs",
+      "rust/crates/core/src/parser/stream_object.rs",
+      "rust/crates/core/src/resolver/page_attributes.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "75bdfb361b57ba1a887f9ce9daf238794ad62cff",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-13T14:33:57+09:00",
+      "subject": "♻️ [Refactoring]: 辞書の読み取りに使う借用期間をまとめる",
+      "body": "- InfoReader と AttributeReader の辞書と参照解決器に 'read を使う\n- 警告の書き込み先も 'read に揃え、入力の 'input は独立させる\n\n背景:\n各項目を読む間だけ必要な辞書と参照解決器の借用を別々に表していた。\n\n採用理由:\nどちらの読み取り処理も参照を外に返さないため、共通の期間で足りる。\n参照解決器が保持する入力の借用は、読み取りの後も続く。\n\n影響とトレードオフ:\n内部型のライフタイム引数を3個から2個に減らす。辞書だけを長く\n借りて返す場合には再検討が必要だが、現在の戻り値は変わらない。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/document_info/reader.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 4,
+          "patch": "@@ -8,12 +8,12 @@ use crate::{\n     text_string::{DecodePolicy, PdfTextString},\n };\n \n-pub(super) struct InfoReader<'a, 'r, 'input> {\n-    pub(super) dictionary: &'a PdfDictionary,\n-    pub(super) resolver: &'r mut ObjectResolver<'input>,\n+pub(super) struct InfoReader<'read, 'input> {\n+    pub(super) dictionary: &'read PdfDictionary,\n+    pub(super) resolver: &'read mut ObjectResolver<'input>,\n }\n \n-impl InfoReader<'_, '_, '_> {\n+impl InfoReader<'_, '_> {\n     fn read<T>(\n         &mut self,\n         key: &[u8],",
+          "patchLines": 17,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 5,
+          "patch": "@@ -45,14 +45,14 @@ impl<'a> Value<'a> {\n     }\n }\n \n-struct AttributeReader<'a, 'r, 'input> {\n+struct AttributeReader<'read, 'input> {\n     node: ObjectId,\n-    dictionary: &'a PdfDictionary,\n-    resolver: &'r mut ObjectResolver<'input>,\n-    warnings: &'r mut Vec<PageAttributeWarning>,\n+    dictionary: &'read PdfDictionary,\n+    resolver: &'read mut ObjectResolver<'input>,\n+    warnings: &'read mut Vec<PageAttributeWarning>,\n }\n \n-impl AttributeReader<'_, '_, '_> {\n+impl AttributeReader<'_, '_> {\n     fn read<T>(\n         &mut self,\n         key: PageAttributeKey,",
+          "patchLines": 20,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "5296987351ed311e52787f371d2036d456460012",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-13T14:34:09+09:00",
+      "subject": "♻️ [Refactoring]: 字句・構文解析の不要なライフタイム名を省く",
+      "body": "- Lexer の9つの impl と Parser のストリーム処理で '_ を使う\n\n背景:\n入力のライフタイム名が impl の先頭にしか現れず、メソッドが\n入力の参照を返す箇所との違いが分かりにくかった。\n\n採用理由:\n名前を使わない箇所は推論に任せ、入力と戻り値などの関係を示す\n箇所には名前を残す。\n\n影響とトレードオフ:\nメソッドの型と処理は変わらない。今後入力への参照を返す際には\n必要に応じてライフタイムに名前を付ける。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/lexer/delimiters.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -3,7 +3,7 @@\n use super::token::Token;\n use super::Lexer;\n \n-impl<'a> Lexer<'a> {\n+impl Lexer<'_> {\n     /// 配列開始デリミタ `[`（ISO 32000-1 §7.3.6）を 1 バイト消費して `Token::ArrayBegin` を返す。\n     ///\n     /// 受理する字句:",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lexer/dispatch.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -6,7 +6,7 @@ use super::outcome::LexOutcome;\n use super::token::{Primitive, Token};\n use super::Lexer;\n \n-impl<'a> Lexer<'a> {\n+impl Lexer<'_> {\n     /// 次のトークン 1 個を取り出す統合ディスパッチ API（ISO 32000-1 §7.2 / §7.3 全体）。\n     ///\n     /// 処理順:",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lexer/hex_string.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -93,7 +93,7 @@ pub(super) fn decode_hex_string(input: &[u8], pos: usize) -> Option<(Vec<u8>, us\n     }\n }\n \n-impl<'a> Lexer<'a> {\n+impl Lexer<'_> {\n     /// PDF 16 進文字列 `< ... >` (ISO 32000-1 §7.3.4.3) をデコード後のバイト列として読み取る。\n     /// 計算は純関数 [`decode_hex_string`] に委譲し、本メソッドは結果の反映\n     /// （`pos` 前進）のみを行う薄いラッパー。受理・拒否する字句の詳細は純関数側の doc を参照。",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lexer/integer.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -3,7 +3,7 @@\n use super::byte_kind::ByteKind;\n use super::Lexer;\n \n-impl<'a> Lexer<'a> {\n+impl Lexer<'_> {\n     /// 現在位置から PDF 整数トークン（ISO 32000-1 §7.3.3）を読み出す。\n     ///\n     /// 先頭の `+` / `-` 符号（任意）と ASCII 数字 1 文字以上から成る字句を整数として",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lexer/keyword.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -6,7 +6,7 @@ use super::byte_kind::ByteKind;\n use super::token::{Keyword, Primitive, Token};\n use super::Lexer;\n \n-impl<'a> Lexer<'a> {\n+impl Lexer<'_> {\n     /// 連続する regular バイト列を 1 つ読み取り、既知キーワードなら専用 `Token` バリアントに、\n     /// それ以外なら `Token::Keyword(Keyword)` として返す（ISO 32000-1 §7.2 / §7.3.2 / §7.3.8 / §7.3.9 / §7.3.10）。\n     ///",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lexer/literal_string.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -199,7 +199,7 @@ fn decode_octal(input: &[u8], digits_start: usize) -> Option<(Option<u8>, usize)\n     Some((Some((acc & BYTE_MASK) as u8), consumed))\n }\n \n-impl<'a> Lexer<'a> {\n+impl Lexer<'_> {\n     /// PDF リテラル文字列 `( ... )` (ISO 32000-1 §7.3.4.2) をデコード後のバイト列として読み取る。\n     /// 計算は純関数 [`decode_literal_string`] に委譲し、本メソッドは結果の反映\n     /// （`pos` 前進）のみを行う薄いラッパー。受理・拒否する字句の詳細は純関数側の doc を参照。",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lexer/lookahead.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -10,7 +10,7 @@ use super::outcome::LexOutcome;\n use super::token::Token;\n use super::Lexer;\n \n-impl<'a> Lexer<'a> {\n+impl Lexer<'_> {\n     /// 次に消費されるトークンを参照で覗き見る（Comment 透過込み）。\n     ///\n     /// peek した値は次回 `take_token`（および続く `peek_token`）でも同じ値を返す。",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lexer/name.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -27,7 +27,7 @@ fn decode_hex_escape(high: Option<u8>, low: Option<u8>) -> Option<u8> {\n     (decoded != NUL_BYTE).then_some(decoded)\n }\n \n-impl<'a> Lexer<'a> {\n+impl Lexer<'_> {\n     /// ISO 32000-1 §7.3.5 に従う PDF Name トークンを読み取る。\n     ///\n     /// 受理する字句:",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lexer/real.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -3,7 +3,7 @@\n use super::byte_kind::ByteKind;\n use super::Lexer;\n \n-impl<'a> Lexer<'a> {\n+impl Lexer<'_> {\n     /// ISO 32000-1 §7.3.3 に従う PDF 実数リテラルを読み取る。\n     ///\n     /// 受理する字句（いずれも `.` を必ず 1 つだけ含む）:",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/parser/stream_object.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -23,7 +23,7 @@ use crate::parser::error::ParseError;\n \n use super::Parser;\n \n-impl<'a> Parser<'a> {\n+impl Parser<'_> {\n     /// 辞書パース完了直後に呼ばれるストリーム昇格エントリ。\n     ///\n     /// 次トークンが [`Token::StreamBegin`] であれば `Length` バイトを切り出して",
+          "patchLines": 9,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": []
+}

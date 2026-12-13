@@ -1,0 +1,602 @@
+{
+  "version": 1,
+  "pr": 813,
+  "sha": "5296987351ed311e52787f371d2036d456460012",
+  "overview": {
+    "title": "Rustの借用期間に、どこまで名前を付けるか",
+    "lead": "文書情報とページ属性の読み取りで、3つあった期間を2つに整理した。次に、字句・構文解析の10か所で名前を省略した。技術の手引きでは、先読みの参照と入力から直接切り出す参照を比べる。",
+    "before": [
+      {
+        "text": "辞書と参照解決器を借りる期間が別々の名前で宣言されていた。"
+      },
+      {
+        "text": "入力の期間をメソッドで使わない場合にも、実装の冒頭で名前を宣言していた。"
+      }
+    ],
+    "after": [
+      {
+        "text": "読み取り中に一緒に使う参照を 'read にまとめ、PDFの入力には 'input を残した。"
+      },
+      {
+        "text": "入力の期間を名指ししない実装には '_ を使う。公開APIとPDFの読み取り結果は変わらない。"
+      }
+    ],
+    "highlights": [
+      {
+        "title": "同じ辞書を読む間に使うもの",
+        "text": "辞書、参照解決器、警告の記録先の3つが、どの期間を共有するか確認する。",
+        "go": {
+          "kind": "file",
+          "path": "rust/crates/core/src/resolver/page_attributes.rs"
+        }
+      },
+      {
+        "title": "先読みした参照はどこから来るか",
+        "text": "バッファへの参照を返すメソッドに、入力の期間を明記しなくてよい理由を追う。",
+        "go": {
+          "kind": "file",
+          "path": "rust/crates/core/src/lexer/lookahead.rs"
+        }
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "path": "rust/crates/core/src/document_info/reader.rs",
+      "name": "文書情報",
+      "role": "辞書からタイトルや日付を取り出し、各項目の成否を返す。",
+      "change": "辞書と参照解決器の借用に共通の名前を付ける。"
+    },
+    {
+      "path": "rust/crates/core/src/resolver/page_attributes.rs",
+      "name": "ページの属性",
+      "role": "対象のページから親へたどり、属性ごとに使える値を探す。",
+      "change": "辞書、参照解決器、警告の書き込み先を一緒に借りる。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/delimiters.rs",
+      "name": "配列と辞書の区切り",
+      "role": "角括弧や二重の山括弧を読み、区切りを表すトークンを返す。",
+      "change": "入力の一部分を返さないので、impl の入力期間を '_ と書ける。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/dispatch.rs",
+      "name": "字句の振り分け",
+      "role": "先読み済みのトークンを取り出すか、先頭バイトを見て読み取り先を選ぶ。",
+      "change": "結果のトークンは値として渡すため、入力の期間を宣言で名指しする必要がない。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/hex_string.rs",
+      "name": "16進文字列",
+      "role": "山括弧の中の16進表記をバイト列に変換する。",
+      "change": "変換後の配列は自分でデータを持つため、入力の期間と結び付けずに '_ とする。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/integer.rs",
+      "name": "整数",
+      "role": "符号と数字を読み、整数なら i64 を返す。",
+      "change": "数値は元の文字列を借りないため、impl のライフタイム名を省ける。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/keyword.rs",
+      "name": "キーワード",
+      "role": "トークンの境界まで読んだバイトを true や stream などと照合する。",
+      "change": "その場で照合を終え、トークンを値で返すので、入力の期間を '_ とする。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/literal_string.rs",
+      "name": "括弧付き文字列",
+      "role": "括弧を含む文字列を読み、エスケープを処理したバイト列を返す。",
+      "change": "戻り値の Vec が内容を所有するので、入力に付けた名前は不要になる。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/lookahead.rs",
+      "name": "トークンの先読み",
+      "role": "先頭のトークンを消費せず参照で返す。",
+      "change": "PDFの入力期間には '_ を使える。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/name.rs",
+      "name": "名前",
+      "role": "スラッシュで始まる名前を読み、# に続く16進表記を復元する。",
+      "change": "組み立てた名前がバイト列を所有するため、入力期間に名前を付けなくてよい。"
+    },
+    {
+      "path": "rust/crates/core/src/lexer/real.rs",
+      "name": "実数",
+      "role": "小数点を含む字句を f64 に変換する。",
+      "change": "どちらの結果にも入力への参照が含まれないので '_ とする。"
+    },
+    {
+      "path": "rust/crates/core/src/parser/stream_object.rs",
+      "name": "ストリーム本体",
+      "role": "辞書に続く stream を確認し、指定された長さだけデータを取り込む。",
+      "change": "戻り値がバイト列を所有するため、Parser が借りている入力の期間を名指しせずに済む。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "peek",
+      "from": "rust/crates/core/src/parser/stream_object.rs",
+      "to": "rust/crates/core/src/lexer/lookahead.rs",
+      "kind": "qry",
+      "name": "辞書の直後を先読み",
+      "code": "self.lexer.peek_token_at(0)",
+      "via": "call",
+      "payload": "次のトークンを示す番号 0",
+      "returns": "バッファにあるトークンへの参照、入力の終端、または字句の不正"
+    },
+    {
+      "id": "consume",
+      "from": "rust/crates/core/src/parser/stream_object.rs",
+      "to": "rust/crates/core/src/lexer/lookahead.rs",
+      "kind": "qry",
+      "name": "開始を示す語を取り出す",
+      "code": "self.lexer.take_token()",
+      "via": "call",
+      "payload": "先読みした語が stream だった場合",
+      "returns": "バッファの先頭を取り出し、ストリームの長さを調べる段階へ進む"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow",
+      "label": "ストリームの開始を確かめてから読み進める",
+      "steps": [
+        "peek",
+        "consume"
+      ]
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "75bdfb361b57ba1a887f9ce9daf238794ad62cff",
+      "phase": "core",
+      "role": "辞書を調べる間と、PDF本体を使う間を区別する",
+      "why": "辞書、参照解決器、警告の書き込み先は各読み取りの中で一緒に使う。読み取りが終わった後も参照解決器が保持する入力を別に扱うと、2つの名前で関係を表せる。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/document_info/reader.rs",
+          "start": 11,
+          "end": 14,
+          "side": "new",
+          "text": "文書情報の辞書と参照解決器を同時に使う区間を 'read と呼ぶ。項目の読み取りは文字列や日付の値を返すため、辞書への参照だけを長く残す必要がない。入力バイト列の 'input は独立させる。"
+        },
+        {
+          "path": "rust/crates/core/src/document_info/reader.rs",
+          "start": 16,
+          "end": 16,
+          "side": "new",
+          "text": "実装側も型の引数に合わせて2枠にする。read は辞書を検索し、間接参照なら解決してから値を作る。返す値にどちらの期間も書かないので、各枠を '_ で表す。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "start": 48,
+          "end": 53,
+          "side": "new",
+          "text": "1つのページまたは親を調べる間、辞書を読み、参照を解決し、警告を追記する。3つの借用を 'read に揃えると、どこまで一緒に使うかが宣言から分かる。次の親でも使うPDFの入力には 'input を残す。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "start": 55,
+          "end": 55,
+          "side": "new",
+          "text": "属性を読むメソッド群は、2つの期間を個別に名指ししないため、impl の引数も2つの '_ に合わせる。読み取れない属性を警告に記録し、親の値を探せるようにする処理は同じ。"
+        }
+      ]
+    },
+    {
+      "sha": "5296987351ed311e52787f371d2036d456460012",
+      "phase": "fin",
+      "role": "入力のライフタイム名を再利用しない10か所で省略する",
+      "why": "入力と出力の参照の関係を読むときに、意味のある名前を見つけやすくする。入力から直接スライスを返す処理には名前を残す。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/lexer/delimiters.rs",
+          "start": 6,
+          "end": 6,
+          "side": "new",
+          "text": "角括弧や二重の山括弧を読み、区切りを表すトークンを返す。入力の一部分を返さないので、impl の入力期間を '_ と書ける。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/dispatch.rs",
+          "start": 9,
+          "end": 9,
+          "side": "new",
+          "text": "先読み済みのトークンを取り出すか、先頭バイトを見て読み取り先を選ぶ。結果のトークンは値として渡すため、入力の期間を宣言で名指しする必要がない。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/hex_string.rs",
+          "start": 96,
+          "end": 96,
+          "side": "new",
+          "text": "山括弧の中の16進表記をバイト列に変換する。変換後の配列は自分でデータを持つため、入力の期間と結び付けずに '_ とする。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/integer.rs",
+          "start": 6,
+          "end": 6,
+          "side": "new",
+          "text": "符号と数字を読み、整数なら i64 を返す。数値は元の文字列を借りないため、impl のライフタイム名を省ける。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/keyword.rs",
+          "start": 9,
+          "end": 9,
+          "side": "new",
+          "text": "トークンの境界まで読んだバイトを true や stream などと照合する。その場で照合を終え、トークンを値で返すので、入力の期間を '_ とする。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/literal_string.rs",
+          "start": 202,
+          "end": 202,
+          "side": "new",
+          "text": "括弧を含む文字列を読み、エスケープを処理したバイト列を返す。戻り値の Vec が内容を所有するので、入力に付けた名前は不要になる。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/lookahead.rs",
+          "start": 13,
+          "end": 13,
+          "side": "new",
+          "text": "先頭のトークンを消費せず参照で返す。参照元は字句解析器が持つバッファで、参照の有効期間は &mut self から決まる。PDFの入力期間には '_ を使える。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/name.rs",
+          "start": 30,
+          "end": 30,
+          "side": "new",
+          "text": "スラッシュで始まる名前を読み、# に続く16進表記を復元する。組み立てた名前がバイト列を所有するため、入力期間に名前を付けなくてよい。"
+        },
+        {
+          "path": "rust/crates/core/src/lexer/real.rs",
+          "start": 6,
+          "end": 6,
+          "side": "new",
+          "text": "小数点を含む字句を f64 に変換する。変換に失敗すると元の位置まで戻る。どちらの結果にも入力への参照が含まれないので '_ とする。"
+        },
+        {
+          "path": "rust/crates/core/src/parser/stream_object.rs",
+          "start": 26,
+          "end": 26,
+          "side": "new",
+          "text": "辞書に続く stream を確認し、指定された長さだけデータを取り込む。戻り値がバイト列を所有するため、Parser が借りている入力の期間を名指しせずに済む。"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "s-info",
+      "label": "文書情報の参照",
+      "file": "rust/crates/core/src/resolver/tests/document_info/references.rs"
+    },
+    {
+      "id": "s-parent",
+      "label": "ページ属性と警告",
+      "file": "rust/crates/core/src/resolver/tests/page_attributes/malformed.rs"
+    },
+    {
+      "id": "s-order",
+      "label": "先読みと取り出し",
+      "file": "rust/crates/core/src/lexer/peek_token_tests/consecutive_peek_at.rs"
+    },
+    {
+      "id": "s-length",
+      "label": "ストリームの境界",
+      "file": "rust/crates/core/src/parser/stream_object_tests/binary_data.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "info",
+      "suite": "s-info",
+      "name": "info_and_known_fields_follow_indirect_reference_chains",
+      "excerpt": {
+        "path": "rust/crates/core/src/resolver/tests/document_info/references.rs",
+        "start": 3,
+        "end": 28,
+        "text": "#[test]\nfn info_and_known_fields_follow_indirect_reference_chains() {\n    let mut pdf = PdfFixture::new();\n    pdf.object(5, 0, \"6 0 R\");\n    pdf.object(\n        6,\n        0,\n        \"<< /Title 7 0 R /CreationDate 8 0 R /Trapped 9 0 R >>\",\n    );\n    pdf.object(7, 0, \"10 0 R\");\n    pdf.object(8, 0, \"(D:20261013)\");\n    pdf.object(9, 0, \"/False\");\n    pdf.object(10, 0, \"(indirect title)\");\n    let data = pdf.finish_with_trailer(\"\", \"/Info 5 0 R\");\n    let info = ObjectResolver::open(&data)\n        .unwrap()\n        .document_info()\n        .unwrap();\n    assert_eq!(text(info.title()), Some(\"indirect title\"));\n    assert_eq!(info.creation_date().unwrap().unwrap().day(), Some(13));\n    assert_eq!(info.trapped(), Ok(Trapped::False));\n    assert_eq!(\n        info.entry(b\"Title\"),\n        Some(&PdfObject::Reference(reference(7, 0)))\n    );\n}"
+      },
+      "techniques": [
+        "regression"
+      ],
+      "given": "文書情報の辞書とタイトルがそれぞれ別のオブジェクトを経由する。",
+      "when": "文書を開き、文書情報を一度だけ取得する。",
+      "then": "タイトル、作成日、トラッピングの値を読める。元の辞書にはタイトルの参照が残る。",
+      "why": "一時的な読み取りを終えた後もデータを使え、元の辞書も参照できることを確かめる。"
+    },
+    {
+      "id": "parent",
+      "suite": "s-parent",
+      "name": "invalid_attribute_references_warn_and_continue_to_parent",
+      "excerpt": {
+        "path": "rust/crates/core/src/resolver/tests/page_attributes/malformed.rs",
+        "start": 24,
+        "end": 59,
+        "text": "#[test]\nfn invalid_attribute_references_warn_and_continue_to_parent() {\n    for (body, expected) in [\n        (\"8 0 R\", \"cycle\"),\n        (\"[ malformed\", \"parse\"),\n        (\"null\", \"null\"),\n    ] {\n        let mut pdf = fixture(\n            \"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\",\n            \"<< /Type /Page /Parent 2 0 R /MediaBox 8 0 R >>\",\n        );\n        pdf.object(8, 0, body);\n        let result = attributes(&pdf.finish(\"\")).unwrap();\n        assert_eq!(result.media_box().width(), 612.0);\n        assert_eq!(result.warnings().len(), 1);\n        assert_eq!(result.warnings()[0].node(), reference(3, 0).target());\n        assert_eq!(result.warnings()[0].key(), PageAttributeKey::MediaBox);\n        match expected {\n            \"cycle\" => assert!(matches!(\n                result.warnings()[0].kind(),\n                PageAttributeWarningKind::Resolution(ResolveError::Cycle(_))\n            )),\n            \"parse\" => assert!(matches!(\n                result.warnings()[0].kind(),\n                PageAttributeWarningKind::Resolution(ResolveError::Parse(_))\n            )),\n            \"null\" => assert_eq!(\n                result.warnings()[0].kind(),\n                &PageAttributeWarningKind::InvalidType {\n                    actual: ObjectKind::Null\n                }\n            ),\n            _ => unreachable!(),\n        }\n    }\n}"
+      },
+      "techniques": [
+        "error",
+        "regression"
+      ],
+      "given": "子のページサイズが循環参照、壊れた配列、または null を指す。親の幅は612。",
+      "when": "ページを調べた後、親の辞書をたどる。",
+      "then": "子の問題を示す警告が1件残り、親の幅612が使われる。",
+      "why": "同じ参照解決器を次の辞書でも使い、前の警告を保持できるかを確かめる。"
+    },
+    {
+      "id": "order",
+      "suite": "s-order",
+      "name": "take_token_follows_peek_at_order",
+      "excerpt": {
+        "path": "rust/crates/core/src/lexer/peek_token_tests/consecutive_peek_at.rs",
+        "start": 24,
+        "end": 43,
+        "text": "#[test]\nfn take_token_follows_peek_at_order() {\n    // peek_token_at で 0/1/2 を覗いた後、take_token を 3 回呼ぶと同じ順序で取り出せることを確認する\n    let mut lex = lexer(b\"1 2 3\");\n    let _ = lex.peek_token_at(0);\n    let _ = lex.peek_token_at(1);\n    let _ = lex.peek_token_at(2);\n    assert_eq!(\n        lex.take_token(),\n        LexOutcome::Lexed(Token::Primitive(Primitive::Integer(1)))\n    );\n    assert_eq!(\n        lex.take_token(),\n        LexOutcome::Lexed(Token::Primitive(Primitive::Integer(2)))\n    );\n    assert_eq!(\n        lex.take_token(),\n        LexOutcome::Lexed(Token::Primitive(Primitive::Integer(3)))\n    );\n}"
+      },
+      "techniques": [
+        "state"
+      ],
+      "given": "入力には 1、2、3 の順で整数が並ぶ。",
+      "when": "3個を順に先読みし、続けて3回取り出す。",
+      "then": "先読みした3個が同じ順序で手に入る。",
+      "why": "先読みで一時的に借りたトークンと、後で取り出す値が一致することを確かめる。"
+    },
+    {
+      "id": "length",
+      "suite": "s-length",
+      "name": "parse_stream_object_treats_endstream_bytes_inside_data_as_regular_bytes",
+      "excerpt": {
+        "path": "rust/crates/core/src/parser/stream_object_tests/binary_data.rs",
+        "start": 14,
+        "end": 25,
+        "text": "#[test]\nfn parse_stream_object_treats_endstream_bytes_inside_data_as_regular_bytes() {\n    // data 中に \"endstream\" バイト列を含んでも Length で正しく切り分けられ、endstream をトークンとして誤検出しないことを確認する\n    let payload = b\"endstream ignored\";\n    let length = payload.len();\n    let mut input = Vec::new();\n    input.extend_from_slice(format!(\"<< /Length {length} >>\\nstream\\n\").as_bytes());\n    input.extend_from_slice(payload);\n    input.extend_from_slice(b\"\\nendstream\");\n    let stream = parse_stream(&input);\n    assert_eq!(stream.data(), payload);\n}"
+      },
+      "techniques": [
+        "boundary"
+      ],
+      "given": "データの先頭に終端と同じ綴りの endstream が含まれる。",
+      "when": "辞書に書かれた長さでデータを読み出す。",
+      "then": "本体の endstream ignored が欠けずに取り出せる。",
+      "why": "終端の語に見える入力で、先読みからデータの読み取りへ正しく切り替わるかを確かめる。"
+    }
+  ],
+  "primers": [
+    {
+      "kind": "language",
+      "id": "read",
+      "category": "Rust · 参照の読み方",
+      "label": "&'read と &'read mut を読み分ける",
+      "gist": "`dictionary: &'read PdfDictionary` は「辞書を、読み取りに必要な間だけ借りる」と読む。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "`&` は値を借りて使う記号。`'` で始まる名前は、その参照を使える期間（ライフタイム）を表す。`mut` が付くと、借りた先を書き換えられる。`< >` の中で、型の中で使う期間に名前を付ける。"
+        },
+        {
+          "kind": "declaration",
+          "code": "struct Read<'read> {\n    title: &'read str,\n    count: &'read mut usize,\n}\n\nlet title = String::from(\"PDF\");\nlet mut count = 0;\n{\n    let item = Read { title: &title, count: &mut count };\n    *item.count += item.title.len();\n}\nassert_eq!(count, 3);"
+        },
+        {
+          "kind": "text",
+          "text": "例ではタイトルとカウンタを一緒に使える期間が `'read`。`*item.count` は参照の先にある数値を表し、そこにタイトルのバイト数を足す。ブロックを出た後は元のカウンタを直接読める。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/document_info/reader.rs",
+            "start": 11,
+            "end": 16,
+            "text": "pub(super) struct InfoReader<'read, 'input> {\n    pub(super) dictionary: &'read PdfDictionary,\n    pub(super) resolver: &'read mut ObjectResolver<'input>,\n}\n\nimpl InfoReader<'_, '_> {"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "実際の辞書は読むだけで、参照解決器は解決したオブジェクトを内部に記録する。同じ `'read` を使いつつ、後者だけに `mut` が付く理由がここにある。"
+        },
+        {
+          "kind": "caution",
+          "text": "同じ名前を使っても、辞書と参照解決器を同時に作ったり捨てたりする必要はない。2つを同時に借りられる期間があればよい。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/document_info/reader.rs",
+          "lineRange": {
+            "start": 11,
+            "end": 16
+          },
+          "text": "辞書と参照解決器の借用をまとめた宣言"
+        }
+      ],
+      "seeAlso": [
+        "input"
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "input",
+      "category": "pdfmod · ページ属性の継承",
+      "label": "親の辞書に移るとき、何を借り直すのか",
+      "gist": "`'read` は1つの辞書を調べる間、`'input` は参照解決器がPDFの元データを借りている間を表す。",
+      "status": "changed",
+      "passages": [
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/resolver/page_attributes.rs",
+            "start": 48,
+            "end": 55,
+            "text": "struct AttributeReader<'read, 'input> {\n    node: ObjectId,\n    dictionary: &'read PdfDictionary,\n    resolver: &'read mut ObjectResolver<'input>,\n    warnings: &'read mut Vec<PageAttributeWarning>,\n}\n\nimpl AttributeReader<'_, '_> {"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "`&'read mut ObjectResolver<'input>` を外から読む。まず、参照解決器を `'read` の間だけ変更できる形で借りる。次に、参照解決器の中には、PDFの入力を指す `'input` の参照がある。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/resolver/page_attributes.rs",
+            "start": 156,
+            "end": 181,
+            "text": "impl InheritedAttributes {\n    fn visit(\n        &mut self,\n        node: ObjectId,\n        dictionary: &PdfDictionary,\n        resolver: &mut ObjectResolver<'_>,\n    ) {\n        let mut reader = AttributeReader {\n            node,\n            dictionary,\n            resolver,\n            warnings: &mut self.warnings,\n        };\n        if self.media.is_none() {\n            self.media = reader.read(PageAttributeKey::MediaBox, AttributeReader::rectangle);\n        }\n        if self.crop.is_none() {\n            self.crop = reader.read(PageAttributeKey::CropBox, AttributeReader::rectangle);\n        }\n        if self.resources.is_none() {\n            self.resources = reader.read(PageAttributeKey::Resources, AttributeReader::resources);\n        }\n        if self.rotation.is_none() {\n            self.rotation = reader.read(PageAttributeKey::Rotate, AttributeReader::rotation);\n        }\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "ページのサイズや回転を調べるたびに、同じ辞書、参照解決器、警告の記録先を使う。読み取りが終わると、この3つをまとめていた一時的な借用も終わる。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/resolver/page_attributes.rs",
+            "start": 270,
+            "end": 284,
+            "text": "        loop {\n            let current = object.as_deref().unwrap_or_else(|| page.object());\n            let dictionary = ParentChain::dictionary(reference.target(), current)?;\n            let parent = chain.next(reference, dictionary)?;\n            inherited.visit(reference.target(), dictionary, self);\n            let Some(parent) = parent else {\n                return inherited.finish(page.reference().target());\n            };\n            object = Some(self.resolve(parent).map_err(|cause| {\n                PageAttributeError::ParentResolution {\n                    node: reference.target(),\n                    cause,\n                }\n            })?);\n            reference = parent;"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "子のサイズが無効だった場合は、警告を残したまま親の辞書を探す。ここで再び参照解決器を使う。PDF本体の借用を読み取り1回の期間から独立させておく理由が、このループに表れている。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "lineRange": {
+            "start": 48,
+            "end": 55
+          },
+          "text": "入力と読み取りの期間を分ける箇所"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "lineRange": {
+            "start": 163,
+            "end": 168
+          },
+          "text": "警告の書き込み先を借りる箇所"
+        }
+      ],
+      "tests": [
+        "parent",
+        "info"
+      ],
+      "seeAlso": [
+        "read"
+      ]
+    },
+    {
+      "kind": "language",
+      "id": "placeholder",
+      "category": "Rust · メソッドの定義",
+      "label": "impl Lexer<'_> と名前を残す場合の違い",
+      "gist": "`impl Lexer<'_>` は「入力を借りている字句解析器にメソッドを定義する。ここでは入力の期間を名指ししない」と読む。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "`impl` は型に処理を定義するためのキーワード。`'_` はライフタイムの名前を省いてコンパイラに任せる書き方。借用の検査は引き続き行われる。"
+        },
+        {
+          "kind": "declaration",
+          "code": "struct View<'a>(&'a [u8]);\n\nimpl View<'_> {\n    fn len(&self) -> usize { self.0.len() }\n}\n\nimpl<'a> View<'a> {\n    fn bytes(&self) -> &'a [u8] { self.0 }\n}\n\nlet data = [1, 2, 3];\nlet view = View(&data);\nassert_eq!(view.len(), 3);\nassert_eq!(view.bytes(), &data);"
+        },
+        {
+          "kind": "text",
+          "text": "`self.0` はこの型が持つ最初の値。長さは整数なので、`len` で入力の期間を使わない。`bytes` は入力の参照をそのまま返し、戻り値に `'a` をもう一度書いて参照元を示す。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/lexer/lookahead.rs",
+            "start": 13,
+            "end": 20,
+            "text": "impl Lexer<'_> {\n    /// 次に消費されるトークンを参照で覗き見る（Comment 透過込み）。\n    ///\n    /// peek した値は次回 `take_token`（および続く `peek_token`）でも同じ値を返す。\n    /// `peek_token_at(0) == peek_token()`（0-indexed の最先頭）。\n    pub fn peek_token(&mut self) -> LexOutcome<&Token> {\n        self.peek_token_at(0)\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "先読みは `&Token` を返すのに、入力の名前は要らない。トークンは字句解析器のバッファにあり、この参照の期間はメソッドを呼ぶときの `&mut self` から決まる。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/lexer/cursor.rs",
+            "start": 50,
+            "end": 59,
+            "text": "    pub(crate) fn take_bytes(&mut self, len: usize) -> Option<&'a [u8]> {\n        debug_assert!(\n            self.buffer.is_empty(),\n            \"take_bytes called with non-empty lookahead buffer; flush via take_token first\"\n        );\n        let end = self.pos.checked_add(len)?;\n        let slice = self.input.get(self.pos..end)?;\n        self.pos = end;\n        Some(slice)\n    }"
+          }
+        },
+        {
+          "kind": "rule",
+          "text": "こちらの `take_bytes` はPDFの入力から範囲を切り出す。返すスライスは入力そのものを参照するので `&'a [u8]` と書く。この既存の宣言には手を加えていない。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/parser/stream_object.rs",
+            "start": 120,
+            "end": 130,
+            "text": "    /// `Length` バイトを [`Vec<u8>`] にコピーする。範囲外なら `UnexpectedEof`。\n    fn take_stream_data(\n        &mut self,\n        length: usize,\n        data_start: ByteOffset,\n    ) -> Result<Vec<u8>, ParseError> {\n        self.lexer\n            .take_bytes(length)\n            .map(|slice| slice.to_vec())\n            .ok_or_else(|| ParseError::unexpected_eof_at(data_start))\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "ストリームの処理は切り出したデータを従来どおり `Vec<u8>` に移す。戻り値はデータを所有するので、ストリーム処理の `impl` に入力の名前は要らない。今回、コピーの回数は変わらない。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/lexer/lookahead.rs",
+          "lineRange": {
+            "start": 13,
+            "end": 20
+          },
+          "text": "バッファにあるトークンを借りる"
+        },
+        {
+          "path": "rust/crates/core/src/parser/stream_object.rs",
+          "lineRange": {
+            "start": 26,
+            "end": 26
+          },
+          "text": "入力期間の名前を省いた構文解析の宣言"
+        }
+      ],
+      "seeAlso": [
+        "read"
+      ]
+    }
+  ],
+  "impact": {
+    "title": "同じPDFから同じ情報を取り出せる",
+    "lead": "今回の変更は読み取り中の参照の書き方に限られる。呼び出し方や、エラーがある場合の扱いも変わらない。",
+    "kept": [
+      {
+        "text": "別の場所を参照するタイトルや作成日を読み取れる。",
+        "tests": [
+          "info"
+        ]
+      },
+      {
+        "text": "ページサイズの参照が壊れていれば、警告を残して親のサイズを採用する。",
+        "tests": [
+          "parent"
+        ]
+      },
+      {
+        "text": "先読み後も、数値は入力された順に取り出せる。",
+        "tests": [
+          "order"
+        ]
+      },
+      {
+        "text": "データ中に終端と同じ文字列があっても、指定された長さまで読み込む。",
+        "tests": [
+          "length"
+        ]
+      }
+    ]
+  }
+}
