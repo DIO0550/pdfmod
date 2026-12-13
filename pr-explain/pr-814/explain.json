@@ -1,0 +1,267 @@
+{
+  "version": 1,
+  "pr": 814,
+  "sha": "14eddde6e66214e00c842f862430b067b4803e87",
+  "overview": {
+    "title": "ライフタイム名を省けるとき、Clippyで気付けるようにする",
+    "lead": "前回のPRで10か所を整理した。今回は、同じ書き方を見つける検査をRustの共通設定に加えた。設定の効果は、前回の修正前と修正後のコードを使って確かめた。",
+    "before": [
+      {
+        "text": "メソッドに登場しない名前を実装の先頭だけで宣言しても、既存の検査を通過した。"
+      }
+    ],
+    "after": [
+      {
+        "text": "Clippy が名前を省けると判断したら該当行と書き換え例が表示され、検査が失敗する。"
+      },
+      {
+        "text": "入力と戻り値の借用期間を結び付ける名前は引き続き使える。"
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "path": "rust/Cargo.toml",
+      "name": "Rustの共通設定",
+      "role": "各クレートが継承する検査項目とエラーの扱いを定義する。",
+      "change": "匿名にできるライフタイム名を検出する。"
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "14eddde6e66214e00c842f862430b067b4803e87",
+      "phase": "core",
+      "role": "手元とCIで同じライフタイムの検査を実行する",
+      "why": "前回整理した書き方は、Clippy の既定の検査を通過する。必要な検査だけを共通設定で有効にすれば、実行コマンドを覚え直さずに済む。",
+      "notes": [
+        {
+          "path": "rust/Cargo.toml",
+          "start": 23,
+          "end": 23,
+          "side": "new",
+          "text": "どんな名前を省くのかをコメントに残す。借用の関係を表す名前に注目できるよう、匿名の記法に置き換えられるものを例に挙げた。"
+        },
+        {
+          "path": "rust/Cargo.toml",
+          "start": 24,
+          "end": 24,
+          "side": "new",
+          "text": "共通設定を継承したクレートで elidable_lifetime_names を有効にする。省ける名前を見つけたら deny でエラーにするため、手元の Clippy と既存の CI の両方で修正箇所が分かる。"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "peek-suite",
+      "file": "rust/crates/core/src/lexer/peek_token_tests/consecutive_peek_at.rs",
+      "label": "先読みの順序"
+    },
+    {
+      "id": "slice-suite",
+      "file": "rust/crates/core/src/lexer/tests/lexer_take_bytes.rs",
+      "label": "入力からの切り出し"
+    }
+  ],
+  "tests": [
+    {
+      "id": "peek",
+      "suite": "peek-suite",
+      "name": "take_token_follows_peek_at_order",
+      "techniques": [
+        "regression"
+      ],
+      "why": "匿名のライフタイムを使う先読みの例。既存テストで読み取り順を確認する。",
+      "given": "整数が 1、2、3 と並ぶ。",
+      "when": "3つを先読みしてから順に取り出す。",
+      "then": "先読みした順で同じ整数が得られる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/lexer/peek_token_tests/consecutive_peek_at.rs",
+        "start": 24,
+        "end": 43,
+        "text": "#[test]\nfn take_token_follows_peek_at_order() {\n    // peek_token_at で 0/1/2 を覗いた後、take_token を 3 回呼ぶと同じ順序で取り出せることを確認する\n    let mut lex = lexer(b\"1 2 3\");\n    let _ = lex.peek_token_at(0);\n    let _ = lex.peek_token_at(1);\n    let _ = lex.peek_token_at(2);\n    assert_eq!(\n        lex.take_token(),\n        LexOutcome::Lexed(Token::Primitive(Primitive::Integer(1)))\n    );\n    assert_eq!(\n        lex.take_token(),\n        LexOutcome::Lexed(Token::Primitive(Primitive::Integer(2)))\n    );\n    assert_eq!(\n        lex.take_token(),\n        LexOutcome::Lexed(Token::Primitive(Primitive::Integer(3)))\n    );\n}"
+      }
+    },
+    {
+      "id": "slice",
+      "suite": "slice-suite",
+      "name": "take_bytes_returns_slice_when_within_bounds",
+      "techniques": [
+        "regression"
+      ],
+      "why": "名前を残すメソッドの例。既存テストで範囲とカーソルの位置を確認する。",
+      "given": "入力に abcdef を用意する。",
+      "when": "先頭から3バイトを読む。",
+      "then": "abc が返り、読み取り位置は3になる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/lexer/tests/lexer_take_bytes.rs",
+        "start": 3,
+        "end": 9,
+        "text": "#[test]\nfn take_bytes_returns_slice_when_within_bounds() {\n    // 入力範囲内で len バイトの slice を返し、pos が len 分進むことを確認する\n    let mut lexer = Lexer::new(b\"abcdef\");\n    assert_eq!(lexer.take_bytes(3), Some(&b\"abc\"[..]));\n    assert_eq!(lexer.cursor_position(), 3);\n}"
+      }
+    }
+  ],
+  "impact": {
+    "title": "PDFの読み取り結果は同じ",
+    "lead": "開発時のコード検査だけが変わる。ライブラリの使い方や読み取れるPDFに変更はない。",
+    "kept": [
+      {
+        "text": "先読みした数値は入力順に取得できる。",
+        "tests": [
+          "peek"
+        ]
+      },
+      {
+        "text": "入力から指定したバイト数を読み取れる。",
+        "tests": [
+          "slice"
+        ]
+      }
+    ]
+  },
+  "primers": [
+    {
+      "kind": "language",
+      "id": "names",
+      "category": "Rust · コードの読み方",
+      "label": "impl Lexer<'_> のアンダースコア",
+      "gist": "§impl Lexer<'_>§ は「入力を借りている字句解析器にメソッドを定義する。入力の期間にはここで名前を付けない」と読む。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "§&§ は値を借りて使うための記号。参照を使える期間をライフタイムと呼び、§'a§ のように名前を付けられる。§'_§ はその名前を省いてコンパイラに任せる記法。§impl§ は型にメソッドを定義するためのキーワード。"
+        },
+        {
+          "kind": "declaration",
+          "code": "struct View<'a>(&'a [u8]);\n\nimpl View<'_> {\n    fn len(&self) -> usize { self.0.len() }\n}\n\nimpl<'a> View<'a> {\n    fn bytes(&self) -> &'a [u8] { self.0 }\n}\n\nlet data = [1, 2, 3];\nlet view = View(&data);\nassert_eq!(view.len(), 3);\nassert_eq!(view.bytes(), &data);"
+        },
+        {
+          "kind": "text",
+          "text": "§View§ が借りたバイト列は §self.0§ で取り出せる。§len§ は個数を整数で返すだけなので、入力のライフタイム名を使わない。ここを §impl<'a> View<'a>§ に変えると今回の検査が指摘する。"
+        },
+        {
+          "kind": "text",
+          "text": "一方、§bytes§ は入力そのものを参照して返す。戻り値の §&'a [u8]§ で型の §'a§ を再び使い、返したスライスが元の入力と同じ期間使えると伝えている。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/lexer/lookahead.rs",
+            "start": 13,
+            "end": 20,
+            "text": "impl Lexer<'_> {\n    /// 次に消費されるトークンを参照で覗き見る（Comment 透過込み）。\n    ///\n    /// peek した値は次回 `take_token`（および続く `peek_token`）でも同じ値を返す。\n    /// `peek_token_at(0) == peek_token()`（0-indexed の最先頭）。\n    pub fn peek_token(&mut self) -> LexOutcome<&Token> {\n        self.peek_token_at(0)\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "先読みの §&Token§ が参照するのは字句解析器のバッファ。参照の期間はメソッド呼び出し時の §&mut self§ から分かるので、PDFの入力期間には名前が要らない。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/lexer/cursor.rs",
+            "start": 8,
+            "end": 12,
+            "text": "impl<'a> Lexer<'a> {\n    /// 現在位置のバイトを覗き見る（消費しない）。EOF なら `None`。\n    pub fn peek(&self) -> Option<u8> {\n        self.input.get(self.pos).copied()\n    }"
+          }
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/lexer/cursor.rs",
+            "start": 50,
+            "end": 59,
+            "text": "    pub(crate) fn take_bytes(&mut self, len: usize) -> Option<&'a [u8]> {\n        debug_assert!(\n            self.buffer.is_empty(),\n            \"take_bytes called with non-empty lookahead buffer; flush via take_token first\"\n        );\n        let end = self.pos.checked_add(len)?;\n        let slice = self.input.get(self.pos..end)?;\n        self.pos = end;\n        Some(slice)\n    }"
+          }
+        },
+        {
+          "kind": "caution",
+          "text": "同じ字句解析器でも、§take_bytes§ は入力の一部を直接返す。ここには §'a§ が残っている。名前を消して戻り値を §&mut self§ の借用期間に結び付けると、スライスを使える期間が変わってしまう。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/Cargo.toml",
+          "lineRange": {
+            "start": 23,
+            "end": 24
+          },
+          "text": "名前を省けるケースだけを検出する設定"
+        }
+      ],
+      "seeAlso": [
+        "checks"
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "checks",
+      "category": "pdfmod · 検査の仕組み",
+      "label": "設定が手元とCIに届くまで",
+      "gist": "§elidable_lifetime_names§ は初期状態では無効。§deny§ を指定すると、Clippy が検出した時点でエラーになる。",
+      "status": "added",
+      "passages": [
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/Cargo.toml",
+            "start": 22,
+            "end": 26,
+            "text": "[workspace.lints.clippy]\n# 借用の関係を示す名前が分かるよう、`'_` に置き換えられるライフタイム名は省く（#813）。\nelidable_lifetime_names = \"deny\"\nmissing_const_for_fn = \"allow\"\nuse_self = \"deny\""
+          }
+        },
+        {
+          "kind": "text",
+          "text": "§[workspace.lints.clippy]§ はRustのプロジェクトで共有するClippy設定。§deny§ を指定した項目は通常の §cargo clippy§ でもエラーになる。今回有効にしたのはこの1項目だけ。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/Cargo.toml",
+            "start": 12,
+            "end": 14,
+            "text": "# lint 設定は workspace（rust/Cargo.toml の [workspace.lints]）で一元管理する。\n[lints]\nworkspace = true"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "§workspace = true§ は、ライブラリが上の共通設定を使うという意味。この宣言がすでにあるため、ライブラリ側に同じ設定を追加する必要はない。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": ".github/workflows/backend.yml",
+            "start": 56,
+            "end": 60,
+            "text": "      - name: cargo fmt\n        run: cargo fmt --all -- --check\n\n      - name: cargo clippy\n        run: cargo clippy --workspace --all-targets -- -D warnings"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "CIは §rust/§ で §cargo clippy --workspace --all-targets -- -D warnings§ を実行する。§-D warnings§ は警告をエラーにする指定。無効な検査は有効にならないため、今回の設定追加が必要だった。"
+        },
+        {
+          "kind": "memo",
+          "text": "確認には #813 適用前のコードを使った。従来の設定では成功し、新しい設定では字句解析の9か所と構文解析の1か所がエラーになった。#813 適用後は同じコマンドで成功した。"
+        },
+        {
+          "kind": "rule",
+          "text": "ライフタイム引数の数は制限しない。辞書と参照解決器の借用期間を一つにまとめられるかは、呼び出し方を読んで判断する。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/Cargo.toml",
+          "lineRange": {
+            "start": 23,
+            "end": 24
+          },
+          "text": "共通設定への追加行"
+        }
+      ],
+      "seeAlso": [
+        "names"
+      ]
+    }
+  ]
+}

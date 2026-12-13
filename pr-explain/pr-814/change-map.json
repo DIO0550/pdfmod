@@ -1,0 +1,67 @@
+{
+  "version": 2,
+  "pr": 814,
+  "headBranch": "chore/clippy-elidable-lifetime-names",
+  "baseBranch": "main",
+  "mergeBase": "8ab49cf0ce4f300af84daa3fb78dd98d533f5e1d",
+  "head": "14eddde6e66214e00c842f862430b067b4803e87",
+  "groups": [
+    {
+      "label": "Rust 設定",
+      "files": [
+        {
+          "path": "rust/Cargo.toml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "CI・開発支援",
+      "files": [
+        {
+          "path": "harness/tests/test_pr_change_map.py",
+          "changed": false
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [],
+    "removed": [],
+    "files": []
+  },
+  "commits": [
+    {
+      "sha": "14eddde6e66214e00c842f862430b067b4803e87",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-13T20:24:20+09:00",
+      "subject": "🔧 [Config]: Clippyで省略できるライフタイム名を検出する",
+      "body": "- Rustの共通設定で elidable_lifetime_names を deny にする\n\n背景:\n#813 で整理した10か所は、既定のClippy設定では検出されず、\n同じ書き方が増えても既存のCIを通過していた。\n\n採用理由:\nこの項目だけを有効にすれば、手元とCIが同じ基準で検査できる。\n修正前のコードでも対象の10か所をすべて検出できた。\n\n影響とトレードオフ:\n匿名化できる名前はClippyのエラーになる。入力の借用と戻り値を\n結び付ける名前は残せる。実行時の処理は変わらない。",
+      "files": [
+        {
+          "path": "rust/Cargo.toml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 0,
+          "patch": "@@ -20,5 +20,7 @@ members = [\"crates/core\"]\n # 逆方向 From（例: `impl From<ByteOffset> for u64`）では `Self` が primitive に解決されるが、\n # 例外を作らず統一する方針。どうしても型名を明示したい箇所は #[allow(clippy::use_self)] で個別に逸脱する。\n [workspace.lints.clippy]\n+# 借用の関係を示す名前が分かるよう、`'_` に置き換えられるライフタイム名は省く（#813）。\n+elidable_lifetime_names = \"deny\"\n missing_const_for_fn = \"allow\"\n use_self = \"deny\"",
+          "patchLines": 8,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "harness/tests/test_pr_change_map.py",
+      "to": "rust/Cargo.toml",
+      "status": "kept"
+    }
+  ]
+}
