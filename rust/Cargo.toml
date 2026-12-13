@@ -20,5 +20,7 @@ members = ["crates/core"]
 # 逆方向 From（例: `impl From<ByteOffset> for u64`）では `Self` が primitive に解決されるが、
 # 例外を作らず統一する方針。どうしても型名を明示したい箇所は #[allow(clippy::use_self)] で個別に逸脱する。
 [workspace.lints.clippy]
+# 借用の関係を示す名前が分かるよう、`'_` に置き換えられるライフタイム名は省く（#813）。
+elidable_lifetime_names = "deny"
 missing_const_for_fn = "allow"
 use_self = "deny"
