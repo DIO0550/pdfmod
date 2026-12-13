@@ -1,6 +1,6 @@
 //! R5 の SHA-256 と R6 の Algorithm 2.B。
 
-use super::{Aes256FileKeyError, KEY_LEN};
+use super::{Aes256FileKeyError, Aes256Password, KEY_LEN};
 use crate::encrypt::aes::Aes;
 use crate::encrypt::sha2::sha256::Sha256;
 use crate::encrypt::sha2::sha512::{Sha384, Sha512};
@@ -17,10 +17,11 @@ pub(super) enum Revision {
 impl Revision {
     pub(super) fn hash(
         self,
-        password: &[u8],
+        password: Aes256Password<'_>,
         salt: &[u8],
         user_data: &[u8],
     ) -> Result<[u8; KEY_LEN], Aes256FileKeyError> {
+        let password = password.as_bytes();
         let mut sha = Sha256::new();
         for part in [password, salt, user_data] {
             sha.update(part)
