@@ -1,7 +1,5 @@
 //! 借用したノード辞書の検証とエントリの参照解決。
 
-use std::rc::Rc;
-
 use crate::object::{
     dictionary::PdfDictionary, indirect_ref::IndirectRef, object_id::ObjectId,
     pdf_object::PdfObject,
@@ -10,25 +8,11 @@ use crate::page_tree::{
     error::{PageTreeError, PageTreeKey},
     warning::{PageNodeKind, PageTreeWarning},
 };
-use crate::resolver::ObjectResolver;
+use crate::resolver::{value::ResolvedValue, ObjectResolver};
 
 pub(super) struct PageNode<'a> {
     node: ObjectId,
     dictionary: &'a PdfDictionary,
-}
-
-enum Value<'a> {
-    Direct(&'a PdfObject),
-    Resolved(Rc<PdfObject>),
-}
-
-impl Value<'_> {
-    fn object(&self) -> &PdfObject {
-        match self {
-            Self::Direct(object) => object,
-            Self::Resolved(object) => object,
-        }
-    }
 }
 
 impl<'a> PageNode<'a> {
@@ -46,25 +30,22 @@ impl<'a> PageNode<'a> {
         &self,
         key: PageTreeKey,
         resolver: &mut ObjectResolver<'_>,
-    ) -> Result<Option<Value<'_>>, PageTreeError> {
-        match self.dictionary.get(key.as_bytes()) {
-            None | Some(PdfObject::Null) => Ok(None),
-            Some(PdfObject::Reference(reference)) => {
-                let object =
-                    resolver
-                        .resolve(*reference)
-                        .map_err(|cause| PageTreeError::Resolution {
-                            node: self.node,
-                            key: Some(key),
-                            cause,
-                        })?;
-                if matches!(object.as_ref(), PdfObject::Null) {
-                    return Ok(None);
-                }
-                Ok(Some(Value::Resolved(object)))
-            }
-            Some(object) => Ok(Some(Value::Direct(object))),
+    ) -> Result<Option<ResolvedValue<'_>>, PageTreeError> {
+        let Some(object) = self.dictionary.get(key.as_bytes()) else {
+            return Ok(None);
+        };
+        let value =
+            resolver
+                .resolve_borrowed(object)
+                .map_err(|cause| PageTreeError::Resolution {
+                    node: self.node,
+                    key: Some(key),
+                    cause,
+                })?;
+        if matches!(value.object(), PdfObject::Null) {
+            return Ok(None);
         }
+        Ok(Some(value))
     }
 
     pub(super) fn kind(
