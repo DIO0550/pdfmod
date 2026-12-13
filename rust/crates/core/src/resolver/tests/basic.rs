@@ -77,3 +77,25 @@ fn refuses_encrypted_documents_before_resolving() {
         Err(ResolveError::EncryptedDocument)
     ));
 }
+
+#[test]
+fn borrowed_values_keep_the_original_objects_across_resolver_calls() {
+    let mut pdf = PdfFixture::new();
+    pdf.object(1, 0, "<< /Direct (title) /Indirect 2 0 R >>");
+    pdf.object(2, 0, "(author)");
+    let data = pdf.finish("");
+    let mut resolver = ObjectResolver::open(&data).unwrap();
+    let root = resolver.resolve(reference(1, 0)).unwrap();
+    let dictionary = root.as_dictionary().unwrap();
+    let title = dictionary.get(b"Direct".as_slice()).unwrap();
+    let author = dictionary.get(b"Indirect".as_slice()).unwrap();
+
+    let direct = resolver.resolve_borrowed(title).unwrap();
+    let indirect = resolver.resolve_borrowed(author).unwrap();
+    let cached = Rc::downgrade(&resolver.resolve(reference(2, 0)).unwrap());
+    resolver.set_cache_capacity(0);
+
+    assert!(std::ptr::eq(direct.object(), title));
+    let original = cached.upgrade().unwrap();
+    assert!(std::ptr::eq(indirect.object(), original.as_ref()));
+}

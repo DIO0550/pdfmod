@@ -1,6 +1,6 @@
 //! Parent を根まで辿り、属性ごとに最も近い有効値を採用する。
 
-use std::{collections::HashSet, rc::Rc};
+use std::collections::HashSet;
 
 use super::ObjectResolver;
 use crate::{
@@ -17,33 +17,6 @@ use crate::{
         Page,
     },
 };
-
-enum Value<'a> {
-    Direct(&'a PdfObject),
-    Resolved(Rc<PdfObject>),
-}
-
-impl<'a> Value<'a> {
-    fn resolve(
-        object: &'a PdfObject,
-        resolver: &mut ObjectResolver<'_>,
-    ) -> Result<Self, PageAttributeWarningKind> {
-        match object {
-            PdfObject::Reference(reference) => resolver
-                .resolve(*reference)
-                .map(Self::Resolved)
-                .map_err(PageAttributeWarningKind::Resolution),
-            direct => Ok(Self::Direct(direct)),
-        }
-    }
-
-    fn object(&self) -> &PdfObject {
-        match self {
-            Self::Direct(object) => object,
-            Self::Resolved(object) => object,
-        }
-    }
-}
 
 struct AttributeReader<'read, 'input> {
     node: ObjectId,
@@ -62,7 +35,10 @@ impl AttributeReader<'_, '_> {
         if matches!(object, PdfObject::Null) {
             return None;
         }
-        let result = Value::resolve(object, self.resolver)
+        let result = self
+            .resolver
+            .resolve_borrowed(object)
+            .map_err(PageAttributeWarningKind::Resolution)
             .and_then(|value| parse(value.object(), self.resolver));
         match result {
             Ok(value) => Some(value),
@@ -97,7 +73,9 @@ impl AttributeReader<'_, '_> {
 
         let mut resolved = PdfArray::new();
         for (index, element) in array.iter().enumerate() {
-            let value = Value::resolve(element, resolver)?;
+            let value = resolver
+                .resolve_borrowed(element)
+                .map_err(PageAttributeWarningKind::Resolution)?;
             match value.object() {
                 PdfObject::Integer(number) => resolved.push(PdfObject::Integer(*number)),
                 PdfObject::Real(number) => resolved.push(PdfObject::Real(*number)),

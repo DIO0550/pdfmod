@@ -8,6 +8,7 @@ pub mod error;
 mod page_attributes;
 mod page_tree;
 pub mod recovery;
+mod value;
 use cache::ObjectCache;
 
 use crate::byte_offset::ByteOffset;
