@@ -1,0 +1,193 @@
+{
+  "version": 2,
+  "pr": 815,
+  "headBranch": "refactor/borrowed-pdf-values",
+  "baseBranch": "main",
+  "mergeBase": "8ab49cf0ce4f300af84daa3fb78dd98d533f5e1d",
+  "head": "efbfa8c19646fbba5e25ad2892569d4bd29ccced",
+  "groups": [
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/document_info/reader.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 11,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 30,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 16,
+          "deletions": 35,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/resolver/value.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 37,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/basic.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 22,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/resolver.rs"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/page_tree/order.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 16,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/resolver.rs"
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "rust/crates/core/src/resolver/tests/basic.rs",
+        "name": "borrowed_values_keep_the_original_objects_across_resolver_calls"
+      },
+      {
+        "file": "rust/crates/core/src/resolver/tests/page_tree/order.rs",
+        "name": "count_resolving_to_null_is_missing_without_losing_pages"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/document_info/reader.rs",
+      "rust/crates/core/src/resolver.rs",
+      "rust/crates/core/src/resolver/page_attributes.rs",
+      "rust/crates/core/src/resolver/page_tree/node.rs",
+      "rust/crates/core/src/resolver/tests/basic.rs",
+      "rust/crates/core/src/resolver/tests/page_tree/order.rs",
+      "rust/crates/core/src/resolver/value.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "09367d129e1203fcd9cd000af812acf9f00934a1",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-13T22:09:31+09:00",
+      "subject": "♻️ [Refactoring]: 借りたPDFの値を解決する処理を共通化する",
+      "body": "- 直値を借用し、間接参照の解決結果を Rc で保持する\n- ページ属性と座標の読み取りで同じ処理を使う\n- キャッシュを破棄した後も元の値を使えることをテストする\n\n背景:\nページ属性に閉じていた直値と間接参照の区別が、他の辞書の\n読み取りでも必要だった。\n\n採用理由:\n戻り値のライフタイムを辞書や配列の値に結び付けると、結果を\n保持しながら同じ解決器で座標の参照を辿れる。\n\n影響とトレードオフ:\n解決の失敗を各処理の警告やエラーに変換する責務は呼び出し側に\n残す。所有する値を受け取る既存の公開 API は変更しない。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "patch": "@@ -8,6 +8,7 @@ pub mod error;\n mod page_attributes;\n mod page_tree;\n pub mod recovery;\n+mod value;\n use cache::ObjectCache;\n \n use crate::byte_offset::ByteOffset;",
+          "patchLines": 8,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 30,
+          "patch": "@@ -1,6 +1,6 @@\n //! Parent を根まで辿り、属性ごとに最も近い有効値を採用する。\n \n-use std::{collections::HashSet, rc::Rc};\n+use std::collections::HashSet;\n \n use super::ObjectResolver;\n use crate::{\n@@ -18,33 +18,6 @@ use crate::{\n     },\n };\n \n-enum Value<'a> {\n-    Direct(&'a PdfObject),\n-    Resolved(Rc<PdfObject>),\n-}\n-\n-impl<'a> Value<'a> {\n-    fn resolve(\n-        object: &'a PdfObject,\n-        resolver: &mut ObjectResolver<'_>,\n-    ) -> Result<Self, PageAttributeWarningKind> {\n-        match object {\n-            PdfObject::Reference(reference) => resolver\n-                .resolve(*reference)\n-                .map(Self::Resolved)\n-                .map_err(PageAttributeWarningKind::Resolution),\n-            direct => Ok(Self::Direct(direct)),\n-        }\n-    }\n-\n-    fn object(&self) -> &PdfObject {\n-        match self {\n-            Self::Direct(object) => object,\n-            Self::Resolved(object) => object,\n-        }\n-    }\n-}\n-\n struct AttributeReader<'read, 'input> {\n     node: ObjectId,\n     dictionary: &'read PdfDictionary,\n@@ -62,7 +35,10 @@ impl AttributeReader<'_, '_> {\n         if matches!(object, PdfObject::Null) {\n             return None;\n         }\n-        let result = Value::resolve(object, self.resolver)\n+        let result = self\n+            .resolver\n+            .resolve_borrowed(object)\n+            .map_err(PageAttributeWarningKind::Resolution)\n             .and_then(|value| parse(value.object(), self.resolver));\n         match result {\n             Ok(value) => Some(value),\n@@ -97,7 +73,9 @@ impl AttributeReader<'_, '_> {\n \n         let mut resolved = PdfArray::new();\n         for (index, element) in array.iter().enumerate() {\n-            let value = Value::resolve(element, resolver)?;\n+            let value = resolver\n+                .resolve_borrowed(element)\n+                .map_err(PageAttributeWarningKind::Resolution)?;\n             match value.object() {\n                 PdfObject::Integer(number) => resolved.push(PdfObject::Integer(*number)),\n                 PdfObject::Real(number) => resolved.push(PdfObject::Real(*number)),",
+          "patchLines": 65,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/basic.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 22,
+          "deletions": 0,
+          "patch": "@@ -77,3 +77,25 @@ fn refuses_encrypted_documents_before_resolving() {\n         Err(ResolveError::EncryptedDocument)\n     ));\n }\n+\n+#[test]\n+fn borrowed_values_keep_the_original_objects_across_resolver_calls() {\n+    let mut pdf = PdfFixture::new();\n+    pdf.object(1, 0, \"<< /Direct (title) /Indirect 2 0 R >>\");\n+    pdf.object(2, 0, \"(author)\");\n+    let data = pdf.finish(\"\");\n+    let mut resolver = ObjectResolver::open(&data).unwrap();\n+    let root = resolver.resolve(reference(1, 0)).unwrap();\n+    let dictionary = root.as_dictionary().unwrap();\n+    let title = dictionary.get(b\"Direct\".as_slice()).unwrap();\n+    let author = dictionary.get(b\"Indirect\".as_slice()).unwrap();\n+\n+    let direct = resolver.resolve_borrowed(title).unwrap();\n+    let indirect = resolver.resolve_borrowed(author).unwrap();\n+    let cached = Rc::downgrade(&resolver.resolve(reference(2, 0)).unwrap());\n+    resolver.set_cache_capacity(0);\n+\n+    assert!(std::ptr::eq(direct.object(), title));\n+    let original = cached.upgrade().unwrap();\n+    assert!(std::ptr::eq(indirect.object(), original.as_ref()));\n+}",
+          "patchLines": 26,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver/value.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 37,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,37 @@\n+//! 辞書や配列から借りた値の参照解決。\n+\n+use std::rc::Rc;\n+\n+use super::{error::ResolveError, ObjectResolver};\n+use crate::object::PdfObject;\n+\n+/// 直値は元の場所から借り、間接参照の解決結果はキャッシュから外れても保持する。\n+pub(crate) enum ResolvedValue<'value> {\n+    Direct(&'value PdfObject),\n+    Indirect(Rc<PdfObject>),\n+}\n+\n+impl ResolvedValue<'_> {\n+    pub(crate) fn object(&self) -> &PdfObject {\n+        match self {\n+            Self::Direct(object) => object,\n+            Self::Indirect(object) => object,\n+        }\n+    }\n+}\n+\n+impl ObjectResolver<'_> {\n+    /// 直値を複製せず、間接参照だけを辿る。参照解決の失敗はそのまま返す。\n+    /// 解決先の null を欠落とみなすかは読み取り側が判断する。\n+    pub(crate) fn resolve_borrowed<'value>(\n+        &mut self,\n+        value: &'value PdfObject,\n+    ) -> Result<ResolvedValue<'value>, ResolveError> {\n+        match value {\n+            PdfObject::Reference(reference) => {\n+                self.resolve(*reference).map(ResolvedValue::Indirect)\n+            }\n+            direct => Ok(ResolvedValue::Direct(direct)),\n+        }\n+    }\n+}",
+          "patchLines": 38,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "efbfa8c19646fbba5e25ad2892569d4bd29ccced",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-13T22:09:41+09:00",
+      "subject": "♻️ [Refactoring]: ページツリーと文書情報でも値の解決を揃える",
+      "body": "- ページツリー固有の Value と文書情報の一時変数を共通処理に置き換える\n- Count の参照先が null のときの警告とページ一覧をテストする\n\n背景:\nページツリーはページ属性と同じ所有関係を別の型で表し、文書情報は\n解決した参照先を変数に残してから読み取っていた。\n\n採用理由:\n直値の借用と参照先の保持を共通化し、解決後の null の扱いは\n読み取り側に残す。キーごとの警告と欠落を区別するため。\n\n影響とトレードオフ:\nエラー時のノード情報やキーは保持する。辞書や配列を複製せず、\n文書情報では項目ごとの失敗を従来どおり記録する。",
+      "files": [
+        {
+          "path": "rust/crates/core/src/document_info/reader.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 11,
+          "patch": "@@ -22,17 +22,11 @@ impl InfoReader<'_, '_> {\n         let Some(value) = self.dictionary.get(key) else {\n             return Ok(None);\n         };\n-        let resolved;\n-        let object = match value {\n-            PdfObject::Reference(reference) => {\n-                resolved = self\n-                    .resolver\n-                    .resolve(*reference)\n-                    .map_err(InfoValueError::Resolution)?;\n-                resolved.as_ref()\n-            }\n-            direct => direct,\n-        };\n+        let resolved = self\n+            .resolver\n+            .resolve_borrowed(value)\n+            .map_err(InfoValueError::Resolution)?;\n+        let object = resolved.object();\n         if matches!(object, PdfObject::Null) {\n             return Ok(None);\n         }",
+          "patchLines": 23,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 16,
+          "deletions": 35,
+          "patch": "@@ -1,7 +1,5 @@\n //! 借用したノード辞書の検証とエントリの参照解決。\n \n-use std::rc::Rc;\n-\n use crate::object::{\n     dictionary::PdfDictionary, indirect_ref::IndirectRef, object_id::ObjectId,\n     pdf_object::PdfObject,\n@@ -10,27 +8,13 @@ use crate::page_tree::{\n     error::{PageTreeError, PageTreeKey},\n     warning::{PageNodeKind, PageTreeWarning},\n };\n-use crate::resolver::ObjectResolver;\n+use crate::resolver::{value::ResolvedValue, ObjectResolver};\n \n pub(super) struct PageNode<'a> {\n     node: ObjectId,\n     dictionary: &'a PdfDictionary,\n }\n \n-enum Value<'a> {\n-    Direct(&'a PdfObject),\n-    Resolved(Rc<PdfObject>),\n-}\n-\n-impl Value<'_> {\n-    fn object(&self) -> &PdfObject {\n-        match self {\n-            Self::Direct(object) => object,\n-            Self::Resolved(object) => object,\n-        }\n-    }\n-}\n-\n impl<'a> PageNode<'a> {\n     pub(super) fn new(node: ObjectId, object: &'a PdfObject) -> Result<Self, PageTreeError> {\n         let PdfObject::Dictionary(dictionary) = object else {\n@@ -46,25 +30,22 @@ impl<'a> PageNode<'a> {\n         &self,\n         key: PageTreeKey,\n         resolver: &mut ObjectResolver<'_>,\n-    ) -> Result<Option<Value<'_>>, PageTreeError> {\n-        match self.dictionary.get(key.as_bytes()) {\n-            None | Some(PdfObject::Null) => Ok(None),\n-            Some(PdfObject::Reference(reference)) => {\n-                let object =\n-                    resolver\n-                        .resolve(*reference)\n-                        .map_err(|cause| PageTreeError::Resolution {\n-                            node: self.node,\n-                            key: Some(key),\n-                            cause,\n-                        })?;\n-                if matches!(object.as_ref(), PdfObject::Null) {\n-                    return Ok(None);\n-                }\n-                Ok(Some(Value::Resolved(object)))\n-            }\n-            Some(object) => Ok(Some(Value::Direct(object))),\n+    ) -> Result<Option<ResolvedValue<'_>>, PageTreeError> {\n+        let Some(object) = self.dictionary.get(key.as_bytes()) else {\n+            return Ok(None);\n+        };\n+        let value =\n+            resolver\n+                .resolve_borrowed(object)\n+                .map_err(|cause| PageTreeError::Resolution {\n+                    node: self.node,\n+                    key: Some(key),\n+                    cause,\n+                })?;\n+        if matches!(value.object(), PdfObject::Null) {\n+            return Ok(None);\n         }\n+        Ok(Some(value))\n     }\n \n     pub(super) fn kind(",
+          "patchLines": 78,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/page_tree/order.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 16,
+          "deletions": 0,
+          "patch": "@@ -197,3 +197,19 @@ fn missing_null_negative_and_noninteger_count_warn_without_losing_pages() {\n         assert_eq!(tree.warnings(), [warning]);\n     }\n }\n+\n+#[test]\n+fn count_resolving_to_null_is_missing_without_losing_pages() {\n+    let mut pdf = fixture(\"<< /Type /Pages /Kids [3 0 R] /Count 8 0 R >>\");\n+    pdf.object(3, 0, \"<< /Type /Page /Parent 2 0 R >>\");\n+    pdf.object(8, 0, \"null\");\n+\n+    let tree = walk(&pdf.finish(\"\")).unwrap();\n+    assert_eq!(references(&tree), [reference(3, 0)]);\n+    assert_eq!(\n+        tree.warnings(),\n+        [PageTreeWarning::MissingCount {\n+            node: reference(2, 0).target()\n+        }]\n+    );\n+}",
+          "patchLines": 20,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": []
+}

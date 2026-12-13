@@ -1,0 +1,698 @@
+{
+  "version": 1,
+  "pr": 815,
+  "sha": "efbfa8c19646fbba5e25ad2892569d4bd29ccced",
+  "overview": {
+    "title": "ページの寸法を読みながら、座標の参照も解決する",
+    "lead": "ページの幅が別の場所に記録されていると、配列を手元に残して次の参照をたどる必要がある。この例を使って、借りた値と共有する値を一つの型で扱う方法を追う。",
+    "before": [
+      {
+        "text": "ページツリーとページ属性がそれぞれ同じ形の型を持ち、文書情報でも独自に参照先を保持していた。"
+      }
+    ],
+    "after": [
+      {
+        "text": "直値を借りる処理と、参照先を共有する処理を一か所にまとめた。"
+      },
+      {
+        "text": "値が使えなかったときの判断は、これまでどおり各読み取り処理が行う。"
+      }
+    ],
+    "highlights": [
+      {
+        "title": "解決器をもう一度使える理由",
+        "text": "入力の値と解決結果に付いた同じ名前を追う。",
+        "go": {
+          "kind": "file",
+          "path": "rust/crates/core/src/resolver/value.rs"
+        }
+      },
+      {
+        "title": "配列の中にも参照があるとき",
+        "text": "ページの寸法を取り出した後、座標を数値にするまでを読む。",
+        "go": {
+          "kind": "file",
+          "path": "rust/crates/core/src/resolver/page_attributes.rs"
+        }
+      }
+    ]
+  },
+  "concepts": [
+    {
+      "path": "rust/crates/core/src/resolver/value.rs",
+      "name": "解決した値",
+      "role": "借りた直値と共有する参照先を区別する。",
+      "change": "保持方法の違いを一つの型にまとめた。"
+    },
+    {
+      "path": "rust/crates/core/src/resolver.rs",
+      "name": "参照解決器",
+      "role": "オブジェクト番号と世代番号から値を探す。",
+      "change": "借りた値を受け取る処理を内部に追加した。"
+    },
+    {
+      "path": "rust/crates/core/src/resolver/page_attributes.rs",
+      "name": "ページ属性",
+      "role": "ページの寸法や回転角を読み取る。",
+      "change": "属性と配列内の座標に同じ解決方法を使う。"
+    },
+    {
+      "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+      "name": "ページツリー",
+      "role": "子ページの一覧や件数を読み取る。",
+      "change": "専用の型を削り、解決結果が空かをここで判断する。"
+    },
+    {
+      "path": "rust/crates/core/src/document_info/reader.rs",
+      "name": "文書情報",
+      "role": "タイトルや作成日を取り出す。",
+      "change": "一時的に参照先を保持していた分岐を共通化した。"
+    },
+    {
+      "path": "rust/crates/core/src/resolver/tests/basic.rs",
+      "name": "オブジェクトの共有",
+      "role": "直値と参照先の同一性を検証する。",
+      "change": "キャッシュを空にして元の値とアドレスを比較する。"
+    },
+    {
+      "path": "rust/crates/core/src/resolver/tests/page_tree/order.rs",
+      "name": "ページ件数",
+      "role": "子ページと警告の両方を検証する。",
+      "change": "件数の参照先が null のケースを追加した。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "box",
+      "from": "rust/crates/core/src/resolver/page_attributes.rs",
+      "to": "rust/crates/core/src/resolver/value.rs",
+      "kind": "qry",
+      "name": "ページの寸法を調べる",
+      "code": "self.resolver.resolve_borrowed(object)",
+      "via": "call",
+      "payload": "MediaBox の値 5 0 R",
+      "returns": "座標の配列を保持する値"
+    },
+    {
+      "id": "lookup",
+      "from": "rust/crates/core/src/resolver/value.rs",
+      "to": "rust/crates/core/src/resolver.rs",
+      "kind": "qry",
+      "name": "配列を取り出す",
+      "code": "self.resolve(*reference)",
+      "via": "call",
+      "payload": "番号5、世代0の間接参照",
+      "returns": "参照先の配列を共有する Rc"
+    },
+    {
+      "id": "coord",
+      "from": "rust/crates/core/src/resolver/page_attributes.rs",
+      "to": "rust/crates/core/src/resolver/value.rs",
+      "kind": "qry",
+      "name": "幅を決める座標を調べる",
+      "code": "resolver.resolve_borrowed(element)",
+      "via": "call",
+      "payload": "配列の3番目にある 9 0 R",
+      "returns": "座標の値を保持する結果"
+    },
+    {
+      "id": "number",
+      "from": "rust/crates/core/src/resolver/value.rs",
+      "to": "rust/crates/core/src/resolver.rs",
+      "kind": "qry",
+      "name": "座標の数値を取り出す",
+      "code": "self.resolve(*reference)",
+      "via": "call",
+      "payload": "番号9、世代0の間接参照",
+      "returns": "数値612を共有する Rc"
+    },
+    {
+      "id": "count",
+      "from": "rust/crates/core/src/resolver/page_tree/node.rs",
+      "to": "rust/crates/core/src/resolver/value.rs",
+      "kind": "qry",
+      "name": "ページ件数を読む",
+      "code": "resolver.resolve_borrowed(object)",
+      "via": "call",
+      "payload": "Count に書かれた間接参照",
+      "returns": "参照先の値。null なら呼び出し側で未指定と判断する。"
+    },
+    {
+      "id": "author",
+      "from": "rust/crates/core/src/document_info/reader.rs",
+      "to": "rust/crates/core/src/resolver/value.rs",
+      "kind": "qry",
+      "name": "作成者を読む",
+      "code": "self.resolver.resolve_borrowed(value)",
+      "via": "call",
+      "payload": "Author に書かれた間接参照",
+      "returns": "参照先の値。文書情報の読み取り側で文字列か確認する。"
+    }
+  ],
+  "flows": [
+    {
+      "id": "media",
+      "label": "ページの寸法から座標の数値まで",
+      "steps": [
+        "box",
+        "lookup",
+        "coord",
+        "number"
+      ]
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "09367d129e1203fcd9cd000af812acf9f00934a1",
+      "phase": "core",
+      "role": "借用したまま解決する仕組みをページ属性で使う",
+      "why": "参照先の配列を保持したまま同じ解決器を座標に使うため、結果のライフタイムを元の値に結び付ける。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/resolver.rs",
+          "start": 11,
+          "end": 11,
+          "side": "new",
+          "text": "借用した値の取り扱いを参照解決器の内部モジュールに置く。既存の公開メソッドと引数の型が違うため、内部用の入口を設けた。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/value.rs",
+          "start": 1,
+          "end": 12,
+          "side": "new",
+          "text": "辞書に直接書かれたオブジェクトは参照で受け取る。別の場所を指す場合は解決した値の Rc を持つ。両方の保持方法を一つの列挙型で表す。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/value.rs",
+          "start": 14,
+          "end": 21,
+          "side": "new",
+          "text": "どちらの値からも object で読み取り専用の参照を取り出す。呼び出し側は保持方法を調べずに辞書や数値の型を検査できる。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/value.rs",
+          "start": 23,
+          "end": 29,
+          "side": "new",
+          "text": "入力の値と戻り値に同じ期間を付ける。解決器の可変借用は呼び出しが終われば解放できるので、配列を保持したまま中の参照をたどれる。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/value.rs",
+          "start": 30,
+          "end": 33,
+          "side": "new",
+          "text": "間接参照なら既存の resolve に番号と世代を渡し、成功時だけ Rc を包む。参照の循環などの失敗は呼び出し側にそのまま伝わる。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/value.rs",
+          "start": 34,
+          "end": 36,
+          "side": "new",
+          "text": "直値なら入力の参照をそのまま包む。大きな辞書や配列でも内容を複製する必要がない。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "start": 3,
+          "end": 3,
+          "side": "new",
+          "text": "参照先を保持する役割は共通の型に移る。ページ属性側では親の循環を検出する集合だけを読み込む。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "start": 21,
+          "end": 47,
+          "side": "old",
+          "text": "ページ属性専用の型と解決処理を削除する。解決先の保持方法はページツリーや文書情報と同じで、警告の作り方だけが属性に固有だった。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "start": 38,
+          "end": 42,
+          "side": "new",
+          "text": "属性の直値または間接参照を解決する。失敗を属性の警告に変換し、成功したら同じ解決器を解析処理へ渡す。直接の null はここに来る前に読み飛ばす。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "start": 75,
+          "end": 79,
+          "side": "new",
+          "text": "矩形の要素に参照が混ざると、各要素を同じ方法で読み取る。座標の参照が壊れていれば属性の警告となり、親の寸法を探せる。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/basic.rs",
+          "start": 81,
+          "end": 91,
+          "side": "new",
+          "text": "実際のPDFバイト列に文字列と別の文字列への参照を入れる。両者を同じ辞書から取り出して解決方法を比較する。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/basic.rs",
+          "start": 93,
+          "end": 96,
+          "side": "new",
+          "text": "二つの結果を保持しながら解決器を再利用する。照合用の弱い参照は対象を生かし続けないので、キャッシュを空にした後の所有関係を確かめられる。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/basic.rs",
+          "start": 98,
+          "end": 101,
+          "side": "new",
+          "text": "直値のアドレスを元の辞書の値と照合する。参照先も弱い参照から再取得してアドレスを比べるため、同じ内容の別の値を返した場合にも検出できる。"
+        }
+      ]
+    },
+    {
+      "sha": "efbfa8c19646fbba5e25ad2892569d4bd29ccced",
+      "phase": "fin",
+      "role": "ページツリーと文書情報に広げる",
+      "why": "値の持ち方を共有しながら、警告や項目の欠落はそれぞれの文脈で扱えるようにする。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+          "start": 3,
+          "end": 4,
+          "side": "old",
+          "text": "参照先は共通の型が保持する。ノードの読み取りから Rc の直接利用を外す。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+          "start": 11,
+          "end": 11,
+          "side": "new",
+          "text": "辞書の項目を返す型に共通の解決結果を使うため、解決器と一緒に読み込む。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+          "start": 20,
+          "end": 33,
+          "side": "old",
+          "text": "ノード内に重複していた直値と参照先の型、値を取り出す分岐を削除する。借用関係は共通の型だけで管理する。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+          "start": 33,
+          "end": 36,
+          "side": "new",
+          "text": "辞書に対象のキーがなければそのまま未指定を返す。キーがある場合だけ解決するので、余計な参照探索は発生しない。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+          "start": 37,
+          "end": 44,
+          "side": "new",
+          "text": "キーの値を共通処理で解決する。失敗したらノード番号とキーを原因に添え、どのページ項目を辿れなかったか残す。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+          "start": 45,
+          "end": 48,
+          "side": "new",
+          "text": "直接の null と参照先の null の両方を未指定として扱う。値がある場合だけ結果を返すため、件数が欠けた場合の警告が変わらない。"
+        },
+        {
+          "path": "rust/crates/core/src/document_info/reader.rs",
+          "start": 25,
+          "end": 29,
+          "side": "new",
+          "text": "タイトルや日付の値を共通処理に渡す。解決先が生きている間に参照を取り出し、失敗は当該項目にだけ記録する。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/page_tree/order.rs",
+          "start": 201,
+          "end": 205,
+          "side": "new",
+          "text": "子ページが1枚あり、親の Count は値が null の8番を指すPDFを組み立てる。直値だけの確認では漏れる分岐を通す。"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/tests/page_tree/order.rs",
+          "start": 207,
+          "end": 215,
+          "side": "new",
+          "text": "ページ一覧に3番が残ることと、2番の親に件数の欠落だけが報告されることを確認する。型違いの警告と区別するため、警告の種類まで照合する。"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "s-shared",
+      "label": "同じオブジェクトを使う",
+      "file": "rust/crates/core/src/resolver/tests/basic.rs"
+    },
+    {
+      "id": "s-missing",
+      "label": "参照先が空のページ件数",
+      "file": "rust/crates/core/src/resolver/tests/page_tree/order.rs"
+    },
+    {
+      "id": "s-nested",
+      "label": "配列と配列内の参照",
+      "file": "rust/crates/core/src/resolver/tests/page_attributes/inheritance.rs"
+    },
+    {
+      "id": "s-warn",
+      "label": "壊れたページ属性",
+      "file": "rust/crates/core/src/resolver/tests/page_attributes/malformed.rs"
+    },
+    {
+      "id": "s-info",
+      "label": "文書情報の省略",
+      "file": "rust/crates/core/src/resolver/tests/document_info/references.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "shared",
+      "suite": "s-shared",
+      "name": "borrowed_values_keep_the_original_objects_across_resolver_calls",
+      "excerpt": {
+        "path": "rust/crates/core/src/resolver/tests/basic.rs",
+        "start": 81,
+        "end": 101,
+        "text": "#[test]\nfn borrowed_values_keep_the_original_objects_across_resolver_calls() {\n    let mut pdf = PdfFixture::new();\n    pdf.object(1, 0, \"<< /Direct (title) /Indirect 2 0 R >>\");\n    pdf.object(2, 0, \"(author)\");\n    let data = pdf.finish(\"\");\n    let mut resolver = ObjectResolver::open(&data).unwrap();\n    let root = resolver.resolve(reference(1, 0)).unwrap();\n    let dictionary = root.as_dictionary().unwrap();\n    let title = dictionary.get(b\"Direct\".as_slice()).unwrap();\n    let author = dictionary.get(b\"Indirect\".as_slice()).unwrap();\n\n    let direct = resolver.resolve_borrowed(title).unwrap();\n    let indirect = resolver.resolve_borrowed(author).unwrap();\n    let cached = Rc::downgrade(&resolver.resolve(reference(2, 0)).unwrap());\n    resolver.set_cache_capacity(0);\n\n    assert!(std::ptr::eq(direct.object(), title));\n    let original = cached.upgrade().unwrap();\n    assert!(std::ptr::eq(indirect.object(), original.as_ref()));\n}"
+      },
+      "techniques": [
+        "regression"
+      ],
+      "given": "辞書内に直接書いた文字列と、別の文字列への参照を用意する。",
+      "when": "両方を取り出して解決器を再利用し、キャッシュを空にする。",
+      "then": "直値は辞書の元の値と同じ場所を指す。参照先も同じ場所に残る。",
+      "why": "同じ内容の複製を返す実装は値の比較だけでは区別できない。"
+    },
+    {
+      "id": "missing",
+      "suite": "s-missing",
+      "name": "count_resolving_to_null_is_missing_without_losing_pages",
+      "excerpt": {
+        "path": "rust/crates/core/src/resolver/tests/page_tree/order.rs",
+        "start": 201,
+        "end": 215,
+        "text": "#[test]\nfn count_resolving_to_null_is_missing_without_losing_pages() {\n    let mut pdf = fixture(\"<< /Type /Pages /Kids [3 0 R] /Count 8 0 R >>\");\n    pdf.object(3, 0, \"<< /Type /Page /Parent 2 0 R >>\");\n    pdf.object(8, 0, \"null\");\n\n    let tree = walk(&pdf.finish(\"\")).unwrap();\n    assert_eq!(references(&tree), [reference(3, 0)]);\n    assert_eq!(\n        tree.warnings(),\n        [PageTreeWarning::MissingCount {\n            node: reference(2, 0).target()\n        }]\n    );\n}"
+      },
+      "techniques": [
+        "regression"
+      ],
+      "given": "件数の参照先が null で、子が1枚だけある。",
+      "when": "ページツリーをたどる。",
+      "then": "子が1枚残り、親の件数が欠けたという警告が1件だけ出る。",
+      "why": "件数の型違いと未指定を区別する。変更前と変更後の両方で実行した。"
+    },
+    {
+      "id": "nested",
+      "suite": "s-nested",
+      "name": "indirect_values_and_rectangle_coordinates_resolve_through_reference_chains",
+      "excerpt": {
+        "path": "rust/crates/core/src/resolver/tests/page_attributes/inheritance.rs",
+        "start": 73,
+        "end": 96,
+        "text": "#[test]\nfn indirect_values_and_rectangle_coordinates_resolve_through_reference_chains() {\n    let mut pdf = fixture(\n        \"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox 5 0 R /CropBox 6 0 R /Resources 7 0 R /Rotate 8 0 R >>\",\n        \"<< /Type /Page /Parent 2 0 R >>\",\n    );\n    pdf.object(5, 0, \"[0 0 9 0 R 792]\");\n    pdf.object(6, 0, \"[10 0 600 10 0 R]\");\n    pdf.object(7, 0, \"11 0 R\");\n    pdf.object(8, 0, \"450\");\n    pdf.object(9, 0, \"12 0 R\");\n    pdf.object(10, 0, \"700\");\n    pdf.object(11, 0, \"<< /Font 20 0 R >>\");\n    pdf.object(12, 0, \"612.5\");\n    let result = attributes(&pdf.finish(\"\")).unwrap();\n    assert_eq!(result.media_box().width(), 612.5);\n    assert_eq!(result.crop_box().height(), 700.0);\n    assert_eq!(result.rotation(), PageRotation::Degrees90);\n    assert_eq!(\n        result.resources().get(b\"Font\".as_slice()),\n        Some(&PdfObject::Reference(reference(20, 0)))\n    );\n    assert!(result.warnings().is_empty());\n}"
+      },
+      "techniques": [
+        "regression"
+      ],
+      "given": "ページの寸法は配列への参照で、配列の中の座標も参照である。",
+      "when": "ページから親へ進み、寸法と切り抜き範囲を読む。",
+      "then": "用紙の幅は612.5、切り抜き範囲の高さは700になり、警告はない。",
+      "why": "外側の解決結果を読んでいる間に内側も解決できることを確認する。"
+    },
+    {
+      "id": "warn",
+      "suite": "s-warn",
+      "name": "invalid_attribute_references_warn_and_continue_to_parent",
+      "excerpt": {
+        "path": "rust/crates/core/src/resolver/tests/page_attributes/malformed.rs",
+        "start": 24,
+        "end": 59,
+        "text": "#[test]\nfn invalid_attribute_references_warn_and_continue_to_parent() {\n    for (body, expected) in [\n        (\"8 0 R\", \"cycle\"),\n        (\"[ malformed\", \"parse\"),\n        (\"null\", \"null\"),\n    ] {\n        let mut pdf = fixture(\n            \"<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>\",\n            \"<< /Type /Page /Parent 2 0 R /MediaBox 8 0 R >>\",\n        );\n        pdf.object(8, 0, body);\n        let result = attributes(&pdf.finish(\"\")).unwrap();\n        assert_eq!(result.media_box().width(), 612.0);\n        assert_eq!(result.warnings().len(), 1);\n        assert_eq!(result.warnings()[0].node(), reference(3, 0).target());\n        assert_eq!(result.warnings()[0].key(), PageAttributeKey::MediaBox);\n        match expected {\n            \"cycle\" => assert!(matches!(\n                result.warnings()[0].kind(),\n                PageAttributeWarningKind::Resolution(ResolveError::Cycle(_))\n            )),\n            \"parse\" => assert!(matches!(\n                result.warnings()[0].kind(),\n                PageAttributeWarningKind::Resolution(ResolveError::Parse(_))\n            )),\n            \"null\" => assert_eq!(\n                result.warnings()[0].kind(),\n                &PageAttributeWarningKind::InvalidType {\n                    actual: ObjectKind::Null\n                }\n            ),\n            _ => unreachable!(),\n        }\n    }\n}"
+      },
+      "techniques": [
+        "regression"
+      ],
+      "given": "子の寸法が循環、解析できない配列、または null を指す。",
+      "when": "子の寸法を調べ、親をたどる。",
+      "then": "各ケースで原因別の警告を1件残し、親の幅612を使う。",
+      "why": "子の属性が無効でも親の値を探す必要がある。"
+    },
+    {
+      "id": "info",
+      "suite": "s-info",
+      "name": "undefined_and_null_field_references_are_absent",
+      "excerpt": {
+        "path": "rust/crates/core/src/resolver/tests/document_info/references.rs",
+        "start": 84,
+        "end": 100,
+        "text": "#[test]\nfn undefined_and_null_field_references_are_absent() {\n    let mut pdf = PdfFixture::new();\n    pdf.object(\n        5,\n        0,\n        \"<< /Title 6 0 R /Author 7 0 R /CreationDate 8 0 R /Trapped 9 0 R >>\",\n    );\n    pdf.object(7, 0, \"null\");\n    let data = pdf.finish_with_trailer(\"\", \"/Info 5 0 R\");\n    let info = ObjectResolver::open(&data)\n        .unwrap()\n        .document_info()\n        .unwrap();\n    assert_empty(&info);\n    assert!(info.object().is_some());\n}"
+      },
+      "techniques": [
+        "regression"
+      ],
+      "given": "タイトルが未定義のオブジェクトを指し、作成者の参照先は null。",
+      "when": "文書情報の各項目を読み取る。",
+      "then": "該当項目は空になり、元の辞書は残る。",
+      "why": "項目の不在と辞書全体の不在を区別する。"
+    }
+  ],
+  "primers": [
+    {
+      "kind": "language",
+      "id": "borrow",
+      "category": "Rust · 参照とライフタイム",
+      "label": "&'value と &mut self の読み方",
+      "gist": "`value: &'value PdfObject` は「元の値を借り、その参照を使える期間に `'value` という名前を付ける」と読む。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "`&` は値を借りる記号。`&mut self` は呼び出した相手を変更できる形で借りる。`'` で始まる名前は参照の有効期間を表し、`< >` で宣言する。"
+        },
+        {
+          "kind": "declaration",
+          "code": "struct Reader { count: usize }\n\nimpl Reader {\n    fn read<'v>(&mut self, value: &'v str) -> &'v str {\n        self.count += 1;\n        value\n    }\n}\n\nlet mut reader = Reader { count: 0 };\nlet first = reader.read(\"A\");\nlet second = reader.read(\"B\");\nassert_eq!((first, second, reader.count), (\"A\", \"B\", 2));"
+        },
+        {
+          "kind": "text",
+          "text": "1回目の呼び出しは A を指す参照を返す。戻り値の `'v` は引数の文字列と同じなので、`first` を保持したまま `reader` をもう一度変更して B を読める。最後の行で両方を使っているのがポイント。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/resolver/value.rs",
+            "start": 23,
+            "end": 36,
+            "text": "impl ObjectResolver<'_> {\n    /// 直値を複製せず、間接参照だけを辿る。参照解決の失敗はそのまま返す。\n    /// 解決先の null を欠落とみなすかは読み取り側が判断する。\n    pub(crate) fn resolve_borrowed<'value>(\n        &mut self,\n        value: &'value PdfObject,\n    ) -> Result<ResolvedValue<'value>, ResolveError> {\n        match value {\n            PdfObject::Reference(reference) => {\n                self.resolve(*reference).map(ResolvedValue::Indirect)\n            }\n            direct => Ok(ResolvedValue::Direct(direct)),\n        }\n    }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "実装でも `'value` が入力と戻り値をつなぐ。解決器はキャッシュを管理するので `&mut self` が必要だが、返す直値が指しているのは呼び出し元から渡された値。これが同じ解決器を再利用できる理由。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/resolver/value.rs",
+            "start": 8,
+            "end": 21,
+            "text": "/// 直値は元の場所から借り、間接参照の解決結果はキャッシュから外れても保持する。\npub(crate) enum ResolvedValue<'value> {\n    Direct(&'value PdfObject),\n    Indirect(Rc<PdfObject>),\n}\n\nimpl ResolvedValue<'_> {\n    pub(crate) fn object(&self) -> &PdfObject {\n        match self {\n            Self::Direct(object) => object,\n            Self::Indirect(object) => object,\n        }\n    }\n}"
+          }
+        },
+        {
+          "kind": "memo",
+          "text": "`enum` は複数の候補から一つを選ぶ型。`Direct` は値を借り、`Indirect` は参照先を複数の持ち主で共有する `Rc` を持つ。`object()` が返す参照は、結果を借りている間だけ使える。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/resolver/value.rs",
+          "lineRange": {
+            "start": 26,
+            "end": 35
+          },
+          "text": "元の値と戻り値に同じ名前を付ける"
+        }
+      ],
+      "seeAlso": [
+        "references",
+        "cache"
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "references",
+      "category": "PDF · ページの寸法",
+      "label": "配列の中にある 9 0 R は何を指すか",
+      "gist": "ページを表す3番から5番の配列を開く。さらに9番を読むと、右上の横座標が612と分かる。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox 5 0 R >>\nendobj\n5 0 obj\n[0 0 9 0 R 792]\nendobj\n9 0 obj\n612\nendobj"
+        },
+        {
+          "kind": "text",
+          "text": "`<< >>` は辞書、`/MediaBox` はページの用紙範囲を表す項目。`5 0 R` はオブジェクト番号5、世代番号0のオブジェクトを参照する。ここではページ辞書と必要なオブジェクトだけを抜粋した。"
+        },
+        {
+          "kind": "text",
+          "text": "`[ ]` の中は左下と右上の座標4個。`9 0 R` の3語で一つの要素になる。解決後は `[0 0 612 792]` となり、幅は612 − 0、高さは792 − 0。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/resolver/page_attributes.rs",
+            "start": 34,
+            "end": 49,
+            "text": "        let object = self.dictionary.get(key.as_bytes())?;\n        if matches!(object, PdfObject::Null) {\n            return None;\n        }\n        let result = self\n            .resolver\n            .resolve_borrowed(object)\n            .map_err(PageAttributeWarningKind::Resolution)\n            .and_then(|value| parse(value.object(), self.resolver));\n        match result {\n            Ok(value) => Some(value),\n            Err(kind) => {\n                self.warnings\n                    .push(PageAttributeWarning::new(self.node, key, kind));\n                None\n            }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "最初に5番を解決して配列を取り出し、読み取った配列と同じ解決器を矩形の解析に渡す。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/resolver/page_attributes.rs",
+            "start": 74,
+            "end": 82,
+            "text": "        let mut resolved = PdfArray::new();\n        for (index, element) in array.iter().enumerate() {\n            let value = resolver\n                .resolve_borrowed(element)\n                .map_err(PageAttributeWarningKind::Resolution)?;\n            match value.object() {\n                PdfObject::Integer(number) => resolved.push(PdfObject::Integer(*number)),\n                PdfObject::Real(number) => resolved.push(PdfObject::Real(*number)),\n                other => {"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "次に座標を一つずつ調べ、9番を解決する。別の場所にある数値だけを必要に応じて取得する。"
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-1 の7.3.6〜7.3.7節（配列・辞書）、7.3.10節（間接オブジェクト）、7.7.3節（ページツリー）、14.11.2節（ページ境界）を参照。無効な寸法に警告を残して親を探す処理は pdfmod の回復方針。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "lineRange": {
+            "start": 38,
+            "end": 42
+          },
+          "text": "寸法を読む"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_attributes.rs",
+          "lineRange": {
+            "start": 75,
+            "end": 79
+          },
+          "text": "座標を読む"
+        }
+      ],
+      "seeAlso": [
+        "borrow",
+        "cache"
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "cache",
+      "category": "pdfmod · 値の保持と判定",
+      "label": "キャッシュを空にしてから照合する理由",
+      "gist": "解決器のキャッシュに残っている間は、だれが値を保持しているか判別しづらい。そこで照合用に弱い参照を取り、キャッシュを空にする。",
+      "status": "changed",
+      "passages": [
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/resolver/tests/basic.rs",
+            "start": 93,
+            "end": 101,
+            "text": "    let direct = resolver.resolve_borrowed(title).unwrap();\n    let indirect = resolver.resolve_borrowed(author).unwrap();\n    let cached = Rc::downgrade(&resolver.resolve(reference(2, 0)).unwrap());\n    resolver.set_cache_capacity(0);\n\n    assert!(std::ptr::eq(direct.object(), title));\n    let original = cached.upgrade().unwrap();\n    assert!(std::ptr::eq(indirect.object(), original.as_ref()));\n}"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "`Rc::downgrade` で得た弱い参照は、対象の寿命を延ばさない。キャッシュを空にした後も `upgrade` が成功し、元の場所と一致すれば、解決結果が同じ対象を保持していると分かる。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+            "start": 33,
+            "end": 48,
+            "text": "    ) -> Result<Option<ResolvedValue<'_>>, PageTreeError> {\n        let Some(object) = self.dictionary.get(key.as_bytes()) else {\n            return Ok(None);\n        };\n        let value =\n            resolver\n                .resolve_borrowed(object)\n                .map_err(|cause| PageTreeError::Resolution {\n                    node: self.node,\n                    key: Some(key),\n                    cause,\n                })?;\n        if matches!(value.object(), PdfObject::Null) {\n            return Ok(None);\n        }\n        Ok(Some(value))"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "ページ件数の場合は解決先が null なら未指定として返す。この結果を受けてページツリーは件数の欠落を警告する。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/document_info/reader.rs",
+            "start": 22,
+            "end": 33,
+            "text": "        let Some(value) = self.dictionary.get(key) else {\n            return Ok(None);\n        };\n        let resolved = self\n            .resolver\n            .resolve_borrowed(value)\n            .map_err(InfoValueError::Resolution)?;\n        let object = resolved.object();\n        if matches!(object, PdfObject::Null) {\n            return Ok(None);\n        }\n        parse(object).map(Some)"
+          }
+        },
+        {
+          "kind": "caution",
+          "text": "文書情報では null を未指定として扱い、該当フィールドだけを空にする。ページの寸法では参照先の null を型の警告にする。共通処理で一律に消すと、この違いを失う。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/resolver/tests/basic.rs",
+          "lineRange": {
+            "start": 93,
+            "end": 100
+          },
+          "text": "キャッシュ破棄後の同一性"
+        },
+        {
+          "path": "rust/crates/core/src/resolver/page_tree/node.rs",
+          "lineRange": {
+            "start": 45,
+            "end": 48
+          },
+          "text": "解決後の null を未指定にする"
+        }
+      ],
+      "tests": [
+        "shared",
+        "missing",
+        "warn",
+        "info"
+      ],
+      "seeAlso": [
+        "borrow",
+        "references"
+      ]
+    }
+  ],
+  "impact": {
+    "title": "文書情報、ページ数、用紙範囲の読み取り結果を維持する",
+    "lead": "同じPDFを開いたときに得られる項目や警告は変わらない。参照が指す内容に応じて、従来と同じ読み方を使う。",
+    "kept": [
+      {
+        "text": "配列の中で別の場所を指している座標も読み取れる。",
+        "tests": [
+          "nested"
+        ]
+      },
+      {
+        "text": "ページ件数が不明でも、列挙できたページは残る。",
+        "tests": [
+          "missing"
+        ]
+      },
+      {
+        "text": "寸法の参照先が空なら警告を残し、親にある寸法を探す。",
+        "tests": [
+          "warn"
+        ]
+      },
+      {
+        "text": "作成者の参照先が空なら、作成者は未指定になる。",
+        "tests": [
+          "info"
+        ]
+      }
+    ]
+  }
+}
