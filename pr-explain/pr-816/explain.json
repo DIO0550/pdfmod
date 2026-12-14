@@ -1,0 +1,428 @@
+{
+  "version": 1,
+  "pr": 816,
+  "sha": "94214c7f2a37043e829e67b9c89e74d0929dbca3",
+  "overview": {
+    "title": "下位層からの逆依存をコミット前に見つける",
+    "lead": "文字列トークンからパーサへの参照を解消し、同じ依存が再び入ったときは手元と CI の両方で検出します。まず移動前後の参照を、次に層の並びと検査例を確認してください。",
+    "before": [
+      {
+        "text": "循環がなくても pdf が objects に依存でき、レビューで見落とすとそのまま残りました。"
+      }
+    ],
+    "after": [
+      {
+        "text": "pnpm lint が参照先を示し、逆向きの依存をエラーとして報告します。"
+      }
+    ]
+  },
+  "commitStories": [
+    {
+      "sha": "f5663dafdf11f08ad5f04d43f7396f9f144d9ab7",
+      "phase": "prep",
+      "role": "文字列をバイト列に戻す処理を pdf に置く",
+      "why": "トークンとパーサの両方が使う処理を共通の層に置けば、pdf がパーサを参照せずに済みます。",
+      "notes": [
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/index.ts",
+          "start": 2,
+          "end": 5,
+          "text": "直接オブジェクトを読むパーサは、文字列トークンの値を共通のデコーダへ渡します。関数名と返り値は同じなので、失敗時の処理も保てます。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/index.ts",
+          "start": 16,
+          "end": 16,
+          "text": "パーサの隣にあった旧デコーダへの参照を削除します。デコードを呼び出す箇所は引き続き共通の実装を使います。",
+          "side": "old"
+        },
+        {
+          "path": "packages/core/src/pdf/string-decoder/index.ts",
+          "start": 1,
+          "end": 2,
+          "text": "移動でフォルダが一段浅くなったため、成功と失敗を返す Result への相対パスを合わせます。変換処理はそのままです。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/string-decoder/__tests__/string-decoder.hex.test.ts",
+          "start": 1,
+          "end": 2,
+          "text": "16進文字列のテストを実装と一緒に移しました。奇数桁の ABC が AB C0 になることも、移動前と同じ入力で確認できます。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/string-decoder/__tests__/string-decoder.literal.test.ts",
+          "start": 1,
+          "end": 2,
+          "text": "リテラル文字列のテストも同じ階層に保ち、1バイトに収まらない文字が引き続き失敗することを検査します。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/hex-string/index.ts",
+          "start": 6,
+          "end": 6,
+          "text": "16進文字列のトークンが pdf 内で変換を完結できるよう、デコーダの参照先を変更します。以前はここから上位の objects に戻っていました。",
+          "side": "new"
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/literal-string/index.ts",
+          "start": 6,
+          "end": 6,
+          "text": "リテラル文字列のトークンが pdf 内で変換を完結できるよう、デコーダの参照先を変更します。以前はここから上位の objects に戻っていました。",
+          "side": "new"
+        }
+      ]
+    },
+    {
+      "sha": "4ba3de8d52f8cd0953f9e79ea0f253eb18a91dcf",
+      "phase": "core",
+      "role": "参照元と参照先から依存方向を判定する",
+      "why": "ファイルの循環がなくても、下位層から上位層を一方的に参照できていたためです。",
+      "notes": [
+        {
+          "path": ".oxlintrc.json",
+          "start": 3,
+          "end": 9,
+          "text": "ローカルの検査ルールを Oxlint に読み込みます。対象を二つのパッケージの src に絞り、違反は CI が失敗するエラーにします。",
+          "side": "new"
+        },
+        {
+          "path": ".oxlintrc.json",
+          "start": 11,
+          "end": 20,
+          "text": "import を使わずに呼べる入出力もあるため、core だけにグローバル名の制限を加えます。React の取得処理には適用しません。",
+          "side": "new"
+        },
+        {
+          "path": "biome.json",
+          "start": 5,
+          "end": 5,
+          "text": "追加したルール本体とテストも、通常の整形と循環依存検査の対象に含めます。",
+          "side": "new"
+        },
+        {
+          "path": ".github/workflows/frontend.yml",
+          "start": 7,
+          "end": 7,
+          "text": "ルールや検査例だけを変えた PR でもフロントエンドの検証を開始します。",
+          "side": "new"
+        },
+        {
+          "path": ".github/workflows/frontend.yml",
+          "start": 21,
+          "end": 21,
+          "text": "main への反映時にも同じパスを監視し、PR と同じ検証を実行します。",
+          "side": "new"
+        },
+        {
+          "path": ".github/workflows/frontend.yml",
+          "start": 58,
+          "end": 59,
+          "text": "実コードの lint に続けて、意図的に違反を含めた一時プロジェクトを検査します。ルールを外してしまった場合も検知できます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 3,
+          "end": 15,
+          "text": "下位から順に層を並べ、フォルダ名から高さを求めます。document と content-stream は同じ高さなので、両者を一方的な上下関係にしません。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 17,
+          "end": 27,
+          "text": "パッケージ名を使う参照を先に調べます。core でテスト用に Vitest を認め、React から core の内部ファイルを名指しする参照は拒否します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 29,
+          "end": 42,
+          "text": "参照元のディレクトリを起点に ../ を解決してから、対象の src に対する位置を求めます。パッケージ外に出る相対参照をこの段階で止めます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 43,
+          "end": 51,
+          "text": "統合テストは複数の層を利用できます。逆に本体からテスト用コードを読むことは禁止し、テストを経由した参照も防ぎます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 52,
+          "end": 61,
+          "text": "未定義の層と公開入口への逆戻りを拒否します。入口から既知の層を公開する場合は許可し、実装間では参照先のほうが高いときにエラーを返します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 64,
+          "end": 80,
+          "text": "再エクスポート先のない宣言は読み飛ばします。文字列や変数展開のないテンプレートから参照先を取り出し、実行まで決まらない参照は報告します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 81,
+          "end": 85,
+          "text": "判定が返したエラーをパスの位置に付けます。利用者はどの参照を直すか行と列で確認できます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 87,
+          "end": 100,
+          "text": "構文ごとにモジュール名が入る場所を取り出します。型参照、再公開、動的読み込み、require も同じ検査を通ります。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 102,
+          "end": 105,
+          "text": "公開するルール名を設定ファイルと合わせ、リポジトリ内のプラグインとして読み込めるようにします。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 14,
+          "end": 30,
+          "text": "下向きの依存、同じ層の参照、同名のローカル変数、React からの取得処理を用意し、禁止範囲が広すぎる場合を検出します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 32,
+          "end": 41,
+          "text": "各層に逆向きの参照を作ります。型だけの依存や再公開で検査をすり抜けないことも確認します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 42,
+          "end": 55,
+          "text": "公開入口への逆戻り、相対パスによる越境、入出力などを別ファイルに分けます。どの禁止例を見逃したかをファイル名から判別できます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 57,
+          "end": 68,
+          "text": "一時ディレクトリに実際の設定と検査例を配置し、本体には不正な参照を残さないよう終了時に削除します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 70,
+          "end": 79,
+          "text": "導入済みの Oxlint を別プロセスで起動し、違反を検出した際の終了コードを確認します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 80,
+          "end": 90,
+          "text": "警告を除いてエラーのファイル名を比較します。件数だけでなく、禁止例の見逃しと許可例の誤検出の両方を調べます。",
+          "side": "new"
+        }
+      ]
+    },
+    {
+      "sha": "94214c7f2a37043e829e67b9c89e74d0929dbca3",
+      "phase": "fin",
+      "role": "規約と検査の対応を記す",
+      "why": "新しい層を設計するときに、検査とテストの変更場所を見つけられるようにします。",
+      "notes": [
+        {
+          "path": "rules/architecture.md",
+          "start": 75,
+          "end": 77,
+          "text": "規約に検査対象、統合テストの扱い、再現コマンドを追加します。層を増やすときは配列と検査例を一緒に変更できます。",
+          "side": "new"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "lint",
+      "label": "依存方向の検査",
+      "file": "harness/lint/__tests__/dependencies.boundary.test.mjs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "rules",
+      "suite": "lint",
+      "name": "Oxlint は許可した参照を通し、逆依存・パッケージ境界違反・core の入出力を拒否する",
+      "techniques": [
+        "regression",
+        "boundary"
+      ],
+      "why": "ルールが無効でも、違反のない本体だけを検査すると成功します。禁止例を含めて設定の有効性も確かめます。",
+      "given": "許可する12ファイルと禁止する22ファイルを、実際のパッケージ構造に合わせて作ります。",
+      "when": "本番と同じ Oxlint 設定で全ファイルを検査します。",
+      "then": "終了コードは 1 で、禁止例に限って各ファイルに一つずつエラーが出ます。",
+      "excerpt": {
+        "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+        "start": 70,
+        "end": 90,
+        "text": "  const cli = join(process.cwd(), \"node_modules/oxlint/bin/oxlint\");\n  const result = spawnSync(\n    process.execPath,\n    [cli, \"--format\", \"json\", \"packages\"],\n    {\n      cwd,\n      encoding: \"utf8\",\n    },\n  );\n  assert.equal(result.status, 1, result.stderr || result.stdout);\n  const errors = JSON.parse(result.stdout).diagnostics.filter(\n    (d) => d.severity === \"error\",\n  );\n  const files = errors.map((d) => d.filename.split(sep).join(\"/\"));\n  assert.deepEqual(\n    files.sort(),\n    Object.keys(forbidden)\n      .map((f) => `packages/${f}`)\n      .sort(),\n  );\n});"
+      }
+    }
+  ],
+  "impact": {
+    "title": "PDF の読み取り結果は変わりません",
+    "lead": "変更を確認できるのは開発時です。共通の処理から上位の処理を呼び出すと、検査でその位置が分かります。",
+    "changed": {
+      "before": [
+        {
+          "text": "循環しない逆向きの参照は検査を通っていました。"
+        }
+      ],
+      "after": [
+        {
+          "text": "追加した参照の向きが規約に反すると、検査が失敗します。"
+        }
+      ]
+    }
+  },
+  "primers": [
+    {
+      "kind": "language",
+      "id": "find-index",
+      "category": "JavaScript の配列",
+      "label": "findIndex と矢印関数",
+      "gist": "層の名前を、比較できる順番に変えます。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "group => group.includes(layer) は「グループを一つ受け取り、探している名前が含まれているかを返す関数」です。=> の左が入力、右が結果です。"
+        },
+        {
+          "kind": "text",
+          "text": "例えば [\"赤\", \"青\"].findIndex(color => color === \"青\") は 1 を返します。配列は先頭を 0 と数えます。どれにも当てはまらないときは -1 です。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "harness/lint/dependencies.mjs",
+            "start": 4,
+            "end": 15,
+            "text": "const layers = [\n  [\"utils\", \"ext\"],\n  [\"pdf\"],\n  [\"lexer\"],\n  [\"objects\"],\n  [\"xref\"],\n  [\"document\", \"content-stream\"],\n];\n\nfunction coreLevel(layer) {\n  return layers.findIndex((group) => group.includes(layer));\n}"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "ここでは配列の各要素も配列です。pdf は 1、objects は 3 なので、pdf から objects を読むと参照先のほうが大きくなります。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "harness/lint/dependencies.mjs",
+            "start": 52,
+            "end": 61,
+            "text": "  const targetLevel = coreLevel(destination);\n  if (targetLevel < 0) {\n    return \"core の依存先は rules/architecture.md の層から選んでください。\";\n  }\n  if (source === \"index.ts\") {\n    return;\n  }\n  if (coreLevel(source) < targetLevel) {\n    return `core の逆依存です（${source} → ${destination}）。共通処理を下位層に置くか、引数で渡してください。`;\n  }"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "未知の名前は -1 です。単に大小を比べるだけだと最下層に見えてしまうため、参照先の値が負なら先にエラーを返します。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "text": "層を番号に変えてから依存の向きを判定する箇所です。"
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "cycle",
+      "category": "設計と検査",
+      "label": "循環がなくても逆依存は起きる",
+      "gist": "循環の検査と、参照してよい方向の検査は別々の問いに答えます。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "例えば pdf のトークンが objects の変換関数を読み、その関数が utils だけを使うなら、同じファイルへ戻る経路はありません。それでも共通型を利用するために上位のパーサが必要になります。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/types/token/hex-string/index.ts",
+            "start": 1,
+            "end": 9,
+            "text": "import type { Option } from \"../../../../utils/option/index\";\nimport { some } from \"../../../../utils/option/index\";\nimport type { Result } from \"../../../../utils/result/index\";\nimport { err, ok } from \"../../../../utils/result/index\";\nimport type { PdfError } from \"../../../errors/index\";\nimport { decodeHexString } from \"../../../string-decoder/index\";\nimport type { ByteOffset } from \"../../byte-offset/index\";\nimport type { PdfString } from \"../../pdf-types/index\";\nimport type { TokenType } from \"../index\";"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "文字列の変換を pdf に移すと、同じ関数をトークンとパーサから利用できます。パーサは共通層を参照し、トークンは共通層の中だけで変換できます。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/objects/object-parser/direct-object/index.ts",
+            "start": 1,
+            "end": 8,
+            "text": "import type { PdfParseError } from \"../../../pdf/errors/index\";\nimport {\n  decodeHexString,\n  decodeLiteralString,\n} from \"../../../pdf/string-decoder/index\";\nimport { ByteOffset } from \"../../../pdf/types/byte-offset/index\";\nimport { GenerationNumber } from \"../../../pdf/types/generation-number/index\";\nimport type { LexicalToken } from \"../../../pdf/types/index\";"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "循環は引き続き Biome が検査します。Oxlint は個々の依存の向きを調べるので、循環が一つもない場合にも逆依存を報告できます。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/index.ts",
+          "text": "上位のパーサが共通のデコーダを読み込む箇所です。"
+        }
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "strings",
+      "category": "PDF の文字列",
+      "label": "同じバイト列の二つの書き方",
+      "gist": "変換処理の置き場所が変わっても PDF から得るバイト列は同じです。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "[ (AB) <4142> <ABC> ]"
+        },
+        {
+          "kind": "text",
+          "text": "角括弧の中に三つの文字列があります。丸括弧の AB はリテラル文字列です。山括弧の 4142 は16進文字列で、41 と 42 の2バイトを表します。最初の二つは同じバイト列です。最後の ABC は奇数桁なので末尾に 0 を補い、AB と C0 に分けます。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/string-decoder/index.ts",
+            "start": 13,
+            "end": 25,
+            "text": "export function decodeHexString(hex: string): Result<Uint8Array, string> {\n  const padded = hex.length % 2 === 1 ? `${hex}0` : hex;\n  const bytes = new Uint8Array(padded.length / 2);\n  for (let i = 0; i < padded.length; i += 2) {\n    const chunk = padded.substring(i, i + 2);\n    if (!HEX_PAIR_PATTERN.test(chunk)) {\n      return err(`Invalid hex digits in hex string: \"${chunk}\"`);\n    }\n    bytes[i / 2] = parseInt(chunk, 16);\n  }\n\n  return ok(bytes);\n}"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "トークンが持つ括弧の内側の値を受け取り、2桁ごとにバイトへ戻します。ここで扱うのはバイト列への変換までで、文字コードの判定は含みません。"
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-1:2008 §7.3.4。今回の変更はデコーダの移動と参照の修正です。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/string-decoder/index.ts",
+          "text": "奇数桁の補完と2桁ずつの変換を確認できます。"
+        }
+      ]
+    }
+  ]
+}

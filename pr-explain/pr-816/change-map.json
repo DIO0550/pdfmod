@@ -1,0 +1,627 @@
+{
+  "version": 2,
+  "pr": 816,
+  "headBranch": "feature/dependency-boundaries",
+  "baseBranch": "main",
+  "mergeBase": "c093303fdb4b1c232c01f23549ba5ce56962cae7",
+  "head": "94214c7f2a37043e829e67b9c89e74d0929dbca3",
+  "groups": [
+    {
+      "label": "TypeScript · core",
+      "files": [
+        {
+          "path": "packages/core/src/objects/object-parser/buffered-tokenizer/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/objects/object-parser/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/errors/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/string-decoder/index.ts",
+          "status": "R",
+          "oldPath": "packages/core/src/objects/object-parser/string-decoder/index.ts",
+          "additions": 2,
+          "deletions": 2,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/types/byte-offset/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/generation-number/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/object-number/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/hex-string/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/literal-string/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/utils/option/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/result/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/xref/trailer/parser/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.array.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.boundary.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.dict.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.indirect-ref.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.primitive.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/objects/object-store/__tests__/object-store.null-boundary.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/string-decoder/__tests__/string-decoder.hex.test.ts",
+          "status": "R",
+          "oldPath": "packages/core/src/objects/object-parser/string-decoder/__tests__/string-decoder.hex.test.ts",
+          "additions": 0,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/string-decoder/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/string-decoder/__tests__/string-decoder.literal.test.ts",
+          "status": "R",
+          "oldPath": "packages/core/src/objects/object-parser/string-decoder/__tests__/string-decoder.literal.test.ts",
+          "additions": 0,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/string-decoder/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/hex-string/__tests__/hex-string.basic.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/literal-string/__tests__/literal-string.basic.test.ts",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "label": "CI・開発支援",
+      "files": [
+        {
+          "path": ".github/workflows/frontend.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 105,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rules/architecture.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 90,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "設定・その他",
+      "files": [
+        {
+          "path": ".oxlintrc.json",
+          "status": "M",
+          "oldPath": null,
+          "additions": 18,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "biome.json",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "package.json",
+          "changed": false
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "changed": false
+        },
+        {
+          "path": "pnpm-workspace.yaml",
+          "changed": false
+        },
+        {
+          "path": "vitest.config.ts",
+          "changed": false
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+        "name": "Oxlint は許可した参照を通し、逆依存・パッケージ境界違反・core の入出力を拒否する"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "harness/lint/__tests__/dependencies.boundary.test.mjs",
+      "packages/core/src/pdf/string-decoder/__tests__/string-decoder.hex.test.ts",
+      "packages/core/src/pdf/string-decoder/__tests__/string-decoder.literal.test.ts"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "f5663dafdf11f08ad5f04d43f7396f9f144d9ab7",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-14T21:24:53+09:00",
+      "subject": "♻️ [Refactoring]: 文字列デコーダを共通の pdf 層へ移す",
+      "body": "- デコーダとテストをまとめて移動する\n- 文字列トークンと直接オブジェクトの参照先を揃える\n\n背景:\n共通型が上位のパーサを参照していた。\n\n採用理由:\n両者が使う処理を pdf に置き、変換の実装を保ったまま逆依存を除く。\n\n影響とトレードオフ:\n内部パスは変わるが、公開 API とデコード結果は変わらない。",
+      "files": [
+        {
+          "path": "packages/core/src/objects/object-parser/direct-object/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "patch": "@@ -1,4 +1,8 @@\n import type { PdfParseError } from \"../../../pdf/errors/index\";\n+import {\n+  decodeHexString,\n+  decodeLiteralString,\n+} from \"../../../pdf/string-decoder/index\";\n import { ByteOffset } from \"../../../pdf/types/byte-offset/index\";\n import { GenerationNumber } from \"../../../pdf/types/generation-number/index\";\n import type { LexicalToken } from \"../../../pdf/types/index\";\n@@ -13,7 +17,6 @@ import { none, some } from \"../../../utils/option/index\";\n import type { Result } from \"../../../utils/result/index\";\n import { err, ok } from \"../../../utils/result/index\";\n import type { BufferedTokenizer } from \"../buffered-tokenizer/index\";\n-import { decodeHexString, decodeLiteralString } from \"../string-decoder/index\";\n \n // PDF仕様上の明示的な上限はなく、再帰的な配列/辞書ネストによるスタックオーバーフロー防止のための防御的な上限値。\n const MAX_NESTING_DEPTH = 100;",
+          "patchLines": 17,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/string-decoder/__tests__/string-decoder.hex.test.ts",
+          "status": "R",
+          "oldPath": "packages/core/src/objects/object-parser/string-decoder/__tests__/string-decoder.hex.test.ts",
+          "additions": 0,
+          "deletions": 0,
+          "patch": "",
+          "patchLines": 0,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/string-decoder/__tests__/string-decoder.literal.test.ts",
+          "status": "R",
+          "oldPath": "packages/core/src/objects/object-parser/string-decoder/__tests__/string-decoder.literal.test.ts",
+          "additions": 0,
+          "deletions": 0,
+          "patch": "",
+          "patchLines": 0,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/string-decoder/index.ts",
+          "status": "R",
+          "oldPath": "packages/core/src/objects/object-parser/string-decoder/index.ts",
+          "additions": 2,
+          "deletions": 2,
+          "patch": "@@ -1,5 +1,5 @@\n-import type { Result } from \"../../../utils/result/index\";\n-import { err, ok } from \"../../../utils/result/index\";\n+import type { Result } from \"../../utils/result/index\";\n+import { err, ok } from \"../../utils/result/index\";\n \n const HEX_PAIR_PATTERN = /^[0-9A-Fa-f]{2}$/;\n const MAX_BYTE_VALUE = 0xff;",
+          "patchLines": 8,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/hex-string/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -1,9 +1,9 @@\n-import { decodeHexString } from \"../../../../objects/object-parser/string-decoder/index\";\n import type { Option } from \"../../../../utils/option/index\";\n import { some } from \"../../../../utils/option/index\";\n import type { Result } from \"../../../../utils/result/index\";\n import { err, ok } from \"../../../../utils/result/index\";\n import type { PdfError } from \"../../../errors/index\";\n+import { decodeHexString } from \"../../../string-decoder/index\";\n import type { ByteOffset } from \"../../byte-offset/index\";\n import type { PdfString } from \"../../pdf-types/index\";\n import type { TokenType } from \"../index\";",
+          "patchLines": 11,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/token/literal-string/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -1,9 +1,9 @@\n-import { decodeLiteralString } from \"../../../../objects/object-parser/string-decoder/index\";\n import type { Option } from \"../../../../utils/option/index\";\n import { some } from \"../../../../utils/option/index\";\n import type { Result } from \"../../../../utils/result/index\";\n import { err, ok } from \"../../../../utils/result/index\";\n import type { PdfError } from \"../../../errors/index\";\n+import { decodeLiteralString } from \"../../../string-decoder/index\";\n import type { ByteOffset } from \"../../byte-offset/index\";\n import type { PdfString } from \"../../pdf-types/index\";\n import type { TokenType } from \"../index\";",
+          "patchLines": 11,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "4ba3de8d52f8cd0953f9e79ea0f253eb18a91dcf",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-14T21:25:10+09:00",
+      "subject": "🚨 [Lint]: Oxlint でパッケージ境界と core の依存方向を検査する",
+      "body": "- 層の逆参照と公開 API を迂回する参照をエラーにする\n- core で入出力に使うグローバル名を制限する\n- 実際の設定で許可例と禁止例を検査し、CI で実行する\n\n背景:\n循環を作らない上位層への参照は既存の検査を通っていた。\n\n採用理由:\n相対パスを解決してから層を比較すれば、階層の深さに左右されない。\n既存の Oxlint で構文を判別でき、依存パッケージも増えない。\n\n影響とトレードオフ:\n新しい層はルールへの登録が必要になる。実行時に決まる動的な\n参照も静的に検査できないためエラーとする。",
+      "files": [
+        {
+          "path": ".github/workflows/frontend.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 0,
+          "patch": "@@ -4,6 +4,7 @@ on:\n   pull_request:\n     paths:\n       - 'packages/**'\n+      - 'harness/lint/**'\n       - 'package.json'\n       - 'pnpm-lock.yaml'\n       - 'pnpm-workspace.yaml'\n@@ -17,6 +18,7 @@ on:\n     branches: [main]\n     paths:\n       - 'packages/**'\n+      - 'harness/lint/**'\n       - 'package.json'\n       - 'pnpm-lock.yaml'\n       - 'pnpm-workspace.yaml'\n@@ -53,6 +55,9 @@ jobs:\n       - name: Lint\n         run: pnpm lint\n \n+      - name: Test dependency rules\n+        run: node --test harness/lint/__tests__/*.test.mjs\n+\n       - name: Type Check\n         run: pnpm typecheck\n ",
+          "patchLines": 26,
+          "truncated": false
+        },
+        {
+          "path": ".oxlintrc.json",
+          "status": "M",
+          "oldPath": null,
+          "additions": 18,
+          "deletions": 0,
+          "patch": "@@ -1,6 +1,24 @@\n {\n   \"$schema\": \"https://raw.githubusercontent.com/nicolo-ribaudo/oxc-config-schema/v1/json-schema.json\",\n+  \"jsPlugins\": [\"./harness/lint/dependencies.mjs\"],\n   \"overrides\": [\n+    {\n+      \"files\": [\"packages/core/src/**\", \"packages/react/src/**\"],\n+      \"rules\": {\n+        \"pdfmod/dependency-direction\": \"error\"\n+      }\n+    },\n+    {\n+      \"files\": [\"packages/core/src/**\"],\n+      \"rules\": {\n+        \"no-restricted-globals\": [\n+          \"error\",\n+          \"window\", \"document\", \"navigator\", \"localStorage\", \"sessionStorage\",\n+          \"fetch\", \"XMLHttpRequest\", \"WebSocket\", \"EventSource\",\n+          \"File\", \"FileReader\", \"console\", \"process\"\n+        ]\n+      }\n+    },\n     {\n       \"files\": [\n         \"**/*.test.ts\",",
+          "patchLines": 25,
+          "truncated": false
+        },
+        {
+          "path": "biome.json",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "patch": "@@ -2,6 +2,7 @@\n   \"$schema\": \"https://biomejs.dev/schemas/2.4.7/schema.json\",\n   \"files\": {\n     \"includes\": [\n+      \"harness/lint/**\",\n       \"packages/*/src/**\",\n       \"packages/*/stories/**\",\n       \"packages/*/*.config.ts\",",
+          "patchLines": 8,
+          "truncated": false
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 90,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,90 @@\n+import assert from \"node:assert/strict\";\n+import { spawnSync } from \"node:child_process\";\n+import {\n+  copyFileSync,\n+  mkdirSync,\n+  mkdtempSync,\n+  rmSync,\n+  writeFileSync,\n+} from \"node:fs\";\n+import { tmpdir } from \"node:os\";\n+import { dirname, join, sep } from \"node:path\";\n+import { test } from \"node:test\";\n+\n+const allowed = {\n+  \"core/src/index.ts\": 'export * from \"./document/index\";',\n+  \"core/src/document/index.ts\": 'import \"../xref/index\";',\n+  \"core/src/content-stream/index.ts\": 'import \"../document/index\";',\n+  \"core/src/xref/index.ts\": 'import \"../objects/index\";',\n+  \"core/src/objects/index.ts\": 'import \"../lexer/index\";',\n+  \"core/src/lexer/index.ts\": 'import \"../pdf/index\";',\n+  \"core/src/pdf/index.ts\": 'import \"../ext/index\"; new TextDecoder();',\n+  \"core/src/ext/index.ts\": 'import \"../utils/index\";',\n+  \"core/src/utils/__tests__/example.test.ts\":\n+    'import \"vitest\"; import \"../../pdf/index\";',\n+  \"core/src/objects/local.ts\":\n+    \"export const read = (document: string) => document;\",\n+  \"core/src/objects/type.ts\": 'export type { T } from \"./index\";',\n+  \"react/src/hooks/index.ts\":\n+    'import \"@pdfmod/core\"; import \"react\"; fetch(\"/\");',\n+};\n+\n+const forbidden = {\n+  \"core/src/utils/index.ts\": 'import \"../pdf/index\";',\n+  \"core/src/ext/deep/index.ts\": 'import type { T } from \"../../pdf/index\";',\n+  \"core/src/pdf/token/index.ts\": 'export * from \"../../objects/index\";',\n+  \"core/src/lexer/token/index.ts\": 'export { T } from \"../../objects/index\";',\n+  \"core/src/objects/parser/index.ts\": 'import(\"../../xref/index\");',\n+  \"core/src/xref/table/index.ts\": 'type T = import(\"../../document/index\").T;',\n+  \"core/src/pdf/alias.ts\": 'import fs = require(\"fs\");',\n+  \"core/src/lexer/dynamic.ts\": \"import(`../objects/index`);\",\n+  \"core/src/lexer/computed.ts\": \"import(path);\",\n+  \"core/src/pdf/root.ts\": 'import \"../index\";',\n+  \"core/src/pdf/self.ts\": 'import \"@pdfmod/core\";',\n+  \"core/src/pdf/io.ts\": 'require(\"node:fs\");',\n+  \"core/src/pdf/library.ts\": 'import \"react/jsx-runtime\";',\n+  \"core/src/pdf/ui.ts\": 'import \"@pdfmod/react\";',\n+  \"core/src/pdf/relative.ts\": 'import \"../../../react/src/index\";',\n+  \"core/src/pdf/fixture.ts\": 'import \"../utils/__tests__/example.test\";',\n+  \"core/src/pdf/unknown.ts\": 'import \"../other/index\";',\n+  \"core/src/utils/barrel.ts\": 'import \"../ext/../pdf/index\";',\n+  \"core/src/pdf/network.ts\": 'fetch(\"/\");',\n+  \"core/src/pdf/dom.ts\": 'document.createElement(\"div\");',\n+  \"react/src/index.ts\": 'export * from \"@pdfmod/core/src/pdf/index\";',\n+  \"react/src/hooks/deep.ts\": 'import \"../../../core/src/pdf/index\";',\n+};\n+\n+test(\"Oxlint は許可した参照を通し、逆依存・パッケージ境界違反・core の入出力を拒否する\", (t) => {\n+  const cwd = mkdtempSync(join(tmpdir(), \"pdfmod-lint-\"));\n+  t.after(() => rmSync(cwd, { recursive: true, force: true }));\n+  mkdirSync(join(cwd, \"harness/lint\"), { recursive: true });\n+  for (const file of [\".oxlintrc.json\", \"harness/lint/dependencies.mjs\"]) {\n+    copyFileSync(file, join(cwd, file));\n+  }\n+  for (const [file, code] of Object.entries({ ...allowed, ...forbidden })) {\n+    const path = join(cwd, \"packages\", file);\n+    mkdirSync(dirname(path), { recursive: true });\n+    writeFileSync(path, code);\n+  }\n+\n+  const cli = join(process.cwd(), \"node_modules/oxlint/bin/oxlint\");\n+  const result = spawnSync(\n+    process.execPath,\n+    [cli, \"--format\", \"json\", \"packages\"],\n+    {\n+      cwd,\n+      encoding: \"utf8\",\n+    },\n+  );\n+  assert.equal(result.status, 1, result.stderr || result.stdout);\n+  const errors = JSON.parse(result.stdout).diagnostics.filter(\n+    (d) => d.severity === \"error\",\n+  );\n+  const files = errors.map((d) => d.filename.split(sep).join(\"/\"));\n+  assert.deepEqual(\n+    files.sort(),\n+    Object.keys(forbidden)\n+      .map((f) => `packages/${f}`)\n+      .sort(),\n+  );\n+});",
+          "patchLines": 91,
+          "truncated": false
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 105,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,105 @@\n+import { dirname, isAbsolute, relative, resolve, sep } from \"node:path\";\n+\n+const packages = resolve(import.meta.dirname, \"../../packages\");\n+const layers = [\n+  [\"utils\", \"ext\"],\n+  [\"pdf\"],\n+  [\"lexer\"],\n+  [\"objects\"],\n+  [\"xref\"],\n+  [\"document\", \"content-stream\"],\n+];\n+\n+function coreLevel(layer) {\n+  return layers.findIndex((group) => group.includes(layer));\n+}\n+\n+function packageError(pkg, isTest, specifier) {\n+  if (pkg === \"core\") {\n+    if (isTest && specifier === \"vitest\") {\n+      return;\n+    }\n+    return \"core はパッケージ内の相対パスだけを参照できます。\";\n+  }\n+  if (isAbsolute(specifier) || specifier.startsWith(\"@pdfmod/core/\")) {\n+    return \"core の公開 API を @pdfmod/core から参照してください。\";\n+  }\n+}\n+\n+function dependencyError(file, specifier) {\n+  const path = relative(packages, file).split(sep);\n+  const [pkg, , source] = path;\n+  const isTest = path.includes(\"__tests__\");\n+  if (!specifier.startsWith(\".\")) {\n+    return packageError(pkg, isTest, specifier);\n+  }\n+\n+  const target = resolve(dirname(file), specifier);\n+  const parts = relative(resolve(packages, pkg, \"src\"), target).split(sep);\n+  const [destination] = parts;\n+  if (destination === \"..\") {\n+    return \"相対パスでパッケージの src 外を参照できません。\";\n+  }\n+  if (isTest) {\n+    return;\n+  }\n+  if (parts.includes(\"__tests__\")) {\n+    return \"実装からテスト用モジュールを参照できません。\";\n+  }\n+  if (pkg !== \"core\") {\n+    return;\n+  }\n+  const targetLevel = coreLevel(destination);\n+  if (targetLevel < 0) {\n+    return \"core の依存先は rules/architecture.md の層から選んでください。\";\n+  }\n+  if (source === \"index.ts\") {\n+    return;\n+  }\n+  if (coreLevel(source) < targetLevel) {\n+    return `core の逆依存です（${source} → ${destination}）。共通処理を下位層に置くか、引数で渡してください。`;\n+  }\n+}\n+\n+function create(context) {\n+  function check(node) {\n+    if (!node) {\n+      return;\n+    }\n+    const isStaticTemplate =\n+      node.type === \"TemplateLiteral\" && node.expressions.length === 0;\n+    const specifier = isStaticTemplate\n+      ? node.quasis[0].value.cooked\n+      : node.value;\n+    if (typeof specifier !== \"string\") {\n+      context.report({\n+        node,\n+        message: \"依存先を検査できる文字列リテラルで指定してください。\",\n+      });\n+      return;\n+    }\n+    const message = dependencyError(context.filename, specifier);\n+    if (message) {\n+      context.report({ node, message });\n+    }\n+  }\n+\n+  return {\n+    ImportDeclaration: (node) => check(node.source),\n+    ExportNamedDeclaration: (node) => check(node.source),\n+    ExportAllDeclaration: (node) => check(node.source),\n+    ImportExpression: (node) => check(node.source),\n+    TSImportType: (node) => check(node.source),\n+    TSExternalModuleReference: (node) => check(node.expression),\n+    CallExpression(node) {\n+      if (node.callee.name === \"require\") {\n+        check(node.arguments[0]);\n+      }\n+    },\n+  };\n+}\n+\n+export default {\n+  meta: { name: \"pdfmod\" },\n+  rules: { \"dependency-direction\": { create } },\n+};",
+          "patchLines": 106,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "94214c7f2a37043e829e67b9c89e74d0929dbca3",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-14T21:25:25+09:00",
+      "subject": "📝 [Doc]: 依存方向の検査範囲とテスト方法を明記する",
+      "body": "- 依存規約から実行コマンドと層の定義をたどれるようにする\n\n背景:\n規約だけではテストと実装の検査範囲の違いが分からなかった。\n\n採用理由:\n既存の依存方向の節に検査の入口を添えた。\n\n影響とトレードオフ:\n新しい層を追加するときに検査例も見直せる。",
+      "files": [
+        {
+          "path": "rules/architecture.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 0,
+          "patch": "@@ -71,3 +71,7 @@ packages/react/src/\n - **`utils/` と `ext/` は PDF の語彙を知らない。** ここから他の層への import は禁止(語彙が下から上へ流れるのを防ぐ)\n - core 内部の向きは処理パイプラインの順に下る。`content-stream` / `document` → `xref` → `objects` → `lexer` → `pdf`(共通の型とエラー) → `utils` `ext`。**新しい import を足すときはこの向きを保つ**。上へ向かう import が要るときは、まず帰属先を間違えていないかを疑い、手段を引数で受け取る形(デコード関数を注入する等)にできないか検討する\n - **循環依存は全面禁止**(biome の `noImportCycles` で強制)。ファイル単位では通っていても、フォルダ同士が互いを import している状態は帰属先を見直すサイン\n+\n+`pnpm lint` で、Oxlint の `pdfmod/dependency-direction` が両パッケージの `src/` を検査する。型だけの参照・再エクスポート・動的 import も対象。React から core を使うときは `@pdfmod/core` を指定する。\n+core の実装は同じ `src/` 内の相対パスだけを使い、パッケージの公開入口へ戻らない。`__tests__/` は統合テストのため層をまたげるが、実装からは参照できない。core での `fetch`・`document` などの直接使用は `no-restricted-globals` が検出する。\n+層を追加するときは `harness/lint/dependencies.mjs` の `layers` とテストを合わせて変更し、`node --test harness/lint/__tests__/*.test.mjs` で確認する。",
+          "patchLines": 8,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": ".oxlintrc.json",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "biome.json",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "package.json",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "pnpm-lock.yaml",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "pnpm-workspace.yaml",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "vitest.config.ts",
+      "status": "kept"
+    },
+    {
+      "from": "biome.json",
+      "to": "package.json",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.array.test.ts",
+      "to": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.boundary.test.ts",
+      "to": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.dict.test.ts",
+      "to": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.indirect-ref.test.ts",
+      "to": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/__tests__/direct-object.primitive.test.ts",
+      "to": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/objects/object-parser/buffered-tokenizer/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/pdf/errors/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/pdf/string-decoder/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/pdf/types/byte-offset/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/pdf/types/generation-number/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/pdf/types/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/pdf/types/object-number/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/pdf/types/pdf-types/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/utils/option/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-parser/index.ts",
+      "to": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/objects/object-store/__tests__/object-store.null-boundary.test.ts",
+      "to": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/string-decoder/__tests__/string-decoder.hex.test.ts",
+      "to": "packages/core/src/pdf/string-decoder/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/string-decoder/__tests__/string-decoder.literal.test.ts",
+      "to": "packages/core/src/pdf/string-decoder/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/string-decoder/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/hex-string/__tests__/hex-string.basic.test.ts",
+      "to": "packages/core/src/pdf/types/token/hex-string/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/hex-string/index.ts",
+      "to": "packages/core/src/pdf/errors/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/hex-string/index.ts",
+      "to": "packages/core/src/pdf/string-decoder/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/hex-string/index.ts",
+      "to": "packages/core/src/pdf/types/byte-offset/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/hex-string/index.ts",
+      "to": "packages/core/src/pdf/types/pdf-types/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/hex-string/index.ts",
+      "to": "packages/core/src/pdf/types/token/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/hex-string/index.ts",
+      "to": "packages/core/src/utils/option/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/hex-string/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/index.ts",
+      "to": "packages/core/src/pdf/types/token/hex-string/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/index.ts",
+      "to": "packages/core/src/pdf/types/token/literal-string/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/literal-string/__tests__/literal-string.basic.test.ts",
+      "to": "packages/core/src/pdf/types/token/literal-string/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/literal-string/index.ts",
+      "to": "packages/core/src/pdf/errors/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/literal-string/index.ts",
+      "to": "packages/core/src/pdf/string-decoder/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/literal-string/index.ts",
+      "to": "packages/core/src/pdf/types/byte-offset/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/literal-string/index.ts",
+      "to": "packages/core/src/pdf/types/pdf-types/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/literal-string/index.ts",
+      "to": "packages/core/src/pdf/types/token/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/literal-string/index.ts",
+      "to": "packages/core/src/utils/option/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/types/token/literal-string/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/xref/trailer/parser/index.ts",
+      "to": "packages/core/src/objects/object-parser/direct-object/index.ts",
+      "status": "kept"
+    }
+  ]
+}
