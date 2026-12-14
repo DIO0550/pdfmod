@@ -22,17 +22,11 @@ impl InfoReader<'_, '_> {
         let Some(value) = self.dictionary.get(key) else {
             return Ok(None);
         };
-        let resolved;
-        let object = match value {
-            PdfObject::Reference(reference) => {
-                resolved = self
-                    .resolver
-                    .resolve(*reference)
-                    .map_err(InfoValueError::Resolution)?;
-                resolved.as_ref()
-            }
-            direct => direct,
-        };
+        let resolved = self
+            .resolver
+            .resolve_borrowed(value)
+            .map_err(InfoValueError::Resolution)?;
+        let object = resolved.object();
         if matches!(object, PdfObject::Null) {
             return Ok(None);
         }

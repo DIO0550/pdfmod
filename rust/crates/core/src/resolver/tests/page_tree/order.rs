@@ -197,3 +197,19 @@ fn missing_null_negative_and_noninteger_count_warn_without_losing_pages() {
         assert_eq!(tree.warnings(), [warning]);
     }
 }
+
+#[test]
+fn count_resolving_to_null_is_missing_without_losing_pages() {
+    let mut pdf = fixture("<< /Type /Pages /Kids [3 0 R] /Count 8 0 R >>");
+    pdf.object(3, 0, "<< /Type /Page /Parent 2 0 R >>");
+    pdf.object(8, 0, "null");
+
+    let tree = walk(&pdf.finish("")).unwrap();
+    assert_eq!(references(&tree), [reference(3, 0)]);
+    assert_eq!(
+        tree.warnings(),
+        [PageTreeWarning::MissingCount {
+            node: reference(2, 0).target()
+        }]
+    );
+}
