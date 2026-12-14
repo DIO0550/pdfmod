@@ -1,6 +1,24 @@
 {
   "$schema": "https://raw.githubusercontent.com/nicolo-ribaudo/oxc-config-schema/v1/json-schema.json",
+  "jsPlugins": ["./harness/lint/dependencies.mjs"],
   "overrides": [
+    {
+      "files": ["packages/core/src/**", "packages/react/src/**"],
+      "rules": {
+        "pdfmod/dependency-direction": "error"
+      }
+    },
+    {
+      "files": ["packages/core/src/**"],
+      "rules": {
+        "no-restricted-globals": [
+          "error",
+          "window", "document", "navigator", "localStorage", "sessionStorage",
+          "fetch", "XMLHttpRequest", "WebSocket", "EventSource",
+          "File", "FileReader", "console", "process"
+        ]
+      }
+    },
     {
       "files": [
         "**/*.test.ts",

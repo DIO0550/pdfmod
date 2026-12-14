@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'packages/**'
+      - 'harness/lint/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -17,6 +18,7 @@ on:
     branches: [main]
     paths:
       - 'packages/**'
+      - 'harness/lint/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
@@ -52,6 +54,9 @@ jobs:
 
       - name: Lint
         run: pnpm lint
+
+      - name: Test dependency rules
+        run: node --test harness/lint/__tests__/*.test.mjs
 
       - name: Type Check
         run: pnpm typecheck
