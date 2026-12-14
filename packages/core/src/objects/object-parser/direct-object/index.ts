@@ -1,4 +1,8 @@
 import type { PdfParseError } from "../../../pdf/errors/index";
+import {
+  decodeHexString,
+  decodeLiteralString,
+} from "../../../pdf/string-decoder/index";
 import { ByteOffset } from "../../../pdf/types/byte-offset/index";
 import { GenerationNumber } from "../../../pdf/types/generation-number/index";
 import type { LexicalToken } from "../../../pdf/types/index";
@@ -13,7 +17,6 @@ import { none, some } from "../../../utils/option/index";
 import type { Result } from "../../../utils/result/index";
 import { err, ok } from "../../../utils/result/index";
 import type { BufferedTokenizer } from "../buffered-tokenizer/index";
-import { decodeHexString, decodeLiteralString } from "../string-decoder/index";
 
 // PDF仕様上の明示的な上限はなく、再帰的な配列/辞書ネストによるスタックオーバーフロー防止のための防御的な上限値。
 const MAX_NESTING_DEPTH = 100;
