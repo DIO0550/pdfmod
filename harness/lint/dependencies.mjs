@@ -61,16 +61,28 @@ function dependencyError(file, specifier) {
   }
 }
 
+function isGlobalReference(sourceCode, node) {
+  // Oxlint は既知のグローバルと、環境設定にない require などの未解決参照を別々に管理する。
+  if (sourceCode.isGlobalReference(node)) {
+    return true;
+  }
+  return sourceCode.scopeManager.globalScope.through.some(
+    (reference) => reference.identifier === node,
+  );
+}
+
+function literalValue(node) {
+  const isStaticTemplate =
+    node.type === "TemplateLiteral" && node.expressions.length === 0;
+  return isStaticTemplate ? node.quasis[0].value.cooked : node.value;
+}
+
 function create(context) {
   function check(node) {
     if (!node) {
       return;
     }
-    const isStaticTemplate =
-      node.type === "TemplateLiteral" && node.expressions.length === 0;
-    const specifier = isStaticTemplate
-      ? node.quasis[0].value.cooked
-      : node.value;
+    const specifier = literalValue(node);
     if (typeof specifier !== "string") {
       context.report({
         node,
@@ -92,14 +104,85 @@ function create(context) {
     TSImportType: (node) => check(node.source),
     TSExternalModuleReference: (node) => check(node.expression),
     CallExpression(node) {
-      if (node.callee.name === "require") {
+      const isRequire =
+        node.callee.type === "Identifier" && node.callee.name === "require";
+      if (isRequire && isGlobalReference(context.sourceCode, node.callee)) {
         check(node.arguments[0]);
       }
     },
   };
 }
 
+function coreEnvironment(context) {
+  const restricted = new Set(context.options);
+
+  function checkProperty(key, computed) {
+    const name = computed ? literalValue(key) : (key.name ?? key.value);
+    if (restricted.has(name)) {
+      context.report({
+        node: key,
+        message: `core から globalThis.${name} を参照できません。`,
+      });
+    }
+  }
+
+  function checkGlobalObject(node) {
+    const { parent } = node;
+    if (parent.type === "MemberExpression" && parent.object === node) {
+      checkProperty(parent.property, parent.computed);
+      return;
+    }
+    const pattern =
+      parent.type === "VariableDeclarator" ? parent.id : parent.left;
+    if (pattern?.type !== "ObjectPattern") {
+      return;
+    }
+    for (const property of pattern.properties) {
+      if (property.type === "Property") {
+        checkProperty(property.key, property.computed);
+      }
+    }
+  }
+
+  function rejectJsx(node) {
+    context.report({
+      node,
+      message:
+        "JSX は react/jsx-runtime に依存するため React 側に置いてください。",
+    });
+  }
+
+  return {
+    JSXElement: rejectJsx,
+    JSXFragment: rejectJsx,
+    Identifier(node) {
+      if (node.name !== "globalThis" && !restricted.has(node.name)) {
+        return;
+      }
+      if (!isGlobalReference(context.sourceCode, node)) {
+        return;
+      }
+      if (node.name === "globalThis") {
+        checkGlobalObject(node);
+        return;
+      }
+      context.report({
+        node,
+        message: `core からグローバルの ${node.name} を参照できません。`,
+      });
+    },
+  };
+}
+
 export default {
   meta: { name: "pdfmod" },
-  rules: { "dependency-direction": { create } },
+  rules: {
+    "dependency-direction": { create },
+    "core-environment": {
+      meta: {
+        schema: { type: "array", items: { type: "string" }, minItems: 1 },
+      },
+      create: coreEnvironment,
+    },
+  },
 };

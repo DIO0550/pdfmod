@@ -25,6 +25,17 @@ const allowed = {
   "core/src/objects/local.ts":
     "export const read = (document: string) => document;",
   "core/src/objects/type.ts": 'export type { T } from "./index";',
+  "core/src/pdf/local-loader.ts":
+    'export const call = (require: (value: string) => string) => require("value");',
+  "core/src/pdf/nested-loader.ts":
+    'const require = String; export const read = () => require("value");',
+  "core/src/pdf/member.ts":
+    "export const read = (client: { fetch: string }) => client.fetch;",
+  "core/src/pdf/local-global.ts":
+    "export const read = (globalThis: { fetch: string }) => globalThis.fetch;",
+  "core/src/pdf/decoder.ts": "new globalThis.TextDecoder();",
+  "react/src/view.tsx": "export const view = <><span>text</span></>;",
+  "react/src/load.ts": 'globalThis.fetch("/");',
   "react/src/hooks/index.ts":
     'import "@pdfmod/core"; import "react"; fetch("/");',
 };
@@ -50,6 +61,15 @@ const forbidden = {
   "core/src/utils/barrel.ts": 'import "../ext/../pdf/index";',
   "core/src/pdf/network.ts": 'fetch("/");',
   "core/src/pdf/dom.ts": 'document.createElement("div");',
+  "core/src/pdf/global-fetch.ts": 'globalThis.fetch("/");',
+  "core/src/pdf/global-dom.ts": 'globalThis.document.createElement("div");',
+  "core/src/pdf/computed.ts": 'globalThis["fetch"]("/");',
+  "core/src/pdf/template.ts": 'globalThis[`fetch`]("/");',
+  "core/src/pdf/optional.ts": 'globalThis?.fetch("/");',
+  "core/src/pdf/destructure.ts": "const { fetch: load } = globalThis;",
+  "core/src/pdf/assignment.ts": "let load; ({ fetch: load } = globalThis);",
+  "core/src/pdf/element.tsx": "export const view = <span>text</span>;",
+  "core/src/pdf/fragment.tsx": "export const view = <>text</>;",
   "react/src/index.ts": 'export * from "@pdfmod/core/src/pdf/index";',
   "react/src/hooks/deep.ts": 'import "../../../core/src/pdf/index";',
 };

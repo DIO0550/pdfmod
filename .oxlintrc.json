@@ -11,7 +11,7 @@
     {
       "files": ["packages/core/src/**"],
       "rules": {
-        "no-restricted-globals": [
+        "pdfmod/core-environment": [
           "error",
           "window", "document", "navigator", "localStorage", "sessionStorage",
           "fetch", "XMLHttpRequest", "WebSocket", "EventSource",
