@@ -4,7 +4,7 @@
   "headBranch": "feature/dependency-boundaries",
   "baseBranch": "main",
   "mergeBase": "c093303fdb4b1c232c01f23549ba5ce56962cae7",
-  "head": "94214c7f2a37043e829e67b9c89e74d0929dbca3",
+  "head": "ef28ce3402867818c172b23f91206c4738fa2ec5",
   "groups": [
     {
       "label": "TypeScript · core",
@@ -161,7 +161,7 @@
           "path": "harness/lint/dependencies.mjs",
           "status": "A",
           "oldPath": null,
-          "additions": 105,
+          "additions": 188,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -170,7 +170,7 @@
           "path": "rules/architecture.md",
           "status": "M",
           "oldPath": null,
-          "additions": 4,
+          "additions": 6,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -179,7 +179,7 @@
           "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
           "status": "A",
           "oldPath": null,
-          "additions": 90,
+          "additions": 110,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -387,6 +387,66 @@
           "deletions": 0,
           "patch": "@@ -71,3 +71,7 @@ packages/react/src/\n - **`utils/` と `ext/` は PDF の語彙を知らない。** ここから他の層への import は禁止(語彙が下から上へ流れるのを防ぐ)\n - core 内部の向きは処理パイプラインの順に下る。`content-stream` / `document` → `xref` → `objects` → `lexer` → `pdf`(共通の型とエラー) → `utils` `ext`。**新しい import を足すときはこの向きを保つ**。上へ向かう import が要るときは、まず帰属先を間違えていないかを疑い、手段を引数で受け取る形(デコード関数を注入する等)にできないか検討する\n - **循環依存は全面禁止**(biome の `noImportCycles` で強制)。ファイル単位では通っていても、フォルダ同士が互いを import している状態は帰属先を見直すサイン\n+\n+`pnpm lint` で、Oxlint の `pdfmod/dependency-direction` が両パッケージの `src/` を検査する。型だけの参照・再エクスポート・動的 import も対象。React から core を使うときは `@pdfmod/core` を指定する。\n+core の実装は同じ `src/` 内の相対パスだけを使い、パッケージの公開入口へ戻らない。`__tests__/` は統合テストのため層をまたげるが、実装からは参照できない。core での `fetch`・`document` などの直接使用は `no-restricted-globals` が検出する。\n+層を追加するときは `harness/lint/dependencies.mjs` の `layers` とテストを合わせて変更し、`node --test harness/lint/__tests__/*.test.mjs` で確認する。",
           "patchLines": 8,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "2b078ba00a7ae80774426fda2c17f31ab026b9de",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-15T20:37:45+09:00",
+      "subject": "🐛 [Bug Fix]: 依存検査で JSX とグローバル参照を判定する",
+      "body": "- 名前の束縛を調べ、ローカルの require を依存検査から外す\n- core の直接参照と globalThis 経由の参照に同じ禁止一覧を使う\n- core の JSX 要素とフラグメントを禁止し、境界テストを増やす",
+      "files": [
+        {
+          "path": ".oxlintrc.json",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -11,7 +11,7 @@\n     {\n       \"files\": [\"packages/core/src/**\"],\n       \"rules\": {\n-        \"no-restricted-globals\": [\n+        \"pdfmod/core-environment\": [\n           \"error\",\n           \"window\", \"document\", \"navigator\", \"localStorage\", \"sessionStorage\",\n           \"fetch\", \"XMLHttpRequest\", \"WebSocket\", \"EventSource\",",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 20,
+          "deletions": 0,
+          "patch": "@@ -25,6 +25,17 @@ const allowed = {\n   \"core/src/objects/local.ts\":\n     \"export const read = (document: string) => document;\",\n   \"core/src/objects/type.ts\": 'export type { T } from \"./index\";',\n+  \"core/src/pdf/local-loader.ts\":\n+    'export const call = (require: (value: string) => string) => require(\"value\");',\n+  \"core/src/pdf/nested-loader.ts\":\n+    'const require = String; export const read = () => require(\"value\");',\n+  \"core/src/pdf/member.ts\":\n+    \"export const read = (client: { fetch: string }) => client.fetch;\",\n+  \"core/src/pdf/local-global.ts\":\n+    \"export const read = (globalThis: { fetch: string }) => globalThis.fetch;\",\n+  \"core/src/pdf/decoder.ts\": \"new globalThis.TextDecoder();\",\n+  \"react/src/view.tsx\": \"export const view = <><span>text</span></>;\",\n+  \"react/src/load.ts\": 'globalThis.fetch(\"/\");',\n   \"react/src/hooks/index.ts\":\n     'import \"@pdfmod/core\"; import \"react\"; fetch(\"/\");',\n };\n@@ -50,6 +61,15 @@ const forbidden = {\n   \"core/src/utils/barrel.ts\": 'import \"../ext/../pdf/index\";',\n   \"core/src/pdf/network.ts\": 'fetch(\"/\");',\n   \"core/src/pdf/dom.ts\": 'document.createElement(\"div\");',\n+  \"core/src/pdf/global-fetch.ts\": 'globalThis.fetch(\"/\");',\n+  \"core/src/pdf/global-dom.ts\": 'globalThis.document.createElement(\"div\");',\n+  \"core/src/pdf/computed.ts\": 'globalThis[\"fetch\"](\"/\");',\n+  \"core/src/pdf/template.ts\": 'globalThis[`fetch`](\"/\");',\n+  \"core/src/pdf/optional.ts\": 'globalThis?.fetch(\"/\");',\n+  \"core/src/pdf/destructure.ts\": \"const { fetch: load } = globalThis;\",\n+  \"core/src/pdf/assignment.ts\": \"let load; ({ fetch: load } = globalThis);\",\n+  \"core/src/pdf/element.tsx\": \"export const view = <span>text</span>;\",\n+  \"core/src/pdf/fragment.tsx\": \"export const view = <>text</>;\",\n   \"react/src/index.ts\": 'export * from \"@pdfmod/core/src/pdf/index\";',\n   \"react/src/hooks/deep.ts\": 'import \"../../../core/src/pdf/index\";',\n };",
+          "patchLines": 34,
+          "truncated": false
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 90,
+          "deletions": 7,
+          "patch": "@@ -61,16 +61,28 @@ function dependencyError(file, specifier) {\n   }\n }\n \n+function isGlobalReference(sourceCode, node) {\n+  // Oxlint は既知のグローバルと、環境設定にない require などの未解決参照を別々に管理する。\n+  if (sourceCode.isGlobalReference(node)) {\n+    return true;\n+  }\n+  return sourceCode.scopeManager.globalScope.through.some(\n+    (reference) => reference.identifier === node,\n+  );\n+}\n+\n+function literalValue(node) {\n+  const isStaticTemplate =\n+    node.type === \"TemplateLiteral\" && node.expressions.length === 0;\n+  return isStaticTemplate ? node.quasis[0].value.cooked : node.value;\n+}\n+\n function create(context) {\n   function check(node) {\n     if (!node) {\n       return;\n     }\n-    const isStaticTemplate =\n-      node.type === \"TemplateLiteral\" && node.expressions.length === 0;\n-    const specifier = isStaticTemplate\n-      ? node.quasis[0].value.cooked\n-      : node.value;\n+    const specifier = literalValue(node);\n     if (typeof specifier !== \"string\") {\n       context.report({\n         node,\n@@ -92,14 +104,85 @@ function create(context) {\n     TSImportType: (node) => check(node.source),\n     TSExternalModuleReference: (node) => check(node.expression),\n     CallExpression(node) {\n-      if (node.callee.name === \"require\") {\n+      const isRequire =\n+        node.callee.type === \"Identifier\" && node.callee.name === \"require\";\n+      if (isRequire && isGlobalReference(context.sourceCode, node.callee)) {\n         check(node.arguments[0]);\n       }\n     },\n   };\n }\n \n+function coreEnvironment(context) {\n+  const restricted = new Set(context.options);\n+\n+  function checkProperty(key, computed) {\n+    const name = computed ? literalValue(key) : (key.name ?? key.value);\n+    if (restricted.has(name)) {\n+      context.report({\n+        node: key,\n+        message: `core から globalThis.${name} を参照できません。`,\n+      });\n+    }\n+  }\n+\n+  function checkGlobalObject(node) {\n+    const { parent } = node;\n+    if (parent.type === \"MemberExpression\" && parent.object === node) {\n+      checkProperty(parent.property, parent.computed);\n+      return;\n+    }\n+    const pattern =\n+      parent.type === \"VariableDeclarator\" ? parent.id : parent.left;\n+    if (pattern?.type !== \"ObjectPattern\") {\n+      return;\n+    }\n+    for (const property of pattern.properties) {\n+      if (property.type === \"Property\") {\n+        checkProperty(property.key, property.computed);\n+      }\n+    }\n+  }\n+\n+  function rejectJsx(node) {\n+    context.report({\n+      node,\n+      message:\n+        \"JSX は react/jsx-runtime に依存するため React 側に置いてください。\",\n+    });\n+  }\n+\n+  return {\n+    JSXElement: rejectJsx,\n+    JSXFragment: rejectJsx,\n+    Identifier(node) {\n+      if (node.name !== \"globalThis\" && !restricted.has(node.name)) {\n+        return;\n+      }\n+      if (!isGlobalReference(context.sourceCode, node)) {\n+        return;\n+      }\n+      if (node.name === \"globalThis\") {\n+        checkGlobalObject(node);\n+        return;\n+      }\n+      context.report({\n+        node,\n+        message: `core からグローバルの ${node.name} を参照できません。`,\n+      });\n+    },\n+  };\n+}\n+\n export default {\n   meta: { name: \"pdfmod\" },\n-  rules: { \"dependency-direction\": { create } },\n+  rules: {\n+    \"dependency-direction\": { create },\n+    \"core-environment\": {\n+      meta: {\n+        schema: { type: \"array\", items: { type: \"string\" }, minItems: 1 },\n+      },\n+      create: coreEnvironment,\n+    },\n+  },\n };",
+          "patchLines": 122,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "ef28ce3402867818c172b23f91206c4738fa2ec5",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-15T20:37:58+09:00",
+      "subject": "📝 [Doc]: core の環境依存を検査する範囲を明記する",
+      "body": "- JSX と静的に読めるプロパティ名、同名のローカル変数の扱いを記す",
+      "files": [
+        {
+          "path": "rules/architecture.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 1,
+          "patch": "@@ -73,5 +73,7 @@ packages/react/src/\n - **循環依存は全面禁止**(biome の `noImportCycles` で強制)。ファイル単位では通っていても、フォルダ同士が互いを import している状態は帰属先を見直すサイン\n \n `pnpm lint` で、Oxlint の `pdfmod/dependency-direction` が両パッケージの `src/` を検査する。型だけの参照・再エクスポート・動的 import も対象。React から core を使うときは `@pdfmod/core` を指定する。\n-core の実装は同じ `src/` 内の相対パスだけを使い、パッケージの公開入口へ戻らない。`__tests__/` は統合テストのため層をまたげるが、実装からは参照できない。core での `fetch`・`document` などの直接使用は `no-restricted-globals` が検出する。\n+core の実装は同じ `src/` 内の相対パスだけを使い、パッケージの公開入口へ戻らない。`__tests__/` は統合テストのため層をまたげるが、実装からは参照できない。\n+\n+`pdfmod/core-environment` は core の JSX 要素・フラグメントと、`fetch`・`document` などの直接参照および `globalThis` 経由の参照を検査する。プロパティ名は静的に読めるものが対象。同名のローカル変数や引数はグローバルとして扱わない。\n 層を追加するときは `harness/lint/dependencies.mjs` の `layers` とテストを合わせて変更し、`node --test harness/lint/__tests__/*.test.mjs` で確認する。",
+          "patchLines": 9,
           "truncated": false
         }
       ]

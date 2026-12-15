@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 816,
-  "sha": "94214c7f2a37043e829e67b9c89e74d0929dbca3",
+  "sha": "ef28ce3402867818c172b23f91206c4738fa2ec5",
   "overview": {
     "title": "下位層からの逆依存をコミット前に見つける",
     "lead": "文字列トークンからパーサへの参照を解消し、同じ依存が再び入ったときは手元と CI の両方で検出します。まず移動前後の参照を、次に層の並びと検査例を確認してください。",
@@ -13,6 +13,9 @@
     "after": [
       {
         "text": "pnpm lint が参照先を示し、逆向きの依存をエラーとして報告します。"
+      },
+      {
+        "text": "core で JSX を書いた場合や globalThis.fetch を呼んだ場合も報告します。関数の引数として受け取った require は通常の呼び出しとして扱います。"
       }
     ]
   },
@@ -243,6 +246,134 @@
           "side": "new"
         }
       ]
+    },
+    {
+      "sha": "2b078ba00a7ae80774426fda2c17f31ab026b9de",
+      "phase": "revise",
+      "role": "JSX とグローバル経由の依存を検出し、ローカル関数の誤検出を防ぐ",
+      "why": "import が見当たらないコードも実行時に外部の仕組みを必要とします。一方、関数名が require でも、引数として受け取った関数ならモジュールを読み込むとは限りません。",
+      "notes": [
+        {
+          "path": ".oxlintrc.json",
+          "start": 14,
+          "end": 14,
+          "text": "core のみに新しい規則を適用します。以前の制限対象13件をそのまま渡し、直接参照とグローバルオブジェクトを介する参照の両方に使います。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 64,
+          "end": 72,
+          "text": "Oxlint が組み込みとして認識する名前と、ソース内の宣言に結び付かなかった参照の両方を調べます。環境設定に require がなくても、モジュールの読み込みを検出できます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 74,
+          "end": 78,
+          "text": "展開がないテンプレートから文字列を取り出します。モジュール名と角括弧の中のプロパティ名に同じ読み取り方を使います。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 85,
+          "end": 85,
+          "text": "import の引数を共通の読み取り処理に渡します。実行時まで決まらない依存先は引き続きエラーになります。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 107,
+          "end": 111,
+          "text": "呼び出し先が require という識別子で、かつローカルの定義に結び付かない場合だけ、最初の引数をモジュール名として検査します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 116,
+          "end": 127,
+          "text": "制限一覧を集合にし、ドット記法と文字列を指定した角括弧記法から同じ名前を取り出します。禁止した名前と一致すると該当箇所にエラーを付けます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 129,
+          "end": 134,
+          "text": "globalThis がプロパティを読む対象のときだけ右側の名前を検査します。globalThis.TextDecoder のような共通の API は通ります。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 135,
+          "end": 145,
+          "text": "変数宣言と代入の分割代入で、元のプロパティ名を検査します。fetch を load に改名して受け取っても制限が適用されます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 147,
+          "end": 157,
+          "text": "要素とフラグメントの両方が自動で React の実行コードを読み込むため、どちらにも同じ診断を出します。React 側ではこの規則は動きません。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 158,
+          "end": 173,
+          "text": "制限名か globalThis だけを候補にし、ローカル変数は除きます。globalThis ではプロパティを、直接参照では名前そのものを判定します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "start": 179,
+          "end": 187,
+          "text": "従来の依存方向の規則を維持し、core 用の規則を追加します。制限一覧は一つ以上の文字列を受け取る設定として検証します。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 28,
+          "end": 35,
+          "text": "引数や外側の定数で定義された require と、ローカルのオブジェクトの fetch を許可例にし、同名の識別子への誤検出を防ぎます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 36,
+          "end": 38,
+          "text": "共通のデコード機能は core で、要素とフラグメント、ネットワーク取得は React 側で使えることを確かめます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 64,
+          "end": 70,
+          "text": "ドット記法、角括弧、テンプレート、オプショナルチェーン、分割代入を個別の禁止例にします。どの書き方に検出漏れが出たかをファイル名で確認できます。",
+          "side": "new"
+        },
+        {
+          "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+          "start": 71,
+          "end": 72,
+          "text": "要素だけのファイルと空のタグで囲んだフラグメントのファイルを分け、片方の検査漏れをもう片方で隠さないようにします。",
+          "side": "new"
+        }
+      ]
+    },
+    {
+      "sha": "ef28ce3402867818c172b23f91206c4738fa2ec5",
+      "phase": "fin",
+      "role": "環境依存を検査する範囲を明記する",
+      "why": "コードを書くときに、どの書き方が対象で、どこまで自動で検出できるか判断できるようにします。",
+      "notes": [
+        {
+          "path": "rules/architecture.md",
+          "start": 76,
+          "end": 78,
+          "text": "層の規則と環境依存の規則を分けて説明します。静的に読めるプロパティ名を対象にし、同名のローカル変数は除外することを記しました。",
+          "side": "new"
+        }
+      ]
     }
   ],
   "suites": [
@@ -262,13 +393,13 @@
         "boundary"
       ],
       "why": "ルールが無効でも、違反のない本体だけを検査すると成功します。禁止例を含めて設定の有効性も確かめます。",
-      "given": "許可する12ファイルと禁止する22ファイルを、実際のパッケージ構造に合わせて作ります。",
-      "when": "本番と同じ Oxlint 設定で全ファイルを検査します。",
+      "given": "許可する19ファイルと禁止する31ファイルを、実際のパッケージ構造に合わせて作ります。",
+      "when": "実際の Oxlint で、参照先の層、グローバル参照と同名の引数、JSX の有無をまとめて検査します。",
       "then": "終了コードは 1 で、禁止例に限って各ファイルに一つずつエラーが出ます。",
       "excerpt": {
         "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
-        "start": 70,
-        "end": 90,
+        "start": 90,
+        "end": 110,
         "text": "  const cli = join(process.cwd(), \"node_modules/oxlint/bin/oxlint\");\n  const result = spawnSync(\n    process.execPath,\n    [cli, \"--format\", \"json\", \"packages\"],\n    {\n      cwd,\n      encoding: \"utf8\",\n    },\n  );\n  assert.equal(result.status, 1, result.stderr || result.stdout);\n  const errors = JSON.parse(result.stdout).diagnostics.filter(\n    (d) => d.severity === \"error\",\n  );\n  const files = errors.map((d) => d.filename.split(sep).join(\"/\"));\n  assert.deepEqual(\n    files.sort(),\n    Object.keys(forbidden)\n      .map((f) => `packages/${f}`)\n      .sort(),\n  );\n});"
       }
     }
@@ -421,6 +552,51 @@
         {
           "path": "packages/core/src/pdf/string-decoder/index.ts",
           "text": "奇数桁の補完と2桁ずつの変換を確認できます。"
+        }
+      ]
+    },
+    {
+      "id": "jsx-runtime",
+      "kind": "language",
+      "category": "TypeScript と React",
+      "label": "JSX の暗黙の import",
+      "gist": "タグを一つ書くだけでも、変換後の JavaScript に依存が加わることがあります。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "JSX は画面の構造をタグで書く構文です。<span>text</span> は要素、<>text</> は外側のタグを増やさずに子をまとめるフラグメントです。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "harness/lint/__tests__/dependencies.boundary.test.mjs",
+            "start": 71,
+            "end": 72,
+            "text": "  \"core/src/pdf/element.tsx\": \"export const view = <span>text</span>;\",\n  \"core/src/pdf/fragment.tsx\": \"export const view = <>text</>;\","
+          }
+        },
+        {
+          "kind": "text",
+          "text": "このプロジェクトの react-jsx 設定で上の要素を変換すると、出力に import { jsx as _jsx } from \"react/jsx-runtime\" が加わります。as は「このファイルでは _jsx という名前で呼ぶ」という意味です。フラグメントでは Fragment も読み込みます。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "harness/lint/dependencies.mjs",
+            "start": 147,
+            "end": 157,
+            "text": "  function rejectJsx(node) {\n    context.report({\n      node,\n      message:\n        \"JSX は react/jsx-runtime に依存するため React 側に置いてください。\",\n    });\n  }\n\n  return {\n    JSXElement: rejectJsx,\n    JSXFragment: rejectJsx,"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "Oxlint は変換前のソースを見ます。そこで import だけを探すと、この二つの依存を見逃します。JSXElement と JSXFragment の両方を検査することで、変換前の位置にエラーを示せます。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "harness/lint/dependencies.mjs",
+          "text": "JSX の二つの構文に同じ検査を割り当てています。"
         }
       ]
     }
