@@ -73,5 +73,7 @@ packages/react/src/
 - **循環依存は全面禁止**(biome の `noImportCycles` で強制)。ファイル単位では通っていても、フォルダ同士が互いを import している状態は帰属先を見直すサイン
 
 `pnpm lint` で、Oxlint の `pdfmod/dependency-direction` が両パッケージの `src/` を検査する。型だけの参照・再エクスポート・動的 import も対象。React から core を使うときは `@pdfmod/core` を指定する。
-core の実装は同じ `src/` 内の相対パスだけを使い、パッケージの公開入口へ戻らない。`__tests__/` は統合テストのため層をまたげるが、実装からは参照できない。core での `fetch`・`document` などの直接使用は `no-restricted-globals` が検出する。
+core の実装は同じ `src/` 内の相対パスだけを使い、パッケージの公開入口へ戻らない。`__tests__/` は統合テストのため層をまたげるが、実装からは参照できない。
+
+`pdfmod/core-environment` は core の JSX 要素・フラグメントと、`fetch`・`document` などの直接参照および `globalThis` 経由の参照を検査する。プロパティ名は静的に読めるものが対象。同名のローカル変数や引数はグローバルとして扱わない。
 層を追加するときは `harness/lint/dependencies.mjs` の `layers` とテストを合わせて変更し、`node --test harness/lint/__tests__/*.test.mjs` で確認する。
