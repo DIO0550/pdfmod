@@ -1,9 +1,9 @@
-import { decodeLiteralString } from "../../../../objects/object-parser/string-decoder/index";
 import type { Option } from "../../../../utils/option/index";
 import { some } from "../../../../utils/option/index";
 import type { Result } from "../../../../utils/result/index";
 import { err, ok } from "../../../../utils/result/index";
 import type { PdfError } from "../../../errors/index";
+import { decodeLiteralString } from "../../../string-decoder/index";
 import type { ByteOffset } from "../../byte-offset/index";
 import type { PdfString } from "../../pdf-types/index";
 import type { TokenType } from "../index";
