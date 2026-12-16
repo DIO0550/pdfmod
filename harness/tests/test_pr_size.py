@@ -107,3 +107,18 @@ class PushSizeTest(unittest.TestCase):
         self.commit()
         output = self.git("push", "origin", "HEAD", ok=False)
         self.assertIn("実装・設定 401行 | テスト 1行", output)
+
+    def test_same_named_tag_keeps_the_configured_parent(self):
+        self.write("parent.rs", 300)
+        self.commit()
+        self.git("push", "origin", "HEAD:refs/heads/parent")
+        self.git("tag", "feature/topic")
+        self.git("config", "branch.feature/topic.prBase", "parent")
+        self.write("child.rs", 150)
+        self.commit()
+        expected = "feature/topic (base: origin/parent) 実装・設定 150行"
+        manual = subprocess.run([HOOKS / "pre-push", "--check"], cwd=self.root,
+                                text=True, capture_output=True)
+        self.assertEqual(manual.returncode, 0, manual.stderr)
+        self.assertIn(expected, manual.stderr)
+        self.assertIn(expected, self.git("push", "origin", "HEAD:refs/heads/feature/topic"))

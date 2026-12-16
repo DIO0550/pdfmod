@@ -47,7 +47,8 @@ def measure(base, head):
     return totals
 
 
-def check(remote, branch, head):
+def check(remote, target, head):
+    branch = target[len("refs/heads/"):]
     parent = git("config", "--default", "main", "--get", f"branch.{branch}.prBase").decode().strip()
     base = f"refs/remotes/{remote}/{parent}"
     try:
@@ -71,8 +72,8 @@ def check(remote, branch, head):
 
 def main():
     if sys.argv[1:] == ["--check"]:
-        branch = git("symbolic-ref", "--short", "HEAD").decode().strip()
-        return check("origin", branch, "HEAD")
+        target = git("symbolic-ref", "HEAD").decode().strip()
+        return check("origin", target, "HEAD")
 
     # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。
     passed = True
@@ -80,7 +81,7 @@ def main():
         _, oid, target, _ = line.split()
         if not target.startswith("refs/heads/") or not oid.strip("0"):
             continue
-        if not check(sys.argv[1], target[len("refs/heads/"):], oid):
+        if not check(sys.argv[1], target, oid):
             passed = False
     return passed
 
