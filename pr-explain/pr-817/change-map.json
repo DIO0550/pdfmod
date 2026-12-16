@@ -1,0 +1,194 @@
+{
+  "version": 2,
+  "pr": 817,
+  "headBranch": "feature/pre-push-size",
+  "baseBranch": "main",
+  "mergeBase": "0f03458baf9706607e9e0c9dc5ae19ba9509c1d1",
+  "head": "0177d790ad388874b7920139a57b8068ae07c38b",
+  "groups": [
+    {
+      "label": "PDF 仕様の解説",
+      "files": [
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "changed": false
+        }
+      ]
+    },
+    {
+      "label": "CI・開発支援",
+      "files": [
+        {
+          "path": ".github/scripts/build-pr-change-map.py",
+          "changed": false
+        },
+        {
+          "path": "AGENTS.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "status": "A",
+          "oldPath": null,
+          "additions": 90,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "status": "A",
+          "oldPath": null,
+          "additions": 100,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "設定・その他",
+      "files": [
+        {
+          "path": "README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 46,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "changed": false
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_additions_and_deletions"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_cumulative_boundaries"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_missing_base_still_allows_tag_and_deletion"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_multiple_refs_use_pushed_commit"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_separate_counts_and_rename"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_stack_and_manual_check"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "harness/tests/test_pr_size.py"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "553d0752245e13bedcbdf6021ad07103880e2762",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-16T22:10:11+09:00",
+      "subject": "✨ [New Feature]: pre-push で PR の実装差分を検査する",
+      "body": "- 実装・設定が 200 行を超えたら警告し、400 行を超えたら拒否する\n- ローカルの Git リモートで境界値、改名、複数の送信先を検証する\n\n背景:\n複数回の push で一つの PR に変更が積み上がるとレビューが難しくなる。\n\n採用理由:\n比較先と送信コミットの共通祖先から数える。親を指定できるため、\n積み重ねた PR もその段だけを検査できる。\n\n影響とトレードオフ:\nテストや文書はファイル単位で別集計する。比較先を取得できないときは\n誤って通さないように push を止める。",
+      "files": [
+        {
+          "path": "harness/hooks/pre-push",
+          "status": "A",
+          "oldPath": null,
+          "additions": 90,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,90 @@\n+#!/usr/bin/env python3\n+\"\"\"PR の比較先から push するコミットまでの変更量を検査する。\"\"\"\n+\n+import subprocess\n+import sys\n+from collections import Counter\n+from pathlib import PurePosixPath\n+\n+WARN = 200\n+LIMIT = 400\n+\n+\n+def git(*args):\n+    return subprocess.check_output([\"git\", *args])\n+\n+\n+def category(path):\n+    directories = set(path.parts[:-1])\n+    if path.parts[0] == \"docs\" or path.suffix == \".md\":\n+        return \"docs\"\n+    if path.name in {\"pnpm-lock.yaml\", \"Cargo.lock\"} or directories & {\"dist\", \"target\", \"coverage\"}:\n+        return \"generated\"\n+    if directories & {\"__tests__\", \"tests\"} or path.name == \"tests.rs\":\n+        return \"tests\"\n+    if path.stem.endswith((\".test\", \".test-d\", \".spec\")):\n+        return \"tests\"\n+    return \"code\"\n+\n+\n+def measure(base, head):\n+    # 改行を含むパスと、改名時の「空欄・旧名・新名」を区別する。\n+    data = git(\"diff\", \"--numstat\", \"-z\", \"-M\", \"--no-ext-diff\", \"--no-textconv\",\n+               f\"{base}...{head}\", \"--\")\n+    fields = iter(data.split(b\"\\0\"))\n+    totals = Counter()\n+    for record in fields:\n+        if not record:\n+            break\n+        added, deleted, path = record.split(b\"\\t\", 2)\n+        if not path:\n+            next(fields)\n+            path = next(fields)\n+        if added == b\"-\":\n+            totals[\"binary\"] += 1\n+            continue\n+        kind = category(PurePosixPath(path.decode(errors=\"surrogateescape\")))\n+        totals[kind] += int(added) + int(deleted)\n+    return totals\n+\n+\n+def check(remote, branch, head):\n+    parent = git(\"config\", \"--default\", \"main\", \"--get\", f\"branch.{branch}.prBase\").decode().strip()\n+    base = f\"refs/remotes/{remote}/{parent}\"\n+    try:\n+        git(\"check-ref-format\", base)\n+        totals = measure(base, head)\n+    except subprocess.CalledProcessError:\n+        print(f\"{branch}: {remote}/{parent} との差分を取得できません。\"\n+              \"比較先、git fetch と履歴の深さを確認してください。\", file=sys.stderr)\n+        return False\n+\n+    size = totals[\"code\"]\n+    print(f\"{branch} (base: {remote}/{parent}) 実装・設定 {size}行 | テスト {totals['tests']}行 | \"\n+          f\"文書 {totals['docs']}行 | 生成物 {totals['generated']}行 | バイナリ {totals['binary']}件\", file=sys.stderr)\n+    if size > LIMIT:\n+        print(f\"拒否: {LIMIT}行を超えています。責務ごとに PR を分割してください。\", file=sys.stderr)\n+        return False\n+    if size > WARN:\n+        print(f\"警告: {WARN}行を超えています。PR の分割を検討してください。\", file=sys.stderr)\n+    return True\n+\n+\n+def main():\n+    if sys.argv[1:] == [\"--check\"]:\n+        branch = git(\"symbolic-ref\", \"--short\", \"HEAD\").decode().strip()\n+        return check(\"origin\", branch, \"HEAD\")\n+\n+    # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。\n+    passed = True\n+    for line in sys.stdin:\n+        _, oid, target, _ = line.split()\n+        if not target.startswith(\"refs/heads/\") or not oid.strip(\"0\"):\n+            continue\n+        if not check(sys.argv[1], target[len(\"refs/heads/\"):], oid):\n+            passed = False\n+    return passed\n+\n+\n+if __name__ == \"__main__\":\n+    sys.exit(0 if main() else 1)",
+          "patchLines": 91,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "status": "A",
+          "oldPath": null,
+          "additions": 100,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,100 @@\n+\"\"\"実際の push の成否と、送信先のブランチを確認する。\"\"\"\n+\n+import subprocess\n+import tempfile\n+import unittest\n+from pathlib import Path\n+\n+HOOKS = Path(__file__).resolve().parents[1] / \"hooks\"\n+\n+\n+class PushSizeTest(unittest.TestCase):\n+    def git(self, *args, ok=True):\n+        result = subprocess.run([\"git\", *args], cwd=self.root, capture_output=True, text=True)\n+        self.assertEqual(result.returncode == 0, ok, result.stderr)\n+        return result.stderr\n+\n+    def setUp(self):\n+        temp = tempfile.TemporaryDirectory()\n+        self.addCleanup(temp.cleanup)\n+        self.root = Path(temp.name) / \"work\"\n+        self.root.mkdir()\n+        self.git(\"init\", \"-b\", \"main\")\n+        self.git(\"config\", \"user.name\", \"Test\")\n+        self.git(\"config\", \"user.email\", \"test@example.org\")\n+        self.git(\"config\", \"core.hooksPath\", \"/dev/null\")\n+        self.git(\"init\", \"--bare\", \"../remote\")\n+        self.git(\"remote\", \"add\", \"origin\", \"../remote\")\n+        self.write(\"base\", 1)\n+        self.commit()\n+        self.git(\"push\", \"origin\", \"main\")\n+        self.git(\"switch\", \"-c\", \"feature/topic\")\n+        self.git(\"config\", \"core.hooksPath\", str(HOOKS))\n+\n+    def write(self, name, lines):\n+        path = self.root / name\n+        path.parent.mkdir(parents=True, exist_ok=True)\n+        path.write_text(\"line\\n\" * lines)\n+        self.git(\"add\", \"--\", name)\n+\n+    def commit(self):\n+        self.git(\"commit\", \"-m\", \"fixture\")\n+\n+    def test_cumulative_boundaries(self):\n+        for lines in (200, 201, 400, 401):\n+            with self.subTest(lines=lines):\n+                self.write(\"src.ts\", lines)\n+                self.commit()\n+                output = self.git(\"push\", \"origin\", \"HEAD\", ok=lines <= 400)\n+                self.assertIn(f\"実装・設定 {lines}行\", output)\n+                self.assertEqual(\"警告\" in output, lines in (201, 400))\n+                self.assertEqual(\"拒否\" in output, lines == 401)\n+        self.git(\"diff\", \"--exit-code\", \"HEAD^\", \"origin/feature/topic\")\n+\n+    def test_additions_and_deletions(self):\n+        self.write(\"src.rs\", 400)\n+        self.write(\"base\", 0)\n+        self.commit()\n+        self.assertIn(\"実装・設定 401行\", self.git(\"push\", \"origin\", \"HEAD\", ok=False))\n+\n+    def test_separate_counts_and_rename(self):\n+        for path in (\"__tests__/a.ts\", \"a.test.ts\", \"a.test-d.ts\", \"tests.rs\", \"tests/a.rs\",\n+                     \"README.md\", \"docs/guide.html\", \"pnpm-lock.yaml\", \"rust/Cargo.lock\"):\n+            self.write(path, 401)\n+        (self.root / \"asset\").write_bytes(b\"\\0\")\n+        self.git(\"add\", \"--\", \"asset\")\n+        self.git(\"mv\", \"base\", \"a\\tb\\nc\")\n+        self.commit()\n+        output = self.git(\"push\", \"origin\", \"HEAD\")\n+        self.assertIn(\"実装・設定 0行 | テスト 2005行 | 文書 802行 | 生成物 802行 | バイナリ 1件\", output)\n+\n+    def test_stack_and_manual_check(self):\n+        self.write(\"parent.rs\", 300)\n+        self.commit()\n+        self.git(\"push\", \"origin\", \"HEAD:refs/heads/parent\")\n+        self.write(\"child.rs\", 150)\n+        self.commit()\n+        self.git(\"push\", \"origin\", \"HEAD\", ok=False)\n+        self.git(\"config\", \"branch.feature/topic.prBase\", \"parent\")\n+        manual = subprocess.run([HOOKS / \"pre-push\", \"--check\"], cwd=self.root,\n+                                text=True, capture_output=True, check=True)\n+        self.assertIn(\"実装・設定 150行\", manual.stderr)\n+        self.assertIn(\"実装・設定 150行\", self.git(\"push\", \"origin\", \"HEAD\"))\n+\n+    def test_multiple_refs_use_pushed_commit(self):\n+        self.write(\"large.ts\", 401)\n+        self.commit()\n+        self.git(\"switch\", \"main\")\n+        self.git(\"branch\", \"small\")\n+        output = self.git(\"push\", \"origin\", \"small\", \"feature/topic:large\", ok=False)\n+        self.assertIn(\"large (base: origin/main) 実装・設定 401行\", output)\n+        self.git(\"ls-remote\", \"--exit-code\", \"origin\", \"refs/heads/small\", ok=False)\n+\n+    def test_missing_base_still_allows_tag_and_deletion(self):\n+        self.git(\"push\", \"origin\", \"HEAD\")\n+        self.git(\"update-ref\", \"-d\", \"refs/remotes/origin/main\")\n+        self.write(\"a\", 1)\n+        self.commit()\n+        self.assertIn(\"git fetch\", self.git(\"push\", \"origin\", \"HEAD\", ok=False))\n+        self.git(\"tag\", \"v1\")\n+        self.git(\"push\", \"origin\", \"v1\", \":feature/topic\")",
+          "patchLines": 101,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "0177d790ad388874b7920139a57b8068ae07c38b",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-16T22:10:25+09:00",
+      "subject": "📝 [Doc]: PR 分割の判断とフックの導入手順を記す",
+      "body": "- クローンごとの有効化と親ブランチの指定方法を示す\n- AI に実装前の分割計画と公開前の検査を指示する\n\n背景:\nGit フックはクローンしただけでは有効にならず、API 経由でも動かない。\n\n採用理由:\n手動検査にも同じフックを使い、分割の判断基準を揃える。\n\n影響とトレードオフ:\n既存フックがある環境では参照先を上書きせずに呼び出しを組み込む。",
+      "files": [
+        {
+          "path": "AGENTS.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 0,
+          "patch": "@@ -45,6 +45,10 @@ PR作成・振る舞いが変わるpush・reopen時は [PR解説の作成手順]\n \n ## コミット\n \n+実装前に責務ごとの PR 分割を計画し、テストは対象の実装と一緒にする。\n+公開前は GitHub API 経由でも [変更量の検査](README.md) を `harness/hooks/pre-push --check` で行う。\n+上限を超えたら PR を分割し、依存する PR では親ブランチを比較先に設定して再検査する。\n+\n コミットする前に [commit](.agents/skills/commit/SKILL.md) スキルを読み、絵文字+タグ形式（`✨ [New Feature]:` 等）で書く。\n \n ## 開発スキル",
+          "patchLines": 11,
+          "truncated": false
+        },
+        {
+          "path": "README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 46,
+          "deletions": 1,
+          "patch": "@@ -1 +1,46 @@\n-# pdfmod\n\\ No newline at end of file\n+# pdfmod\n+\n+## push 前に PR の大きさを確認する\n+\n+Python 3 を使う。既存の Git フックがない場合、リポジトリのルートでクローンごとに一度だけ有効にする。\n+\n+```bash\n+git config --local core.hooksPath harness/hooks\n+```\n+\n+この設定はフックの参照先を一括で切り替える。別のフックを使っている場合は設定を変えず、\n+既存の pre-push から `harness/hooks/pre-push \"$@\"` に同じ標準入力を渡し、失敗を伝える。\n+\n+| 実装・設定の追加行数と削除行数の合計 | 動作 |\n+| --- | --- |\n+| 200 行以下 | 通過 |\n+| 201〜400 行 | 警告して通過 |\n+| 401 行以上 | push を中止。責務ごとに PR を分割する |\n+\n+送信先リモートの `main` と送信コミットの共通祖先から差分を取る。例えば最初に 250 行追加して\n+次に別の 160 行を追加すると、合計 410 行で止まる。コミットや push を分けても上限は変わらない。\n+複数ブランチのうち一つでも超過すれば push 全体を止める。タグとブランチ削除は検査しない。\n+\n+次の変更は別集計する。実装ファイル内のテストは実装に含める。\n+\n+- 文書は `docs/` 配下と `*.md`\n+- 生成物は `pnpm-lock.yaml`、`Cargo.lock` と `dist/`、`target/`、`coverage/` 配下\n+- テストは `__tests__/`、`tests/` 配下と `tests.rs`、`*.test.*`、`*.test-d.*`、`*.spec.*`\n+- バイナリはファイル数のみ\n+\n+### PR を積み重ねる場合\n+\n+親を先に push し、子の**送信先ブランチ名**に対して GitHub の PR と同じ比較先を設定する。\n+次の例では `feature/child` に切り替えた状態で、親からの追加分だけを確認する。\n+\n+```bash\n+git fetch origin\n+git config --local branch.feature/child.prBase feature/parent\n+harness/hooks/pre-push --check\n+```\n+\n+比較先を main に戻したら `git config --local --unset branch.feature/child.prBase` で設定を外す。\n+検査にはローカルのリモート追跡ブランチを使う。比較先が古い場合は fetch し、共通祖先がない場合は履歴も取得する。\n+\n+`--check` は現在のブランチのコミット済み差分を origin に対して検査する。\n+GitHub API 経由の変更やフック未設定の環境では自動実行されないため、公開前にこのコマンドを実行する。",
+          "patchLines": 49,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": ".github/scripts/build-pr-change-map.py",
+      "to": "AGENTS.md",
+      "status": "kept"
+    },
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "README.md",
+      "status": "kept"
+    },
+    {
+      "from": "harness/hooks/pre-push",
+      "to": "pnpm-lock.yaml",
+      "status": "added"
+    },
+    {
+      "from": "harness/tests/test_pr_size.py",
+      "to": "README.md",
+      "status": "added"
+    },
+    {
+      "from": "harness/tests/test_pr_size.py",
+      "to": "pnpm-lock.yaml",
+      "status": "added"
+    }
+  ]
+}
