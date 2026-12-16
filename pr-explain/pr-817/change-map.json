@@ -4,7 +4,7 @@
   "headBranch": "feature/pre-push-size",
   "baseBranch": "main",
   "mergeBase": "0f03458baf9706607e9e0c9dc5ae19ba9509c1d1",
-  "head": "0177d790ad388874b7920139a57b8068ae07c38b",
+  "head": "7540fc0dd2f6db0ffdb0dfbf32236cf0a9f6d184",
   "groups": [
     {
       "label": "PDF 仕様の解説",
@@ -44,7 +44,7 @@
           "path": "harness/tests/test_pr_size.py",
           "status": "A",
           "oldPath": null,
-          "additions": 100,
+          "additions": 124,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -87,6 +87,14 @@
       {
         "file": "harness/tests/test_pr_size.py",
         "name": "test_multiple_refs_use_pushed_commit"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_rename_counts_deletions_as_source_and_additions_as_tests"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_same_named_tag_keeps_the_configured_parent"
       },
       {
         "file": "harness/tests/test_pr_size.py",
@@ -159,6 +167,66 @@
           "deletions": 1,
           "patch": "@@ -1 +1,46 @@\n-# pdfmod\n\\ No newline at end of file\n+# pdfmod\n+\n+## push 前に PR の大きさを確認する\n+\n+Python 3 を使う。既存の Git フックがない場合、リポジトリのルートでクローンごとに一度だけ有効にする。\n+\n+```bash\n+git config --local core.hooksPath harness/hooks\n+```\n+\n+この設定はフックの参照先を一括で切り替える。別のフックを使っている場合は設定を変えず、\n+既存の pre-push から `harness/hooks/pre-push \"$@\"` に同じ標準入力を渡し、失敗を伝える。\n+\n+| 実装・設定の追加行数と削除行数の合計 | 動作 |\n+| --- | --- |\n+| 200 行以下 | 通過 |\n+| 201〜400 行 | 警告して通過 |\n+| 401 行以上 | push を中止。責務ごとに PR を分割する |\n+\n+送信先リモートの `main` と送信コミットの共通祖先から差分を取る。例えば最初に 250 行追加して\n+次に別の 160 行を追加すると、合計 410 行で止まる。コミットや push を分けても上限は変わらない。\n+複数ブランチのうち一つでも超過すれば push 全体を止める。タグとブランチ削除は検査しない。\n+\n+次の変更は別集計する。実装ファイル内のテストは実装に含める。\n+\n+- 文書は `docs/` 配下と `*.md`\n+- 生成物は `pnpm-lock.yaml`、`Cargo.lock` と `dist/`、`target/`、`coverage/` 配下\n+- テストは `__tests__/`、`tests/` 配下と `tests.rs`、`*.test.*`、`*.test-d.*`、`*.spec.*`\n+- バイナリはファイル数のみ\n+\n+### PR を積み重ねる場合\n+\n+親を先に push し、子の**送信先ブランチ名**に対して GitHub の PR と同じ比較先を設定する。\n+次の例では `feature/child` に切り替えた状態で、親からの追加分だけを確認する。\n+\n+```bash\n+git fetch origin\n+git config --local branch.feature/child.prBase feature/parent\n+harness/hooks/pre-push --check\n+```\n+\n+比較先を main に戻したら `git config --local --unset branch.feature/child.prBase` で設定を外す。\n+検査にはローカルのリモート追跡ブランチを使う。比較先が古い場合は fetch し、共通祖先がない場合は履歴も取得する。\n+\n+`--check` は現在のブランチのコミット済み差分を origin に対して検査する。\n+GitHub API 経由の変更やフック未設定の環境では自動実行されないため、公開前にこのコマンドを実行する。",
           "patchLines": 49,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "ab8b2f2b8837f85c53b458d4d66b8f03042bc293",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-16T22:49:42+09:00",
+      "subject": "🐛 [Bug Fix]: 改名時の削除行を元のファイルに計上する",
+      "body": "- 削除は旧パス、追加は新パスの分類で集計する\n- 実装からテストへの改名で 401 行の削除が拒否されることを検証する",
+      "files": [
+        {
+          "path": "harness/hooks/pre-push",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 6,
+          "patch": "@@ -14,7 +14,8 @@ def git(*args):\n     return subprocess.check_output([\"git\", *args])\n \n \n-def category(path):\n+def category(raw_path):\n+    path = PurePosixPath(raw_path.decode(errors=\"surrogateescape\"))\n     directories = set(path.parts[:-1])\n     if path.parts[0] == \"docs\" or path.suffix == \".md\":\n         return \"docs\"\n@@ -37,14 +38,12 @@ def measure(base, head):\n         if not record:\n             break\n         added, deleted, path = record.split(b\"\\t\", 2)\n-        if not path:\n-            next(fields)\n-            path = next(fields)\n+        old_path, new_path = (path, path) if path else (next(fields), next(fields))\n         if added == b\"-\":\n             totals[\"binary\"] += 1\n             continue\n-        kind = category(PurePosixPath(path.decode(errors=\"surrogateescape\")))\n-        totals[kind] += int(added) + int(deleted)\n+        totals[category(old_path)] += int(deleted)\n+        totals[category(new_path)] += int(added)\n     return totals\n \n ",
+          "patchLines": 28,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 9,
+          "deletions": 0,
+          "patch": "@@ -26,6 +26,7 @@ class PushSizeTest(unittest.TestCase):\n         self.git(\"init\", \"--bare\", \"../remote\")\n         self.git(\"remote\", \"add\", \"origin\", \"../remote\")\n         self.write(\"base\", 1)\n+        self.write(\"source.ts\", 1000)\n         self.commit()\n         self.git(\"push\", \"origin\", \"main\")\n         self.git(\"switch\", \"-c\", \"feature/topic\")\n@@ -98,3 +99,11 @@ class PushSizeTest(unittest.TestCase):\n         self.assertIn(\"git fetch\", self.git(\"push\", \"origin\", \"HEAD\", ok=False))\n         self.git(\"tag\", \"v1\")\n         self.git(\"push\", \"origin\", \"v1\", \":feature/topic\")\n+\n+    def test_rename_counts_deletions_as_source_and_additions_as_tests(self):\n+        self.git(\"mv\", \"source.ts\", \"source.test.ts\")\n+        (self.root / \"source.test.ts\").write_text(\"line\\n\" * 599 + \"new test\\n\")\n+        self.git(\"add\", \"--\", \"source.test.ts\")\n+        self.commit()\n+        output = self.git(\"push\", \"origin\", \"HEAD\", ok=False)\n+        self.assertIn(\"実装・設定 401行 | テスト 1行\", output)",
+          "patchLines": 20,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "7540fc0dd2f6db0ffdb0dfbf32236cf0a9f6d184",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-16T22:49:54+09:00",
+      "subject": "🐛 [Bug Fix]: 同名タグがあっても親ブランチの設定を参照する",
+      "body": "- 手動検査と push の両方で完全な参照名からブランチ名を得る\n- 同名タグがある状態でも子の 150 行だけが計上されることを検証する",
+      "files": [
+        {
+          "path": "harness/hooks/pre-push",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 4,
+          "patch": "@@ -47,7 +47,8 @@ def measure(base, head):\n     return totals\n \n \n-def check(remote, branch, head):\n+def check(remote, target, head):\n+    branch = target[len(\"refs/heads/\"):]\n     parent = git(\"config\", \"--default\", \"main\", \"--get\", f\"branch.{branch}.prBase\").decode().strip()\n     base = f\"refs/remotes/{remote}/{parent}\"\n     try:\n@@ -71,8 +72,8 @@ def check(remote, branch, head):\n \n def main():\n     if sys.argv[1:] == [\"--check\"]:\n-        branch = git(\"symbolic-ref\", \"--short\", \"HEAD\").decode().strip()\n-        return check(\"origin\", branch, \"HEAD\")\n+        target = git(\"symbolic-ref\", \"HEAD\").decode().strip()\n+        return check(\"origin\", target, \"HEAD\")\n \n     # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。\n     passed = True\n@@ -80,7 +81,7 @@ def main():\n         _, oid, target, _ = line.split()\n         if not target.startswith(\"refs/heads/\") or not oid.strip(\"0\"):\n             continue\n-        if not check(sys.argv[1], target[len(\"refs/heads/\"):], oid):\n+        if not check(sys.argv[1], target, oid):\n             passed = False\n     return passed\n ",
+          "patchLines": 30,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 0,
+          "patch": "@@ -107,3 +107,18 @@ class PushSizeTest(unittest.TestCase):\n         self.commit()\n         output = self.git(\"push\", \"origin\", \"HEAD\", ok=False)\n         self.assertIn(\"実装・設定 401行 | テスト 1行\", output)\n+\n+    def test_same_named_tag_keeps_the_configured_parent(self):\n+        self.write(\"parent.rs\", 300)\n+        self.commit()\n+        self.git(\"push\", \"origin\", \"HEAD:refs/heads/parent\")\n+        self.git(\"tag\", \"feature/topic\")\n+        self.git(\"config\", \"branch.feature/topic.prBase\", \"parent\")\n+        self.write(\"child.rs\", 150)\n+        self.commit()\n+        expected = \"feature/topic (base: origin/parent) 実装・設定 150行\"\n+        manual = subprocess.run([HOOKS / \"pre-push\", \"--check\"], cwd=self.root,\n+                                text=True, capture_output=True)\n+        self.assertEqual(manual.returncode, 0, manual.stderr)\n+        self.assertIn(expected, manual.stderr)\n+        self.assertIn(expected, self.git(\"push\", \"origin\", \"HEAD:refs/heads/feature/topic\"))",
+          "patchLines": 19,
           "truncated": false
         }
       ]

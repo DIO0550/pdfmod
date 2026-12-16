@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 817,
-  "sha": "0177d790ad388874b7920139a57b8068ae07c38b",
+  "sha": "7540fc0dd2f6db0ffdb0dfbf32236cf0a9f6d184",
   "overview": {
     "title": "最後の 1 行で、なぜ push が止まるのか",
     "lead": "実装を 400 行追加した後、さらに 1 行加える。Git が送る直前に、レビュー対象の差分を最初から測り直す。テスト画面の四つの境界値と、経緯画面の判定を見比べてみよう。",
@@ -16,6 +16,9 @@
       },
       {
         "text": "依存する PR を積む場合は親を指定して、子だけの大きさを確認できる。"
+      },
+      {
+        "text": "改名したときは旧名で削除を、新名で追加を数える。同名のタグがあっても設定した親から比較する。"
       }
     ]
   },
@@ -34,9 +37,12 @@
         },
         {
           "text": "親の 300 行と子の 150 行を分けてレビューするなら、親を比較先に指定すると子は 150 行で通る。"
+        },
+        {
+          "text": "実装をテストに移して 401 行を削り、テストを 1 行加えると、実装の削除が上限を超えるため止まる。"
         }
       ],
-      "text": "自動でブランチを作ったり、変更を書き換えたりする処理はない。"
+      "text": "フックの設定がある作業コピーから Git で送信したときに検査する。GitHub API を使う場合は公開前に手動で検査する。"
     }
   },
   "primers": [
@@ -55,8 +61,8 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "harness/hooks/pre-push",
-            "start": 30,
-            "end": 34,
+            "start": 31,
+            "end": 35,
             "text": "def measure(base, head):\n    # 改行を含むパスと、改名時の「空欄・旧名・新名」を区別する。\n    data = git(\"diff\", \"--numstat\", \"-z\", \"-M\", \"--no-ext-diff\", \"--no-textconv\",\n               f\"{base}...{head}\", \"--\")\n    fields = iter(data.split(b\"\\0\"))"
           }
         },
@@ -87,14 +93,14 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "harness/hooks/pre-push",
-            "start": 34,
+            "start": 35,
             "end": 47,
-            "text": "    fields = iter(data.split(b\"\\0\"))\n    totals = Counter()\n    for record in fields:\n        if not record:\n            break\n        added, deleted, path = record.split(b\"\\t\", 2)\n        if not path:\n            next(fields)\n            path = next(fields)\n        if added == b\"-\":\n            totals[\"binary\"] += 1\n            continue\n        kind = category(PurePosixPath(path.decode(errors=\"surrogateescape\")))\n        totals[kind] += int(added) + int(deleted)"
+            "text": "    fields = iter(data.split(b\"\\0\"))\n    totals = Counter()\n    for record in fields:\n        if not record:\n            break\n        added, deleted, path = record.split(b\"\\t\", 2)\n        old_path, new_path = (path, path) if path else (next(fields), next(fields))\n        if added == b\"-\":\n            totals[\"binary\"] += 1\n            continue\n        totals[category(old_path)] += int(deleted)\n        totals[category(new_path)] += int(added)\n    return totals"
           }
         },
         {
           "kind": "text",
-          "text": "実際はタブで二回だけ分けるため、ファイル名の中のタブが残る。改名時の空欄では next で旧名と新名を順に読み、新名を採用する。数字は int で整数に変換して足す。"
+          "text": "実際はタブで二回だけ分けるため、ファイル名の中のタブが残る。改名時は next を二回呼び、旧名に削除行、新名に追加行を足す。通常はどちらも同じパスになる。"
         }
       ],
       "occurrences": [
@@ -121,7 +127,7 @@
             "path": "harness/hooks/pre-push",
             "start": 78,
             "end": 90,
-            "text": "    # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。\n    passed = True\n    for line in sys.stdin:\n        _, oid, target, _ = line.split()\n        if not target.startswith(\"refs/heads/\") or not oid.strip(\"0\"):\n            continue\n        if not check(sys.argv[1], target[len(\"refs/heads/\"):], oid):\n            passed = False\n    return passed\n\n\nif __name__ == \"__main__\":\n    sys.exit(0 if main() else 1)"
+            "text": "    # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。\n    passed = True\n    for line in sys.stdin:\n        _, oid, target, _ = line.split()\n        if not target.startswith(\"refs/heads/\") or not oid.strip(\"0\"):\n            continue\n        if not check(sys.argv[1], target, oid):\n            passed = False\n    return passed\n\n\nif __name__ == \"__main__\":\n    sys.exit(0 if main() else 1)"
           }
         },
         {
@@ -133,6 +139,38 @@
         {
           "path": "harness/hooks/pre-push",
           "text": "検査結果を Git が読める終了コードに変える。"
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "modes",
+      "category": "Git · 実行経路",
+      "label": "この環境ではいつ動くか",
+      "gist": "Git の送信と API 経由の公開で、検査の入口が異なる。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "フックは Git が特定のタイミングで呼ぶプログラム。クローンの設定で有効にすると、git push が送信前にブランチ名とコミットの識別子を渡す。GitHub API が直接ブランチを更新する場合、この呼び出しは発生しない。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "harness/hooks/pre-push",
+            "start": 73,
+            "end": 86,
+            "text": "def main():\n    if sys.argv[1:] == [\"--check\"]:\n        target = git(\"symbolic-ref\", \"HEAD\").decode().strip()\n        return check(\"origin\", target, \"HEAD\")\n\n    # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。\n    passed = True\n    for line in sys.stdin:\n        _, oid, target, _ = line.split()\n        if not target.startswith(\"refs/heads/\") or not oid.strip(\"0\"):\n            continue\n        if not check(sys.argv[1], target, oid):\n            passed = False\n    return passed"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "API で公開する場合は、現在のブランチでコミットした後に harness/hooks/pre-push --check を実行する。この経路でも同じ親設定を使う。CI がすべての公開を拒否する仕組みではない。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "harness/hooks/pre-push",
+          "text": "Git の送信と API 経由の公開で、検査の入口が異なる。"
         }
       ]
     }
@@ -184,8 +222,8 @@
       "commit": "553d0752245e13bedcbdf6021ad07103880e2762",
       "excerpt": {
         "path": "harness/tests/test_pr_size.py",
-        "start": 43,
-        "end": 52,
+        "start": 44,
+        "end": 53,
         "text": "    def test_cumulative_boundaries(self):\n        for lines in (200, 201, 400, 401):\n            with self.subTest(lines=lines):\n                self.write(\"src.ts\", lines)\n                self.commit()\n                output = self.git(\"push\", \"origin\", \"HEAD\", ok=lines <= 400)\n                self.assertIn(f\"実装・設定 {lines}行\", output)\n                self.assertEqual(\"警告\" in output, lines in (201, 400))\n                self.assertEqual(\"拒否\" in output, lines == 401)\n        self.git(\"diff\", \"--exit-code\", \"HEAD^\", \"origin/feature/topic\")"
       },
       "values": {
@@ -242,8 +280,8 @@
       "commit": "553d0752245e13bedcbdf6021ad07103880e2762",
       "excerpt": {
         "path": "harness/tests/test_pr_size.py",
-        "start": 54,
-        "end": 58,
+        "start": 55,
+        "end": 59,
         "text": "    def test_additions_and_deletions(self):\n        self.write(\"src.rs\", 400)\n        self.write(\"base\", 0)\n        self.commit()\n        self.assertIn(\"実装・設定 401行\", self.git(\"push\", \"origin\", \"HEAD\", ok=False))"
       }
     },
@@ -264,8 +302,8 @@
       "commit": "553d0752245e13bedcbdf6021ad07103880e2762",
       "excerpt": {
         "path": "harness/tests/test_pr_size.py",
-        "start": 60,
-        "end": 69,
+        "start": 61,
+        "end": 70,
         "text": "    def test_separate_counts_and_rename(self):\n        for path in (\"__tests__/a.ts\", \"a.test.ts\", \"a.test-d.ts\", \"tests.rs\", \"tests/a.rs\",\n                     \"README.md\", \"docs/guide.html\", \"pnpm-lock.yaml\", \"rust/Cargo.lock\"):\n            self.write(path, 401)\n        (self.root / \"asset\").write_bytes(b\"\\0\")\n        self.git(\"add\", \"--\", \"asset\")\n        self.git(\"mv\", \"base\", \"a\\tb\\nc\")\n        self.commit()\n        output = self.git(\"push\", \"origin\", \"HEAD\")\n        self.assertIn(\"実装・設定 0行 | テスト 2005行 | 文書 802行 | 生成物 802行 | バイナリ 1件\", output)"
       }
     },
@@ -286,8 +324,8 @@
       "commit": "553d0752245e13bedcbdf6021ad07103880e2762",
       "excerpt": {
         "path": "harness/tests/test_pr_size.py",
-        "start": 71,
-        "end": 82,
+        "start": 72,
+        "end": 83,
         "text": "    def test_stack_and_manual_check(self):\n        self.write(\"parent.rs\", 300)\n        self.commit()\n        self.git(\"push\", \"origin\", \"HEAD:refs/heads/parent\")\n        self.write(\"child.rs\", 150)\n        self.commit()\n        self.git(\"push\", \"origin\", \"HEAD\", ok=False)\n        self.git(\"config\", \"branch.feature/topic.prBase\", \"parent\")\n        manual = subprocess.run([HOOKS / \"pre-push\", \"--check\"], cwd=self.root,\n                                text=True, capture_output=True, check=True)\n        self.assertIn(\"実装・設定 150行\", manual.stderr)\n        self.assertIn(\"実装・設定 150行\", self.git(\"push\", \"origin\", \"HEAD\"))"
       }
     },
@@ -308,8 +346,8 @@
       "commit": "553d0752245e13bedcbdf6021ad07103880e2762",
       "excerpt": {
         "path": "harness/tests/test_pr_size.py",
-        "start": 84,
-        "end": 91,
+        "start": 85,
+        "end": 92,
         "text": "    def test_multiple_refs_use_pushed_commit(self):\n        self.write(\"large.ts\", 401)\n        self.commit()\n        self.git(\"switch\", \"main\")\n        self.git(\"branch\", \"small\")\n        output = self.git(\"push\", \"origin\", \"small\", \"feature/topic:large\", ok=False)\n        self.assertIn(\"large (base: origin/main) 実装・設定 401行\", output)\n        self.git(\"ls-remote\", \"--exit-code\", \"origin\", \"refs/heads/small\", ok=False)"
       }
     },
@@ -330,9 +368,53 @@
       "commit": "553d0752245e13bedcbdf6021ad07103880e2762",
       "excerpt": {
         "path": "harness/tests/test_pr_size.py",
-        "start": 93,
-        "end": 100,
+        "start": 94,
+        "end": 101,
         "text": "    def test_missing_base_still_allows_tag_and_deletion(self):\n        self.git(\"push\", \"origin\", \"HEAD\")\n        self.git(\"update-ref\", \"-d\", \"refs/remotes/origin/main\")\n        self.write(\"a\", 1)\n        self.commit()\n        self.assertIn(\"git fetch\", self.git(\"push\", \"origin\", \"HEAD\", ok=False))\n        self.git(\"tag\", \"v1\")\n        self.git(\"push\", \"origin\", \"v1\", \":feature/topic\")"
+      }
+    },
+    {
+      "id": "moved",
+      "suite": "push",
+      "name": "test_rename_counts_deletions_as_source_and_additions_as_tests",
+      "techniques": [
+        "regression"
+      ],
+      "why": "名前を変更しても、元の実装で発生した削除を見落とさない。",
+      "given": "実装ファイルに 1000 行ある。",
+      "when": "テスト用の名前に変えて 599 行を残し、テストを 1 行追加する。",
+      "then": "実装の削除 401 行とテストの追加 1 行に分かれ、送信を拒否する。",
+      "targets": [
+        "harness/hooks/pre-push"
+      ],
+      "commit": "ab8b2f2b8837f85c53b458d4d66b8f03042bc293",
+      "excerpt": {
+        "path": "harness/tests/test_pr_size.py",
+        "start": 103,
+        "end": 109,
+        "text": "    def test_rename_counts_deletions_as_source_and_additions_as_tests(self):\n        self.git(\"mv\", \"source.ts\", \"source.test.ts\")\n        (self.root / \"source.test.ts\").write_text(\"line\\n\" * 599 + \"new test\\n\")\n        self.git(\"add\", \"--\", \"source.test.ts\")\n        self.commit()\n        output = self.git(\"push\", \"origin\", \"HEAD\", ok=False)\n        self.assertIn(\"実装・設定 401行 | テスト 1行\", output)"
+      }
+    },
+    {
+      "id": "same-tag",
+      "suite": "push",
+      "name": "test_same_named_tag_keeps_the_configured_parent",
+      "techniques": [
+        "regression"
+      ],
+      "why": "同名のタグがあっても手動と自動で比較先を揃える。",
+      "given": "親の変更が 300 行あり、子ブランチと同じ名前のタグを作成する。",
+      "when": "子で 150 行を追加し、手動検査と送信を順番に行う。",
+      "then": "どちらも親を基準に子の 150 行だけを数えて通過する。",
+      "targets": [
+        "harness/hooks/pre-push"
+      ],
+      "commit": "7540fc0dd2f6db0ffdb0dfbf32236cf0a9f6d184",
+      "excerpt": {
+        "path": "harness/tests/test_pr_size.py",
+        "start": 111,
+        "end": 124,
+        "text": "    def test_same_named_tag_keeps_the_configured_parent(self):\n        self.write(\"parent.rs\", 300)\n        self.commit()\n        self.git(\"push\", \"origin\", \"HEAD:refs/heads/parent\")\n        self.git(\"tag\", \"feature/topic\")\n        self.git(\"config\", \"branch.feature/topic.prBase\", \"parent\")\n        self.write(\"child.rs\", 150)\n        self.commit()\n        expected = \"feature/topic (base: origin/parent) 実装・設定 150行\"\n        manual = subprocess.run([HOOKS / \"pre-push\", \"--check\"], cwd=self.root,\n                                text=True, capture_output=True)\n        self.assertEqual(manual.returncode, 0, manual.stderr)\n        self.assertIn(expected, manual.stderr)\n        self.assertIn(expected, self.git(\"push\", \"origin\", \"HEAD:refs/heads/feature/topic\"))"
       }
     }
   ],
@@ -560,6 +642,99 @@
           "start": 42,
           "end": 46,
           "text": "比較先を main に戻す場合の設定解除、履歴の取得、手動実行の対象を説明する。古い親との比較や API 公開時の検査忘れを防ぐ。"
+        }
+      ]
+    },
+    {
+      "sha": "ab8b2f2b8837f85c53b458d4d66b8f03042bc293",
+      "phase": "revise",
+      "role": "改名の前後で削除と追加を振り分ける",
+      "why": "移動した先で元の実装の削除までテスト扱いになるのを防ぐ。",
+      "notes": [
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 17,
+          "end": 18,
+          "text": "分類関数が Git の生のパスを受け取り、内部でパスに変換する。旧名と新名に同じ変換を適用できる。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 41,
+          "end": 41,
+          "text": "通常の変更では同じパスを二度使う。改名では空の欄の直後に並ぶ旧名と新名を順に取り出し、削除元と追加先を両方保持する。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 45,
+          "end": 46,
+          "text": "削除した行を旧名で、追加した行を新名で分類する。実装からテストに移しても、元の実装で削った行が上限の判定に含まれる。"
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "side": "new",
+          "start": 29,
+          "end": 29,
+          "text": "比較元に 1000 行の実装を用意する。401 行を削除しても半分以上の内容が残り、Git が改名を検出できる。"
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "side": "new",
+          "start": 103,
+          "end": 107,
+          "text": "テスト用の名前に変更したファイルに 599 行を残して、新しい行を一つだけ足す。一回の差分で二つの分類を確かめられる。"
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "side": "new",
+          "start": 108,
+          "end": 109,
+          "text": "実際の送信が失敗し、実装 401 行とテスト 1 行が別々に表示されることを確認する。従来は 402 行すべてがテストに入って通過していた。"
+        }
+      ]
+    },
+    {
+      "sha": "7540fc0dd2f6db0ffdb0dfbf32236cf0a9f6d184",
+      "phase": "revise",
+      "role": "同名タグがあっても比較先を揃える",
+      "why": "手動検査でブランチ名の短縮形が変わると、親の設定が見つからず誤って拒否してしまう。",
+      "notes": [
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 50,
+          "end": 51,
+          "text": "手動と自動の両方から完全な参照名を受け取り、先頭の refs/heads/ の分だけを取り除く。残ったブランチ名で親設定を検索する。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 75,
+          "end": 76,
+          "text": "手動検査では Git に短縮を頼まない。同名のタグがあっても、ブランチ名に余分な heads/ が付いて設定が見つからなくなる問題を防ぐ。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 84,
+          "end": 84,
+          "text": "送信時も Git が渡した完全な参照名をそのまま判定関数へ渡す。手動検査と同じ位置で接頭辞を外すので、親の選択が一致する。"
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "side": "new",
+          "start": 111,
+          "end": 118,
+          "text": "親に 300 行を入れた後、子と同名のタグを付けて 150 行追加する。比較先を取り違えたときだけ合計 450 行で止まる設定にする。"
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "side": "new",
+          "start": 119,
+          "end": 124,
+          "text": "手動検査が成功し、続く送信も同じ親と 150 行を表示することを検証する。送信先はブランチの完全な名前を指定する。"
         }
       ]
     }
