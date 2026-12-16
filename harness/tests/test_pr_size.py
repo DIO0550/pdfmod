@@ -1,0 +1,100 @@
+"""実際の push の成否と、送信先のブランチを確認する。"""
+
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+HOOKS = Path(__file__).resolve().parents[1] / "hooks"
+
+
+class PushSizeTest(unittest.TestCase):
+    def git(self, *args, ok=True):
+        result = subprocess.run(["git", *args], cwd=self.root, capture_output=True, text=True)
+        self.assertEqual(result.returncode == 0, ok, result.stderr)
+        return result.stderr
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name) / "work"
+        self.root.mkdir()
+        self.git("init", "-b", "main")
+        self.git("config", "user.name", "Test")
+        self.git("config", "user.email", "test@example.org")
+        self.git("config", "core.hooksPath", "/dev/null")
+        self.git("init", "--bare", "../remote")
+        self.git("remote", "add", "origin", "../remote")
+        self.write("base", 1)
+        self.commit()
+        self.git("push", "origin", "main")
+        self.git("switch", "-c", "feature/topic")
+        self.git("config", "core.hooksPath", str(HOOKS))
+
+    def write(self, name, lines):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("line\n" * lines)
+        self.git("add", "--", name)
+
+    def commit(self):
+        self.git("commit", "-m", "fixture")
+
+    def test_cumulative_boundaries(self):
+        for lines in (200, 201, 400, 401):
+            with self.subTest(lines=lines):
+                self.write("src.ts", lines)
+                self.commit()
+                output = self.git("push", "origin", "HEAD", ok=lines <= 400)
+                self.assertIn(f"実装・設定 {lines}行", output)
+                self.assertEqual("警告" in output, lines in (201, 400))
+                self.assertEqual("拒否" in output, lines == 401)
+        self.git("diff", "--exit-code", "HEAD^", "origin/feature/topic")
+
+    def test_additions_and_deletions(self):
+        self.write("src.rs", 400)
+        self.write("base", 0)
+        self.commit()
+        self.assertIn("実装・設定 401行", self.git("push", "origin", "HEAD", ok=False))
+
+    def test_separate_counts_and_rename(self):
+        for path in ("__tests__/a.ts", "a.test.ts", "a.test-d.ts", "tests.rs", "tests/a.rs",
+                     "README.md", "docs/guide.html", "pnpm-lock.yaml", "rust/Cargo.lock"):
+            self.write(path, 401)
+        (self.root / "asset").write_bytes(b"\0")
+        self.git("add", "--", "asset")
+        self.git("mv", "base", "a\tb\nc")
+        self.commit()
+        output = self.git("push", "origin", "HEAD")
+        self.assertIn("実装・設定 0行 | テスト 2005行 | 文書 802行 | 生成物 802行 | バイナリ 1件", output)
+
+    def test_stack_and_manual_check(self):
+        self.write("parent.rs", 300)
+        self.commit()
+        self.git("push", "origin", "HEAD:refs/heads/parent")
+        self.write("child.rs", 150)
+        self.commit()
+        self.git("push", "origin", "HEAD", ok=False)
+        self.git("config", "branch.feature/topic.prBase", "parent")
+        manual = subprocess.run([HOOKS / "pre-push", "--check"], cwd=self.root,
+                                text=True, capture_output=True, check=True)
+        self.assertIn("実装・設定 150行", manual.stderr)
+        self.assertIn("実装・設定 150行", self.git("push", "origin", "HEAD"))
+
+    def test_multiple_refs_use_pushed_commit(self):
+        self.write("large.ts", 401)
+        self.commit()
+        self.git("switch", "main")
+        self.git("branch", "small")
+        output = self.git("push", "origin", "small", "feature/topic:large", ok=False)
+        self.assertIn("large (base: origin/main) 実装・設定 401行", output)
+        self.git("ls-remote", "--exit-code", "origin", "refs/heads/small", ok=False)
+
+    def test_missing_base_still_allows_tag_and_deletion(self):
+        self.git("push", "origin", "HEAD")
+        self.git("update-ref", "-d", "refs/remotes/origin/main")
+        self.write("a", 1)
+        self.commit()
+        self.assertIn("git fetch", self.git("push", "origin", "HEAD", ok=False))
+        self.git("tag", "v1")
+        self.git("push", "origin", "v1", ":feature/topic")

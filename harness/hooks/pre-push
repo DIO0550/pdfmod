@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""PR の比較先から push するコミットまでの変更量を検査する。"""
+
+import subprocess
+import sys
+from collections import Counter
+from pathlib import PurePosixPath
+
+WARN = 200
+LIMIT = 400
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args])
+
+
+def category(path):
+    directories = set(path.parts[:-1])
+    if path.parts[0] == "docs" or path.suffix == ".md":
+        return "docs"
+    if path.name in {"pnpm-lock.yaml", "Cargo.lock"} or directories & {"dist", "target", "coverage"}:
+        return "generated"
+    if directories & {"__tests__", "tests"} or path.name == "tests.rs":
+        return "tests"
+    if path.stem.endswith((".test", ".test-d", ".spec")):
+        return "tests"
+    return "code"
+
+
+def measure(base, head):
+    # 改行を含むパスと、改名時の「空欄・旧名・新名」を区別する。
+    data = git("diff", "--numstat", "-z", "-M", "--no-ext-diff", "--no-textconv",
+               f"{base}...{head}", "--")
+    fields = iter(data.split(b"\0"))
+    totals = Counter()
+    for record in fields:
+        if not record:
+            break
+        added, deleted, path = record.split(b"\t", 2)
+        if not path:
+            next(fields)
+            path = next(fields)
+        if added == b"-":
+            totals["binary"] += 1
+            continue
+        kind = category(PurePosixPath(path.decode(errors="surrogateescape")))
+        totals[kind] += int(added) + int(deleted)
+    return totals
+
+
+def check(remote, branch, head):
+    parent = git("config", "--default", "main", "--get", f"branch.{branch}.prBase").decode().strip()
+    base = f"refs/remotes/{remote}/{parent}"
+    try:
+        git("check-ref-format", base)
+        totals = measure(base, head)
+    except subprocess.CalledProcessError:
+        print(f"{branch}: {remote}/{parent} との差分を取得できません。"
+              "比較先、git fetch と履歴の深さを確認してください。", file=sys.stderr)
+        return False
+
+    size = totals["code"]
+    print(f"{branch} (base: {remote}/{parent}) 実装・設定 {size}行 | テスト {totals['tests']}行 | "
+          f"文書 {totals['docs']}行 | 生成物 {totals['generated']}行 | バイナリ {totals['binary']}件", file=sys.stderr)
+    if size > LIMIT:
+        print(f"拒否: {LIMIT}行を超えています。責務ごとに PR を分割してください。", file=sys.stderr)
+        return False
+    if size > WARN:
+        print(f"警告: {WARN}行を超えています。PR の分割を検討してください。", file=sys.stderr)
+    return True
+
+
+def main():
+    if sys.argv[1:] == ["--check"]:
+        branch = git("symbolic-ref", "--short", "HEAD").decode().strip()
+        return check("origin", branch, "HEAD")
+
+    # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。
+    passed = True
+    for line in sys.stdin:
+        _, oid, target, _ = line.split()
+        if not target.startswith("refs/heads/") or not oid.strip("0"):
+            continue
+        if not check(sys.argv[1], target[len("refs/heads/"):], oid):
+            passed = False
+    return passed
+
+
+if __name__ == "__main__":
+    sys.exit(0 if main() else 1)
