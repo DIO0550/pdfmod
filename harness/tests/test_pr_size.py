@@ -26,6 +26,7 @@ class PushSizeTest(unittest.TestCase):
         self.git("init", "--bare", "../remote")
         self.git("remote", "add", "origin", "../remote")
         self.write("base", 1)
+        self.write("source.ts", 1000)
         self.commit()
         self.git("push", "origin", "main")
         self.git("switch", "-c", "feature/topic")
@@ -98,3 +99,11 @@ class PushSizeTest(unittest.TestCase):
         self.assertIn("git fetch", self.git("push", "origin", "HEAD", ok=False))
         self.git("tag", "v1")
         self.git("push", "origin", "v1", ":feature/topic")
+
+    def test_rename_counts_deletions_as_source_and_additions_as_tests(self):
+        self.git("mv", "source.ts", "source.test.ts")
+        (self.root / "source.test.ts").write_text("line\n" * 599 + "new test\n")
+        self.git("add", "--", "source.test.ts")
+        self.commit()
+        output = self.git("push", "origin", "HEAD", ok=False)
+        self.assertIn("実装・設定 401行 | テスト 1行", output)

@@ -14,7 +14,8 @@ def git(*args):
     return subprocess.check_output(["git", *args])
 
 
-def category(path):
+def category(raw_path):
+    path = PurePosixPath(raw_path.decode(errors="surrogateescape"))
     directories = set(path.parts[:-1])
     if path.parts[0] == "docs" or path.suffix == ".md":
         return "docs"
@@ -37,14 +38,12 @@ def measure(base, head):
         if not record:
             break
         added, deleted, path = record.split(b"\t", 2)
-        if not path:
-            next(fields)
-            path = next(fields)
+        old_path, new_path = (path, path) if path else (next(fields), next(fields))
         if added == b"-":
             totals["binary"] += 1
             continue
-        kind = category(PurePosixPath(path.decode(errors="surrogateescape")))
-        totals[kind] += int(added) + int(deleted)
+        totals[category(old_path)] += int(deleted)
+        totals[category(new_path)] += int(added)
     return totals
 
 
