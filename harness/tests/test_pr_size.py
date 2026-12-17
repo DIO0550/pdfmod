@@ -122,3 +122,40 @@ class PushSizeTest(unittest.TestCase):
         self.assertEqual(manual.returncode, 0, manual.stderr)
         self.assertIn(expected, manual.stderr)
         self.assertIn(expected, self.git("push", "origin", "HEAD:refs/heads/feature/topic"))
+
+    def sha(self, ref):
+        return subprocess.check_output(["git", "rev-parse", ref], cwd=self.root, text=True).strip()
+
+    def ci(self, base, head, ok=True):
+        result = subprocess.run([HOOKS / "pre-push", "--ci", base, head], cwd=self.root,
+                                stdin=subprocess.DEVNULL, capture_output=True, text=True)
+        self.assertEqual(result.returncode == 0, ok, result.stderr)
+        return result.stderr
+
+    def test_ci_uses_event_commits_on_detached_head(self):
+        self.write("parent.rs", 300)
+        self.commit()
+        parent = self.sha("HEAD")
+        self.write("child.rs", 150)
+        self.commit()
+        child = self.sha("HEAD")
+        self.git("switch", "--detach", "main")
+        output = self.ci(parent, child)
+        self.assertIn("実装・設定 150行", output)
+        self.assertNotIn("::warning::", output)
+        self.assertIn("::error::", self.ci(self.sha("main"), child, ok=False))
+
+    def test_ci_warns_at_400_and_fails_at_401(self):
+        base = self.sha("main")
+        self.write("code.rs", 400)
+        self.write("tests.rs", 500)
+        self.commit()
+        self.assertIn("::warning::", self.ci(base, self.sha("HEAD")))
+        self.write("code.rs", 401)
+        self.commit()
+        self.assertIn("::error::", self.ci(base, self.sha("HEAD"), ok=False))
+
+    def test_ci_rejects_missing_event_commits(self):
+        for base in ("", "0" * 40):
+            with self.subTest(base=base):
+                self.assertIn("::error::", self.ci(base, self.sha("HEAD"), ok=False))

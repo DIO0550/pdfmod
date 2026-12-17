@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """PR の比較先から push するコミットまでの変更量を検査する。"""
 
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -59,18 +60,41 @@ def check(remote, target, head):
               "比較先、git fetch と履歴の深さを確認してください。", file=sys.stderr)
         return False
 
+    return report(totals, f"{branch} (base: {remote}/{parent})")
+
+
+def check_ci(commits):
+    # 空の SHA を三点比較に使うと Git が HEAD で補ってしまう。
+    if len(commits) != 2 or not all(re.fullmatch("[0-9a-f]{40}", sha) for sha in commits):
+        print("::error::PR の base と head の SHA が必要です。", file=sys.stderr)
+        return False
+    base, head = commits
+    try:
+        totals = measure(base, head)
+    except subprocess.CalledProcessError:
+        print("::error::PR の差分を取得できません。比較先と履歴を確認してください。", file=sys.stderr)
+        return False
+    return report(totals, f"{base}...{head}", ci=True)
+
+
+def report(totals, label, *, ci=False):
     size = totals["code"]
-    print(f"{branch} (base: {remote}/{parent}) 実装・設定 {size}行 | テスト {totals['tests']}行 | "
+    print(f"{label} 実装・設定 {size}行 | テスト {totals['tests']}行 | "
           f"文書 {totals['docs']}行 | 生成物 {totals['generated']}行 | バイナリ {totals['binary']}件", file=sys.stderr)
     if size > LIMIT:
-        print(f"拒否: {LIMIT}行を超えています。責務ごとに PR を分割してください。", file=sys.stderr)
+        prefix = "::error::" if ci else ""
+        print(f"{prefix}拒否: {LIMIT}行を超えています。責務ごとに PR を分割してください。", file=sys.stderr)
         return False
     if size > WARN:
-        print(f"警告: {WARN}行を超えています。PR の分割を検討してください。", file=sys.stderr)
+        prefix = "::warning::" if ci else ""
+        print(f"{prefix}警告: {WARN}行を超えています。PR の分割を検討してください。", file=sys.stderr)
     return True
 
 
 def main():
+    if sys.argv[1:2] == ["--ci"]:
+        return check_ci(sys.argv[2:])
+
     if sys.argv[1:] == ["--check"]:
         target = git("symbolic-ref", "HEAD").decode().strip()
         return check("origin", target, "HEAD")
