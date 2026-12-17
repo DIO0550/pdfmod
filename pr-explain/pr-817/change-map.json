@@ -4,7 +4,7 @@
   "headBranch": "feature/pre-push-size",
   "baseBranch": "main",
   "mergeBase": "0f03458baf9706607e9e0c9dc5ae19ba9509c1d1",
-  "head": "7540fc0dd2f6db0ffdb0dfbf32236cf0a9f6d184",
+  "head": "086ddb29c01a9487b6faf9146b7695bfda1f1f18",
   "groups": [
     {
       "label": "PDF 仕様の解説",
@@ -23,6 +23,15 @@
           "changed": false
         },
         {
+          "path": ".github/workflows/pr-size.yml",
+          "status": "A",
+          "oldPath": null,
+          "additions": 29,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
           "path": "AGENTS.md",
           "status": "M",
           "oldPath": null,
@@ -35,7 +44,7 @@
           "path": "harness/hooks/pre-push",
           "status": "A",
           "oldPath": null,
-          "additions": 90,
+          "additions": 114,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -44,7 +53,7 @@
           "path": "harness/tests/test_pr_size.py",
           "status": "A",
           "oldPath": null,
-          "additions": 124,
+          "additions": 161,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -58,7 +67,7 @@
           "path": "README.md",
           "status": "M",
           "oldPath": null,
-          "additions": 46,
+          "additions": 56,
           "deletions": 1,
           "changed": true,
           "target": null
@@ -75,6 +84,18 @@
       {
         "file": "harness/tests/test_pr_size.py",
         "name": "test_additions_and_deletions"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_ci_rejects_missing_event_commits"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_ci_uses_event_commits_on_detached_head"
+      },
+      {
+        "file": "harness/tests/test_pr_size.py",
+        "name": "test_ci_warns_at_400_and_fails_at_401"
       },
       {
         "file": "harness/tests/test_pr_size.py",
@@ -230,6 +251,66 @@
           "truncated": false
         }
       ]
+    },
+    {
+      "sha": "76e955cf3daa2e3d1d128ed634dafcfce0884b3a",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-17T22:04:10+09:00",
+      "subject": "👷 [CI]: PR の変更量を GitHub Actions でも検査する",
+      "body": "- PR の比較先と変更元の SHA からフックと同じ条件で差分を判定する\n- 親を指定した場合、上限の前後、比較できない場合のテストを追加する\n\n背景:\nGitHub API 経由の更新ではローカルの pre-push が起動しない。\n\n採用理由:\nPR のイベントに含まれる二つのコミットを使えば、作業ブランチを\n選択していない環境でも親からの変更だけを測定できる。\n\n影響とトレードオフ:\n比較に必要な履歴を取得し、401 行以上または比較不能なら検査を失敗させる。",
+      "files": [
+        {
+          "path": ".github/workflows/pr-size.yml",
+          "status": "A",
+          "oldPath": null,
+          "additions": 29,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,29 @@\n+name: PR Size\n+\n+on:\n+  pull_request:\n+    # PR の比較先を変更した場合にも再計測する。\n+    types: [opened, reopened, synchronize, edited]\n+\n+permissions:\n+  contents: read\n+\n+concurrency:\n+  group: pr-size-${{ github.event.pull_request.number }}\n+  cancel-in-progress: true\n+\n+jobs:\n+  size:\n+    name: PR size check\n+    runs-on: ubuntu-24.04\n+    timeout-minutes: 5\n+    steps:\n+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n+        with:\n+          fetch-depth: 0\n+          persist-credentials: false\n+      - name: Measure changes from the PR merge base\n+        env:\n+          BASE_SHA: ${{ github.event.pull_request.base.sha }}\n+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n+        run: python3 harness/hooks/pre-push --ci \"$BASE_SHA\" \"$HEAD_SHA\"",
+          "patchLines": 30,
+          "truncated": false
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "status": "M",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 3,
+          "patch": "@@ -1,6 +1,7 @@\n #!/usr/bin/env python3\n \"\"\"PR の比較先から push するコミットまでの変更量を検査する。\"\"\"\n \n+import re\n import subprocess\n import sys\n from collections import Counter\n@@ -59,18 +60,41 @@ def check(remote, target, head):\n               \"比較先、git fetch と履歴の深さを確認してください。\", file=sys.stderr)\n         return False\n \n+    return report(totals, f\"{branch} (base: {remote}/{parent})\")\n+\n+\n+def check_ci(commits):\n+    # 空の SHA を三点比較に使うと Git が HEAD で補ってしまう。\n+    if len(commits) != 2 or not all(re.fullmatch(\"[0-9a-f]{40}\", sha) for sha in commits):\n+        print(\"::error::PR の base と head の SHA が必要です。\", file=sys.stderr)\n+        return False\n+    base, head = commits\n+    try:\n+        totals = measure(base, head)\n+    except subprocess.CalledProcessError:\n+        print(\"::error::PR の差分を取得できません。比較先と履歴を確認してください。\", file=sys.stderr)\n+        return False\n+    return report(totals, f\"{base}...{head}\", ci=True)\n+\n+\n+def report(totals, label, *, ci=False):\n     size = totals[\"code\"]\n-    print(f\"{branch} (base: {remote}/{parent}) 実装・設定 {size}行 | テスト {totals['tests']}行 | \"\n+    print(f\"{label} 実装・設定 {size}行 | テスト {totals['tests']}行 | \"\n           f\"文書 {totals['docs']}行 | 生成物 {totals['generated']}行 | バイナリ {totals['binary']}件\", file=sys.stderr)\n     if size > LIMIT:\n-        print(f\"拒否: {LIMIT}行を超えています。責務ごとに PR を分割してください。\", file=sys.stderr)\n+        prefix = \"::error::\" if ci else \"\"\n+        print(f\"{prefix}拒否: {LIMIT}行を超えています。責務ごとに PR を分割してください。\", file=sys.stderr)\n         return False\n     if size > WARN:\n-        print(f\"警告: {WARN}行を超えています。PR の分割を検討してください。\", file=sys.stderr)\n+        prefix = \"::warning::\" if ci else \"\"\n+        print(f\"{prefix}警告: {WARN}行を超えています。PR の分割を検討してください。\", file=sys.stderr)\n     return True\n \n \n def main():\n+    if sys.argv[1:2] == [\"--ci\"]:\n+        return check_ci(sys.argv[2:])\n+\n     if sys.argv[1:] == [\"--check\"]:\n         target = git(\"symbolic-ref\", \"HEAD\").decode().strip()\n         return check(\"origin\", target, \"HEAD\")",
+          "patchLines": 53,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 37,
+          "deletions": 0,
+          "patch": "@@ -122,3 +122,40 @@ class PushSizeTest(unittest.TestCase):\n         self.assertEqual(manual.returncode, 0, manual.stderr)\n         self.assertIn(expected, manual.stderr)\n         self.assertIn(expected, self.git(\"push\", \"origin\", \"HEAD:refs/heads/feature/topic\"))\n+\n+    def sha(self, ref):\n+        return subprocess.check_output([\"git\", \"rev-parse\", ref], cwd=self.root, text=True).strip()\n+\n+    def ci(self, base, head, ok=True):\n+        result = subprocess.run([HOOKS / \"pre-push\", \"--ci\", base, head], cwd=self.root,\n+                                stdin=subprocess.DEVNULL, capture_output=True, text=True)\n+        self.assertEqual(result.returncode == 0, ok, result.stderr)\n+        return result.stderr\n+\n+    def test_ci_uses_event_commits_on_detached_head(self):\n+        self.write(\"parent.rs\", 300)\n+        self.commit()\n+        parent = self.sha(\"HEAD\")\n+        self.write(\"child.rs\", 150)\n+        self.commit()\n+        child = self.sha(\"HEAD\")\n+        self.git(\"switch\", \"--detach\", \"main\")\n+        output = self.ci(parent, child)\n+        self.assertIn(\"実装・設定 150行\", output)\n+        self.assertNotIn(\"::warning::\", output)\n+        self.assertIn(\"::error::\", self.ci(self.sha(\"main\"), child, ok=False))\n+\n+    def test_ci_warns_at_400_and_fails_at_401(self):\n+        base = self.sha(\"main\")\n+        self.write(\"code.rs\", 400)\n+        self.write(\"tests.rs\", 500)\n+        self.commit()\n+        self.assertIn(\"::warning::\", self.ci(base, self.sha(\"HEAD\")))\n+        self.write(\"code.rs\", 401)\n+        self.commit()\n+        self.assertIn(\"::error::\", self.ci(base, self.sha(\"HEAD\"), ok=False))\n+\n+    def test_ci_rejects_missing_event_commits(self):\n+        for base in (\"\", \"0\" * 40):\n+            with self.subTest(base=base):\n+                self.assertIn(\"::error::\", self.ci(base, self.sha(\"HEAD\"), ok=False))",
+          "patchLines": 41,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "086ddb29c01a9487b6faf9146b7695bfda1f1f18",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-17T22:04:20+09:00",
+      "subject": "📝 [Doc]: PR の変更量を CI で判定する条件を説明する",
+      "body": "- GitHub API での更新と、親 PR を比較先にする場合を説明する\n- 検査の失敗時にマージを禁止するための設定を示す\n\n背景:\nローカル検査の有効化と GitHub の必須チェックは別に設定する。\n\n採用理由:\nいつどの範囲が検査されるかをフックの手順と一緒に確認できるようにした。\n\n影響とトレードオフ:\nリポジトリのブランチルールは変更しない。",
+      "files": [
+        {
+          "path": "README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 10,
+          "deletions": 0,
+          "patch": "@@ -44,3 +44,13 @@ harness/hooks/pre-push --check\n \n `--check` は現在のブランチのコミット済み差分を origin に対して検査する。\n GitHub API 経由の変更やフック未設定の環境では自動実行されないため、公開前にこのコマンドを実行する。\n+\n+### GitHub Actions での検査\n+\n+PR の作成・再オープン・更新時に `PR size check` が同じ基準で検査する。\n+GitHub API 経由でブランチを更新した場合も、PR があれば検査対象になる。\n+CI は PR の比較先と変更元のコミットを使う。親 PR に積む場合は GitHub 上でも親を比較先にする。\n+\n+201〜400 行は警告付きで成功し、401 行以上または差分を取得できない場合は失敗する。\n+CI は push 後に実行される。失敗時にマージを禁止するには、マージ先のブランチルールで\n+`PR size check` を必須にする。",
+          "patchLines": 14,
+          "truncated": false
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -237,6 +318,11 @@
       "from": ".github/scripts/build-pr-change-map.py",
       "to": "AGENTS.md",
       "status": "kept"
+    },
+    {
+      "from": ".github/workflows/pr-size.yml",
+      "to": "harness/hooks/pre-push",
+      "status": "added"
     },
     {
       "from": "docs/guides/encryption-dictionary.html",

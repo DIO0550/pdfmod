@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 817,
-  "sha": "7540fc0dd2f6db0ffdb0dfbf32236cf0a9f6d184",
+  "sha": "086ddb29c01a9487b6faf9146b7695bfda1f1f18",
   "overview": {
     "title": "最後の 1 行で、なぜ push が止まるのか",
     "lead": "実装を 400 行追加した後、さらに 1 行加える。Git が送る直前に、レビュー対象の差分を最初から測り直す。テスト画面の四つの境界値と、経緯画面の判定を見比べてみよう。",
@@ -19,12 +19,15 @@
       },
       {
         "text": "改名したときは旧名で削除を、新名で追加を数える。同名のタグがあっても設定した親から比較する。"
+      },
+      {
+        "text": "PR の作成や更新が GitHub に届くと、CI も同じ基準で測定する。フックを通らない API 経由の更新も検査できる。"
       }
     ]
   },
   "impact": {
-    "title": "分割が必要なときだけ送信を止める",
-    "lead": "実装を 250 行追加した後、別の箇所に 160 行追加すると合計 410 行。送信は止まるが、作業内容とコミットは手元に残る。",
+    "title": "送信前と PR 更新後、同じ境界で判定する",
+    "lead": "250 行の後に 160 行を追加すると合計 410 行。フックが有効なら送信前に止まる。API で更新済みの PR なら、GitHub 上の検査が失敗する。",
     "changed": {
       "before": [
         {
@@ -40,9 +43,12 @@
         },
         {
           "text": "実装をテストに移して 401 行を削り、テストを 1 行加えると、実装の削除が上限を超えるため止まる。"
+        },
+        {
+          "text": "親の 300 行と子の 150 行を含む場合、比較先を親にすると 150 行で通過し、先頭から 450 行すべてを含めると失敗する。"
         }
       ],
-      "text": "フックの設定がある作業コピーから Git で送信したときに検査する。GitHub API を使う場合は公開前に手動で検査する。"
+      "text": "送信済みの変更を自動で取り消す処理はない。失敗時にマージを禁止するには、マージ先で変更量の検査を必須にする。"
     }
   },
   "primers": [
@@ -61,8 +67,8 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "harness/hooks/pre-push",
-            "start": 31,
-            "end": 35,
+            "start": 32,
+            "end": 36,
             "text": "def measure(base, head):\n    # 改行を含むパスと、改名時の「空欄・旧名・新名」を区別する。\n    data = git(\"diff\", \"--numstat\", \"-z\", \"-M\", \"--no-ext-diff\", \"--no-textconv\",\n               f\"{base}...{head}\", \"--\")\n    fields = iter(data.split(b\"\\0\"))"
           }
         },
@@ -93,8 +99,8 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "harness/hooks/pre-push",
-            "start": 35,
-            "end": 47,
+            "start": 36,
+            "end": 48,
             "text": "    fields = iter(data.split(b\"\\0\"))\n    totals = Counter()\n    for record in fields:\n        if not record:\n            break\n        added, deleted, path = record.split(b\"\\t\", 2)\n        old_path, new_path = (path, path) if path else (next(fields), next(fields))\n        if added == b\"-\":\n            totals[\"binary\"] += 1\n            continue\n        totals[category(old_path)] += int(deleted)\n        totals[category(new_path)] += int(added)\n    return totals"
           }
         },
@@ -125,8 +131,8 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "harness/hooks/pre-push",
-            "start": 78,
-            "end": 90,
+            "start": 102,
+            "end": 114,
             "text": "    # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。\n    passed = True\n    for line in sys.stdin:\n        _, oid, target, _ = line.split()\n        if not target.startswith(\"refs/heads/\") or not oid.strip(\"0\"):\n            continue\n        if not check(sys.argv[1], target, oid):\n            passed = False\n    return passed\n\n\nif __name__ == \"__main__\":\n    sys.exit(0 if main() else 1)"
           }
         },
@@ -157,14 +163,14 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "harness/hooks/pre-push",
-            "start": 73,
-            "end": 86,
-            "text": "def main():\n    if sys.argv[1:] == [\"--check\"]:\n        target = git(\"symbolic-ref\", \"HEAD\").decode().strip()\n        return check(\"origin\", target, \"HEAD\")\n\n    # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。\n    passed = True\n    for line in sys.stdin:\n        _, oid, target, _ = line.split()\n        if not target.startswith(\"refs/heads/\") or not oid.strip(\"0\"):\n            continue\n        if not check(sys.argv[1], target, oid):\n            passed = False\n    return passed"
+            "start": 94,
+            "end": 110,
+            "text": "def main():\n    if sys.argv[1:2] == [\"--ci\"]:\n        return check_ci(sys.argv[2:])\n\n    if sys.argv[1:] == [\"--check\"]:\n        target = git(\"symbolic-ref\", \"HEAD\").decode().strip()\n        return check(\"origin\", target, \"HEAD\")\n\n    # HEAD と送信対象が異なる場合も、送信先ブランチごとに判定する。\n    passed = True\n    for line in sys.stdin:\n        _, oid, target, _ = line.split()\n        if not target.startswith(\"refs/heads/\") or not oid.strip(\"0\"):\n            continue\n        if not check(sys.argv[1], target, oid):\n            passed = False\n    return passed"
           }
         },
         {
           "kind": "text",
-          "text": "API で公開する場合は、現在のブランチでコミットした後に harness/hooks/pre-push --check を実行する。この経路でも同じ親設定を使う。CI がすべての公開を拒否する仕組みではない。"
+          "text": "API 経由でも、公開前は harness/hooks/pre-push --check で手元のコミットを検査できる。PR の更新後には、GitHub Actions が --ci と比較する二つのコミットを渡す。判定の規則は同じでも、実行する時点が異なる。"
         }
       ],
       "occurrences": [
@@ -173,13 +179,45 @@
           "text": "Git の送信と API 経由の公開で、検査の入口が異なる。"
         }
       ]
+    },
+    {
+      "id": "event",
+      "kind": "codebase",
+      "category": "GitHub Actions · 比較範囲",
+      "label": "なぜ二つの SHA を渡すのか",
+      "gist": "作業中のブランチに頼らず、PR が指定した二つのコミットを比較する。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "SHA はここではコミットを指す 40 桁の識別子。base は取り込み先、head は取り込む変更の先端を指す。CI でチェックアウトされた状態は、両方を試しにマージした結果の場合がある。そこでイベントから二つの識別子を明示して渡す。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": ".github/workflows/pr-size.yml",
+            "start": 21,
+            "end": 29,
+            "text": "      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2\n        with:\n          fetch-depth: 0\n          persist-credentials: false\n      - name: Measure changes from the PR merge base\n        env:\n          BASE_SHA: ${{ github.event.pull_request.base.sha }}\n          HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n        run: python3 harness/hooks/pre-push --ci \"$BASE_SHA\" \"$HEAD_SHA\""
+          }
+        },
+        {
+          "kind": "text",
+          "text": "親の PR が 300 行で子が 150 行なら、子の取り込み先を親にすると 150 行だけを測れる。親の指定を main に変えると再計測し、親がまだ未マージなら 450 行で検査が失敗する。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": ".github/workflows/pr-size.yml",
+          "text": "PR の情報を環境変数に入れ、比較先、変更元の順で渡す。"
+        }
+      ]
     }
   ],
   "concepts": [
     {
       "path": "harness/hooks/pre-push",
-      "name": "送信前の検査",
-      "role": "送信予定の差分を分類して Git に合否を伝える。"
+      "name": "差分の集計と上限の判定",
+      "role": "ローカルと CI に共通する分類・合計・警告・拒否の規則をまとめる。"
     },
     {
       "path": "harness/tests/test_pr_size.py",
@@ -195,6 +233,11 @@
       "path": "AGENTS.md",
       "name": "AI の作業手順",
       "role": "実装前の分割計画と公開前の検査を指示する。"
+    },
+    {
+      "path": ".github/workflows/pr-size.yml",
+      "name": "PR の変更量を測る CI",
+      "role": "PR の比較先と変更元を特定し、二つのコミットを検査に渡す。"
     }
   ],
   "suites": [
@@ -415,6 +458,72 @@
         "start": 111,
         "end": 124,
         "text": "    def test_same_named_tag_keeps_the_configured_parent(self):\n        self.write(\"parent.rs\", 300)\n        self.commit()\n        self.git(\"push\", \"origin\", \"HEAD:refs/heads/parent\")\n        self.git(\"tag\", \"feature/topic\")\n        self.git(\"config\", \"branch.feature/topic.prBase\", \"parent\")\n        self.write(\"child.rs\", 150)\n        self.commit()\n        expected = \"feature/topic (base: origin/parent) 実装・設定 150行\"\n        manual = subprocess.run([HOOKS / \"pre-push\", \"--check\"], cwd=self.root,\n                                text=True, capture_output=True)\n        self.assertEqual(manual.returncode, 0, manual.stderr)\n        self.assertIn(expected, manual.stderr)\n        self.assertIn(expected, self.git(\"push\", \"origin\", \"HEAD:refs/heads/feature/topic\"))"
+      }
+    },
+    {
+      "id": "detached",
+      "suite": "push",
+      "name": "test_ci_uses_event_commits_on_detached_head",
+      "techniques": [
+        "state"
+      ],
+      "why": "CI で選択しているコミットによって差分が変わらないことを確認する。",
+      "given": "親で 300 行、子で 150 行追加した後に main のコミットへ移動する。",
+      "when": "同じ子を親基準と main 基準で検査する。",
+      "then": "親からは 150 行で警告なし。main からは 450 行で失敗する。",
+      "targets": [
+        "harness/hooks/pre-push"
+      ],
+      "commit": "76e955cf3daa2e3d1d128ed634dafcfce0884b3a",
+      "excerpt": {
+        "path": "harness/tests/test_pr_size.py",
+        "start": 135,
+        "end": 146,
+        "text": "    def test_ci_uses_event_commits_on_detached_head(self):\n        self.write(\"parent.rs\", 300)\n        self.commit()\n        parent = self.sha(\"HEAD\")\n        self.write(\"child.rs\", 150)\n        self.commit()\n        child = self.sha(\"HEAD\")\n        self.git(\"switch\", \"--detach\", \"main\")\n        output = self.ci(parent, child)\n        self.assertIn(\"実装・設定 150行\", output)\n        self.assertNotIn(\"::warning::\", output)\n        self.assertIn(\"::error::\", self.ci(self.sha(\"main\"), child, ok=False))"
+      }
+    },
+    {
+      "id": "annotations",
+      "suite": "push",
+      "name": "test_ci_warns_at_400_and_fails_at_401",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "フックと同じ境界を CI でも使い、テストの追加を妨げない。",
+      "given": "テスト 500 行と実装 400 行を追加する。",
+      "when": "一度検査した後、実装だけ 1 行増やして再検査する。",
+      "then": "400 行では警告付きの成功、401 行ではエラー付きの失敗になる。",
+      "targets": [
+        "harness/hooks/pre-push"
+      ],
+      "commit": "76e955cf3daa2e3d1d128ed634dafcfce0884b3a",
+      "excerpt": {
+        "path": "harness/tests/test_pr_size.py",
+        "start": 148,
+        "end": 156,
+        "text": "    def test_ci_warns_at_400_and_fails_at_401(self):\n        base = self.sha(\"main\")\n        self.write(\"code.rs\", 400)\n        self.write(\"tests.rs\", 500)\n        self.commit()\n        self.assertIn(\"::warning::\", self.ci(base, self.sha(\"HEAD\")))\n        self.write(\"code.rs\", 401)\n        self.commit()\n        self.assertIn(\"::error::\", self.ci(base, self.sha(\"HEAD\"), ok=False))"
+      }
+    },
+    {
+      "id": "absent",
+      "suite": "push",
+      "name": "test_ci_rejects_missing_event_commits",
+      "techniques": [
+        "error"
+      ],
+      "why": "比較できないときに誤って変更なしと判定するのを防ぐ。",
+      "given": "変更元には実在するコミットを指定する。",
+      "when": "比較先に空文字と存在しない識別子をそれぞれ渡す。",
+      "then": "どちらもエラーを表示して失敗する。",
+      "targets": [
+        "harness/hooks/pre-push"
+      ],
+      "commit": "76e955cf3daa2e3d1d128ed634dafcfce0884b3a",
+      "excerpt": {
+        "path": "harness/tests/test_pr_size.py",
+        "start": 158,
+        "end": 161,
+        "text": "    def test_ci_rejects_missing_event_commits(self):\n        for base in (\"\", \"0\" * 40):\n            with self.subTest(base=base):\n                self.assertIn(\"::error::\", self.ci(base, self.sha(\"HEAD\"), ok=False))"
       }
     }
   ],
@@ -735,6 +844,155 @@
           "start": 119,
           "end": 124,
           "text": "手動検査が成功し、続く送信も同じ親と 150 行を表示することを検証する。送信先はブランチの完全な名前を指定する。"
+        }
+      ]
+    },
+    {
+      "sha": "76e955cf3daa2e3d1d128ed634dafcfce0884b3a",
+      "phase": "core",
+      "role": "PR 更新後にも同じ上限を検査する",
+      "why": "GitHub API で直接ブランチを更新した場合も、PR のレビュー範囲を自動で測るため。",
+      "notes": [
+        {
+          "path": ".github/workflows/pr-size.yml",
+          "side": "new",
+          "start": 1,
+          "end": 6,
+          "text": "PR の作成、再オープン、追加の push、比較先を含む編集をきっかけにする。変更ファイルの種類で対象を絞らず、親の変更後も再評価する。"
+        },
+        {
+          "path": ".github/workflows/pr-size.yml",
+          "side": "new",
+          "start": 8,
+          "end": 13,
+          "text": "リポジトリの読み取りだけを許可する。同じ PR で更新が続いたときは古い検査を取り消し、別の PR には影響を与えない。"
+        },
+        {
+          "path": ".github/workflows/pr-size.yml",
+          "side": "new",
+          "start": 15,
+          "end": 20,
+          "text": "結果の名前を PR size check に固定する。レビュー担当者がチェック一覧で識別でき、必要な場合はブランチの必須チェックに指定できる。"
+        },
+        {
+          "path": ".github/workflows/pr-size.yml",
+          "side": "new",
+          "start": 21,
+          "end": 24,
+          "text": "公式の取得処理を特定のコミットに固定する。共通祖先を探すため履歴を取得し、後続処理のために認証情報を残さない。"
+        },
+        {
+          "path": ".github/workflows/pr-size.yml",
+          "side": "new",
+          "start": 25,
+          "end": 29,
+          "text": "PR の取り込み先と変更元の識別子をイベントから受け取り、シェルでそれぞれを一つの引数として渡す。検査の終了状態がそのままジョブの合否になる。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 4,
+          "end": 4,
+          "text": "入力された識別子の長さと文字種を確かめるため、Python 標準の正規表現を使用する。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 63,
+          "end": 63,
+          "text": "送信前の検査では、これまでどおりブランチ名と比較先を含む表示を組み立て、共通の判定に渡す。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 66,
+          "end": 70,
+          "text": "CI の引数が 40 桁の十六進数二つかを検査する。空の比較先を渡して Git が手元のコミットで補完する事態を防ぐ。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 71,
+          "end": 77,
+          "text": "PR から渡された順に比較先と変更元を取り出して差分を数える。履歴が足りなければ失敗し、取得できたときだけ共通の判定へ進む。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 80,
+          "end": 83,
+          "text": "ローカルと CI の両方で同じ集計結果の内訳を表示する。判定に使うのは実装と設定の合計だけ。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 85,
+          "end": 86,
+          "text": "上限を超えたら CI のログにエラーの目印を付け、失敗を返す。通常の push の場合は端末用の表示を維持する。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 89,
+          "end": 90,
+          "text": "警告の範囲では CI に警告の目印だけを付ける。処理は成功で終わるため、400 行までは先に進める。"
+        },
+        {
+          "path": "harness/hooks/pre-push",
+          "side": "new",
+          "start": 95,
+          "end": 96,
+          "text": "CI 専用の引数を最初に識別する。ブランチ名の検索や Git フックの標準入力を使わず、二つの識別子で判定できる。"
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "side": "new",
+          "start": 126,
+          "end": 133,
+          "text": "一時リポジトリの実際のコミットを識別子に変換し、CI と同じ引数で検査を呼ぶ。標準入力を閉じた状態で終了コードと通知内容を確かめる。"
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "side": "new",
+          "start": 135,
+          "end": 146,
+          "text": "親と子の履歴を作り、作業場所は別のコミットに移す。比較先だけを替えて検査し、親の分を含む場合だけ拒否されることを確認する。"
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "side": "new",
+          "start": 148,
+          "end": 156,
+          "text": "500 行のテストを含むまま実装を 400 行から 401 行に増やし、警告付きの成功からエラー付きの失敗に切り替わることを確認する。"
+        },
+        {
+          "path": "harness/tests/test_pr_size.py",
+          "side": "new",
+          "start": 158,
+          "end": 161,
+          "text": "入力が空の場合と形式は正しくても Git に存在しない場合を試す。どちらの経路も CI にエラーが届くことを確かめる。"
+        }
+      ]
+    },
+    {
+      "sha": "086ddb29c01a9487b6faf9146b7695bfda1f1f18",
+      "phase": "fin",
+      "role": "検査とマージの条件を説明する",
+      "why": "送信前に働くフックと更新後の CI のどちらで検出したのか判断できるようにする。",
+      "notes": [
+        {
+          "path": "README.md",
+          "side": "new",
+          "start": 48,
+          "end": 52,
+          "text": "フックが呼ばれない API 経由でも PR の更新後に検査されることと、親に積む場合の比較先を明示する。"
+        },
+        {
+          "path": "README.md",
+          "side": "new",
+          "start": 54,
+          "end": 56,
+          "text": "行数ごとの結果と比較に失敗したときの挙動を案内する。失敗時にマージを禁止するにはブランチ側で必須化が必要と説明する。"
         }
       ]
     }
