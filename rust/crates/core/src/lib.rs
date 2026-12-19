@@ -19,7 +19,7 @@
 //! PDF 読み込み時の復号は未実装。
 //! `file` はヘッダ解析と startxref の末尾スキャンを提供する。
 //! `filter` は ASCII85、ASCIIHex、Flate、LZW、RunLength の展開と Predictor（PNG / TIFF）の適用を提供する。
-//! 他のフィルタは後続 PR で追加する。
+//! 最終段の DCT、JPX、CCITTFax、JBIG2 は符号化したまま利用側に渡せる。
 //! `xref` は xref エントリとテーブルの表現に加え、従来型 xref テーブルと相互参照ストリームの解析、
 //! トレイラの解析を提供する。
 //! `/Prev` チェーン走査・オブジェクトストリーム内の参照解決にも対応する。
