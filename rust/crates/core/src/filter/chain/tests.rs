@@ -3,6 +3,7 @@ use crate::parser::Parser;
 
 mod ascii_hex;
 mod decode;
+mod image;
 mod lzw;
 mod parse;
 

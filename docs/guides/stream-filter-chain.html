@@ -148,6 +148,7 @@
       <a href="#ascii85"><span>06</span>ASCII85 の5文字と4バイト</a>
       <a href="#asciihex"><span>07</span>ASCIIHex の2桁と1バイト</a>
       <a href="#runlength"><span>08</span>RunLength の長さバイト</a>
+      <a href="#image"><span>09</span>画像を渡すタイミング</a>
     </nav>
   </aside>
   <main id="top"><div class="wrap">
@@ -221,7 +222,7 @@
       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>
       <p>PNG 予測子の行タグは復元結果に含まれないので、Flate・LZW の展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>
       <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>
-      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、ASCIIHex、Flate、LZW、RunLength です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>
+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、ASCIIHex、Flate、LZW、RunLength です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。最終段が画像の場合は、<a href="#image">符号化された画像をそのまま受け取る</a>こともできます。</p>
     </section>
     <section class="section" id="lzw">
       <div class="section-heading"><span class="number">05</span><h2>LZW の辞書と符号幅</h2></div>
@@ -330,6 +331,32 @@
         <div class="note error"><strong>入力が途中で尽きたら</strong><code>01 41</code> はリテラルが1バイト不足し、<code>FE</code> だけなら繰り返す値が不足します。<code>00 41</code> は run 自体が完成していても、終端が欠けているので pdfmod はエラーを返します。</div>
         <div class="note"><strong>出力上限は累計で判定</strong>表の例で上限が5なら成功し、4なら C の run を書き込む前に失敗します。終端だけの入力は上限0でも成功し、出力は空になります。</div>
       </div>
+    </section>
+    <section class="section" id="image">
+      <div class="section-heading"><span class="number">09</span><h2>画像を渡すタイミング</h2></div>
+      <p>写真を画像オブジェクト（Image XObject）として配置したページでは、写真のデータと「ここに写真を描く」という命令が別のストリームに入っています。ページを調べるだけなら、写真を一つひとつ画素に戻す必要はありません。</p>
+      <p>次は画像のストリーム辞書から抜き出した例です。書き手は写真を JPEG に圧縮し、その JPEG をさらに Flate で圧縮しました。読み手は配列の左から処理します。</p>
+      <pre><code><span class="syntax">&lt;&lt;</span>
+  <span class="key">/Subtype</span>     <span class="key">/Image</span>
+  <span class="key">/Filter</span>      <span class="syntax">[</span><span class="key">/FlateDecode</span> <span class="key">/DCTDecode</span><span class="syntax">]</span>
+  <span class="key">/DecodeParms</span> <span class="syntax">[</span><span class="value">null</span> <span class="syntax">&lt;&lt;</span> <span class="key">/ColorTransform</span> <span class="value">1</span> <span class="syntax">&gt;&gt;]</span>
+<span class="syntax">&gt;&gt;</span></code></pre>
+      <div class="card">
+        <div class="card-label">JPEG のバイト列を取り出すまで</div>
+        <div class="flow" role="group" aria-label="Flate だけを展開し、JPEG のデコードを利用側に任せる流れ">
+          <div class="flow-box"><strong>PDF に格納されたデータ</strong>まだ Flate で圧縮されている</div>
+          <div class="flow-arrow">↓ 第1段を展開する</div>
+          <div class="flow-box primary"><strong>pdfmod が返す3点</strong>方式は DCT（JPEG）<br>データは JPEG のバイト列<br>設定は <code>&lt;&lt; /ColorTransform 1 &gt;&gt;</code></div>
+          <div class="flow-arrow">↓ 表示するときだけ利用側でデコードする</div>
+          <div class="flow-box secondary"><strong>画素の色の値</strong>画像を表示するために使う</div>
+        </div>
+      </div>
+      <p>第1段の <code>null</code> は Flate に設定がないことを示します。第2段の <code>/ColorTransform 1</code> は JPEG の色変換の指定です。pdfmod はこの辞書をそのまま渡し、省略や <code>null</code> の場合は <code>None</code> を返します。</p>
+      <div class="grid">
+        <div class="note"><strong>画像だけならコピーも不要</strong><code>/Filter /DCTDecode</code> なら、すでに JPEG の形なので入力を借用できます。JPEG 2000（JPX）、CCITT Fax、JBIG2 も同じ扱いです。画像自体の検証は利用側が行います。</div>
+        <div class="note error"><strong>順番を逆にしたらどうなる？</strong><code>[/DCTDecode /FlateDecode]</code> では第2段が必要とするのは JPEG を展開した結果です。pdfmod は画素を作らないため、第1段で <code>ImageNotFinal</code> を返します。</div>
+      </div>
+      <p>Rust の <code>FilterChain::decode_or_preserve_image</code> は、画像を保持したときに <code>FilterOutput::Image</code>、全段を展開できたときに <code>FilterOutput::Decoded</code> を返します。相互参照表やオブジェクトストリームは全段の展開が必要なので、従来の <code>decode</code> と同様に画像段を拒否します。</p>
     </section>
   </div></main>
 </body>
