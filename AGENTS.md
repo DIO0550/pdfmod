@@ -45,6 +45,10 @@ PR作成・振る舞いが変わるpush・reopen時は [PR解説の作成手順]
 
 ## コミット
 
+実装前に責務ごとの PR 分割を計画し、テストは対象の実装と一緒にする。
+公開前は GitHub API 経由でも [変更量の検査](README.md) を `harness/hooks/pre-push --check` で行う。
+上限を超えたら PR を分割し、依存する PR では親ブランチを比較先に設定して再検査する。
+
 コミットする前に [commit](.agents/skills/commit/SKILL.md) スキルを読み、絵文字+タグ形式（`✨ [New Feature]:` 等）で書く。
 
 ## 開発スキル
