@@ -1,0 +1,320 @@
+{
+  "version": 2,
+  "pr": 818,
+  "headBranch": "feature/664-image-filters",
+  "baseBranch": "main",
+  "mergeBase": "f6db1650fc465548db039c82cb60bd0a0a976894",
+  "head": "7c06edf76daf212149b4e7686281350b3430808d",
+  "groups": [
+    {
+      "label": "Rust",
+      "files": [
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 105,
+          "deletions": 13,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 28,
+          "deletions": 7,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "rust/crates/core/src/document/tests/contents.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 43,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/document.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/chain.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 29,
+          "deletions": 23,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/chain.rs"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 148,
+          "deletions": 0,
+          "changed": true,
+          "target": "rust/crates/core/src/filter/chain.rs"
+        }
+      ]
+    },
+    {
+      "label": "PDF 仕様の解説",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "changed": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 28,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "仕様・設計",
+      "files": [
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 4,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "rust/crates/core/src/document/tests/contents.rs",
+        "name": "reads_page_contents_after_preserving_an_image_xobject"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "name": "borrows_image_bytes_and_preserves_each_encoding"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "name": "distinguishes_decoded_data_from_unknown_filters"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "name": "inflates_only_the_prefix_and_keeps_dct_parameters"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "name": "rejects_nonfinal_images_in_order_even_before_another_image"
+      },
+      {
+        "file": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "name": "returns_original_image_dictionary_including_indirect_references"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "rust/crates/core/src/document/tests/contents.rs",
+      "rust/crates/core/src/filter/chain.rs",
+      "rust/crates/core/src/filter/chain/decoder.rs",
+      "rust/crates/core/src/filter/chain/error.rs",
+      "rust/crates/core/src/filter/chain/tests.rs",
+      "rust/crates/core/src/filter/chain/tests/decode.rs",
+      "rust/crates/core/src/filter/chain/tests/image.rs",
+      "rust/crates/core/src/lib.rs"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-19T23:34:10+09:00",
+      "subject": "✨ [New Feature]: #664 最終段の画像を符号化したまま返す",
+      "body": "- 画像の方式、バイト列、未解釈の設定をまとめて返す入口を追加する\n- 前段だけを順に展開し、途中の画像段には段番号と原因を返す\n- 4方式、出力上限、エラー順、同じページの描画命令の取得を検証する\n\n背景:\n画像を画素に戻さずにページの他の内容を調べたい。\n\n採用理由:\n既存の展開処理に渡す範囲を絞れば、前段の出力制限を保ち、\n単独の画像は入力からコピーせずに返せる。\n\n影響とトレードオフ:\ndecode の戻り値は維持する。FilterStageError の網羅的な match には\nImageNotFinal の分岐が必要になる。\n\n代替案:\n展開済みのバイト列として画像を返すと xref で誤読しうる。\n\n参考:\nISO 32000-1 §7.4、docs/specs/07_compression_filters.md",
+      "files": [
+        {
+          "path": "rust/crates/core/src/document/tests/contents.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 43,
+          "deletions": 0,
+          "patch": "@@ -83,3 +83,46 @@ fn reports_invalid_contents_and_array_element_positions() {\n         );\n     }\n }\n+\n+#[test]\n+fn reads_page_contents_after_preserving_an_image_xobject() {\n+    use crate::byte_offset::ByteOffset;\n+    use crate::filter::chain::{FilterChain, FilterOutput, ImageEncoding};\n+\n+    let mut pdf = PdfFixture::one_page(\"/Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R\");\n+    // 1 行の白い画素を Group 4 で符号化し、ASCIIHex で格納する。\n+    pdf.object(\n+        \"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray\n+        /BitsPerComponent 1 /Length 3 /Filter [/ASCIIHexDecode /CCITTFaxDecode]\n+        /DecodeParms [null << /K -1 /Columns 1 /Rows 1 /EndOfBlock false >>] >>\n+stream\n+80>\n+endstream\",\n+    );\n+    pdf.object(\"<< /Length 10 >>\\nstream\\nq /Im Do Q\\nendstream\");\n+    let data = pdf.finish(\"\");\n+    let mut document = PdfDocument::open(&data).unwrap();\n+    let page = document.page(0.into()).unwrap().unwrap();\n+    let images = page\n+        .resources()\n+        .get(b\"XObject\".as_slice())\n+        .unwrap()\n+        .as_dictionary()\n+        .unwrap();\n+    let reference = images\n+        .get(b\"Im\".as_slice())\n+        .unwrap()\n+        .as_reference()\n+        .unwrap();\n+    let object = document.resolve(reference).unwrap();\n+    let image = object.as_stream().unwrap();\n+    let chain = FilterChain::from_dictionary(image.dictionary()).unwrap();\n+    let output = chain\n+        .decode_or_preserve_image(image.data(), ByteOffset::new(0), 1)\n+        .unwrap();\n+    assert!(\n+        matches!(output, FilterOutput::Image { encoding: ImageEncoding::CcittFax, data, .. } if data.as_ref() == [0x80])\n+    );\n+    let streams = document.content_streams(&page).unwrap();\n+    assert_eq!(streams[0].as_stream().unwrap().data(), b\"q /Im Do Q\");\n+}",
+          "patchLines": 47,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 105,
+          "deletions": 13,
+          "patch": "@@ -12,7 +12,7 @@ use crate::object::indirect_ref::IndirectRef;\n use crate::object::name::PdfName;\n use crate::object::pdf_object::PdfObject;\n \n-use decoder::{DecodeLimits, StageDecoder};\n+use decoder::{DecodeLimits, FilterKind};\n use error::{FilterError, FilterStageError};\n \n /// フィルタ出力の既定上限（段ごとに 100 MiB）。\n@@ -21,10 +21,40 @@ pub const DEFAULT_STAGE_OUTPUT_LIMIT: usize = 100 * 1024 * 1024;\n /// 1 ストリームの展開段数の上限。\n pub const MAX_FILTER_STAGES: usize = 16;\n \n+/// 最終段のフィルタ名が示す画像の符号化方式。画像自体の妥当性は利用側で検証する。\n+#[derive(Debug, Clone, Copy, PartialEq, Eq)]\n+pub enum ImageEncoding {\n+    /// `/DCTDecode`（JPEG）。\n+    Dct,\n+    /// `/JPXDecode`（JPEG 2000）。\n+    Jpx,\n+    /// `/CCITTFaxDecode`（CCITT Group 3 / 4）。\n+    CcittFax,\n+    /// `/JBIG2Decode`（JBIG2）。\n+    Jbig2,\n+}\n+\n+/// すべての段を展開した結果と、最後の画像デコードを利用側に委ねる結果を区別する。\n+#[derive(Debug)]\n+pub enum FilterOutput<'input, 'dict> {\n+    /// フィルタがなければ入力を借用する。\n+    Decoded(Cow<'input, [u8]>),\n+    /// 最終段の画像フィルタを適用する直前の状態。\n+    Image {\n+        /// 利用側で選択するデコーダの種類。\n+        encoding: ImageEncoding,\n+        /// 単独なら入力を借用し、前段があればその展開結果を引き継ぐ。\n+        data: Cow<'input, [u8]>,\n+        /// 画像段の未解釈の辞書。省略または `null` なら `None`。\n+        params: Option<&'dict PdfDictionary>,\n+    },\n+}\n+\n /// 1 個のフィルタ名と、そのフィルタにだけ渡すパラメータ。\n #[derive(Debug)]\n pub struct FilterStage<'a> {\n     name: &'a PdfName,\n+    kind: FilterKind,\n     params: Option<&'a PdfDictionary>,\n }\n \n@@ -59,7 +89,11 @@ impl<'a> FilterStage<'a> {\n             Some(PdfObject::Dictionary(dict)) => Some(dict),\n             Some(other) => return Err(FilterError::InvalidDecodeParmsType(other.kind())),\n         };\n-        Ok(Self { name, params })\n+        Ok(Self {\n+            name,\n+            kind: FilterKind::for_name(name),\n+            params,\n+        })\n     }\n }\n \n@@ -137,7 +171,47 @@ impl<'a> FilterChain<'a> {\n         Ok(values)\n     }\n \n-    /// フィルタを配列順に適用する。フィルタがなければ入力を借用したまま返す。\n+    fn stages(&self) -> &[FilterStage<'a>] {\n+        match self {\n+            Self::Unfiltered => &[],\n+            Self::Name(stage) => std::slice::from_ref(stage),\n+            Self::Array(stages) => stages.as_slice(),\n+        }\n+    }\n+\n+    /// 最終段が画像ならその手前まで展開し、符号化方式・バイト列・設定を返す。\n+    /// 中間の画像段、未知の名前、展開の失敗や上限超過は段番号付きのエラーになる。\n+    pub fn decode_or_preserve_image<'input>(\n+        &self,\n+        input: &'input [u8],\n+        position: ByteOffset,\n+        max_stage_output: usize,\n+    ) -> Result<FilterOutput<'input, 'a>, FilterError> {\n+        let Some((stage, prefix)) = self.stages().split_last() else {\n+            return Ok(FilterOutput::Decoded(Cow::Borrowed(input)));\n+        };\n+        let FilterKind::Image(encoding) = stage.kind else {\n+            return self\n+                .decode(input, position, max_stage_output)\n+                .map(FilterOutput::Decoded);\n+        };\n+        let data = self.decode_stages(\n+            prefix,\n+            input,\n+            position,\n+            DecodeLimits::new(max_stage_output, max_stage_output),\n+            |_| Ok(None),\n+            std::convert::identity,\n+        )?;\n+        Ok(FilterOutput::Image {\n+            encoding,\n+            data,\n+            params: stage.params(),\n+        })\n+    }\n+\n+    /// 全段の展開が必要な場合に使う。画像の保持を許す場合は [`Self::decode_or_preserve_image`] を使う。\n+    /// フィルタがなければ入力を借用し、画像フィルタは最終段でもエラーにする。\n     /// 未対応フィルタ・不正データ・段ごとの出力上限超過はエラーを返す。\n     pub fn decode<'input>(\n         &self,\n@@ -172,15 +246,39 @@ impl<'a> FilterChain<'a> {\n         position: ByteOffset,\n         max_stage_output: usize,\n         max_final_output: usize,\n-        mut resolve: impl FnMut(IndirectRef) -> Result<Option<Rc<PdfObject>>, E>,\n+        resolve: impl FnMut(IndirectRef) -> Result<Option<Rc<PdfObject>>, E>,\n         map_filter_error: impl Fn(FilterError) -> E,\n     ) -> Result<Cow<'input, [u8]>, E> {\n-        self.decode_with(\n+        self.decode_stages(\n+            self.stages(),\n             input,\n+            position,\n             DecodeLimits::new(max_stage_output, max_final_output),\n+            resolve,\n+            map_filter_error,\n+        )\n+    }\n+\n+    fn decode_stages<'input, E>(\n+        &self,\n+        stages: &[FilterStage<'a>],\n+        input: &'input [u8],\n+        position: ByteOffset,\n+        limits: DecodeLimits,\n+        mut resolve: impl FnMut(IndirectRef) -> Result<Option<Rc<PdfObject>>, E>,\n+        map_filter_error: impl Fn(FilterError) -> E,\n+    ) -> Result<Cow<'input, [u8]>, E> {\n+        Self::decode_with(\n+            stages,\n+            input,\n+            limits,\n             &map_filter_error,\n             |index, stage, data, limits| {\n-                let decoder = StageDecoder::for_name(stage.name());\n+                // 画像段を取り分けた場合も、段の位置は元の /Filter で判定する。\n+                let decoder = stage\n+                    .kind\n+                    .decoder(index == self.stages().len())\n+                    .map_err(|cause| map_filter_error(stage.error_at(index, cause)))?;\n                 let params = stage.params();\n                 let resolved = match decoder.early_change_reference(params) {\n                     Some(reference) => resolve(reference)?,\n@@ -194,18 +292,12 @@ impl<'a> FilterChain<'a> {\n     }\n \n     fn decode_with<'input, E>(\n-        &self,\n+        stages: &[FilterStage<'a>],\n         input: &'input [u8],\n         limits: DecodeLimits,\n         map_filter_error: impl Fn(FilterError) -> E,\n         mut decode_stage: impl FnMut(usize, &FilterStage<'_>, &[u8], DecodeLimits) -> Result<Vec<u8>, E>,\n     ) -> Result<Cow<'input, [u8]>, E> {\n-        let stages = match self {\n-            Self::Unfiltered => &[][..],\n-            Self::Name(stage) => std::slice::from_ref(stage),\n-            Self::Array(stages) => stages.as_slice(),\n-        };\n-\n         let mut data = Cow::Borrowed(input);\n         let mut stages = (1..).zip(stages).peekable();\n         while let Some((index, stage)) = stages.next() {",
+          "patchLines": 175,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 28,
+          "deletions": 7,
+          "patch": "@@ -1,6 +1,7 @@\n //! 展開順とは独立した、各フィルタの選択とデコード。\n \n use super::error::FilterStageError;\n+use super::ImageEncoding;\n use crate::byte_offset::ByteOffset;\n use crate::filter::ascii85;\n use crate::filter::ascii_hex;\n@@ -69,27 +70,48 @@ impl DecodeLimits {\n     }\n }\n \n+#[derive(Debug)]\n pub(super) enum StageDecoder {\n     Ascii85,\n     AsciiHex,\n     Flate,\n     Lzw,\n     RunLength,\n+}\n+\n+#[derive(Debug)]\n+pub(super) enum FilterKind {\n+    Decode(StageDecoder),\n+    Image(ImageEncoding),\n     Unsupported,\n }\n \n-impl StageDecoder {\n+impl FilterKind {\n     pub(super) fn for_name(name: &PdfName) -> Self {\n         match name.as_bytes() {\n-            b\"ASCII85Decode\" => Self::Ascii85,\n-            b\"ASCIIHexDecode\" => Self::AsciiHex,\n-            b\"FlateDecode\" => Self::Flate,\n-            b\"LZWDecode\" => Self::Lzw,\n-            b\"RunLengthDecode\" => Self::RunLength,\n+            b\"ASCII85Decode\" => Self::Decode(StageDecoder::Ascii85),\n+            b\"ASCIIHexDecode\" => Self::Decode(StageDecoder::AsciiHex),\n+            b\"FlateDecode\" => Self::Decode(StageDecoder::Flate),\n+            b\"LZWDecode\" => Self::Decode(StageDecoder::Lzw),\n+            b\"RunLengthDecode\" => Self::Decode(StageDecoder::RunLength),\n+            b\"DCTDecode\" => Self::Image(ImageEncoding::Dct),\n+            b\"JPXDecode\" => Self::Image(ImageEncoding::Jpx),\n+            b\"CCITTFaxDecode\" => Self::Image(ImageEncoding::CcittFax),\n+            b\"JBIG2Decode\" => Self::Image(ImageEncoding::Jbig2),\n             _ => Self::Unsupported,\n         }\n     }\n \n+    pub(super) fn decoder(&self, is_final: bool) -> Result<&StageDecoder, FilterStageError> {\n+        match self {\n+            Self::Decode(decoder) => Ok(decoder),\n+            Self::Image(_) if !is_final => Err(FilterStageError::ImageNotFinal),\n+            Self::Image(_) | Self::Unsupported => Err(FilterStageError::Unsupported),\n+        }\n+    }\n+}\n+\n+impl StageDecoder {\n     pub(super) fn early_change_reference(\n         &self,\n         params: Option<&PdfDictionary>,\n@@ -138,7 +160,6 @@ impl StageDecoder {\n             Self::RunLength => {\n                 run_length::decode(input, limits.output()).map_err(FilterStageError::RunLength)\n             }\n-            Self::Unsupported => Err(FilterStageError::Unsupported),\n         }\n     }\n }",
+          "patchLines": 71,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 0,
+          "patch": "@@ -17,6 +17,7 @@ use crate::object::object_kind::ObjectKind;\n /// fn category(error: &FilterStageError) -> &'static str {\n ///     match error {\n ///         FilterStageError::Unsupported => \"unsupported\",\n+///         FilterStageError::ImageNotFinal => \"image before another filter\",\n ///         FilterStageError::Ascii85(_) => \"ascii85\",\n ///         FilterStageError::AsciiHex(_) => \"asciihex\",\n ///         FilterStageError::Flate(_) => \"flate\",\n@@ -32,6 +33,8 @@ use crate::object::object_kind::ObjectKind;\n pub enum FilterStageError {\n     /// 該当フィルタを実装していない。\n     Unsupported,\n+    /// 画像のデコード結果を次のフィルタに渡すことはできない。\n+    ImageNotFinal,\n     /// ASCII85 の展開に失敗した。\n     Ascii85(Ascii85Error),\n     /// ASCIIHex の展開に失敗した。",
+          "patchLines": 17,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 0,
+          "patch": "@@ -3,6 +3,7 @@ use crate::parser::Parser;\n \n mod ascii_hex;\n mod decode;\n+mod image;\n mod lzw;\n mod parse;\n ",
+          "patchLines": 8,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 29,
+          "deletions": 23,
+          "patch": "@@ -92,6 +92,12 @@ fn passes_input_through_without_allocating_when_no_filters_apply() {\n             chain.decode(b\"raw\", ByteOffset::new(0), 0).unwrap(),\n             Cow::Borrowed(b\"raw\")\n         ));\n+        assert!(matches!(\n+            chain\n+                .decode_or_preserve_image(b\"raw\", ByteOffset::new(0), 0)\n+                .unwrap(),\n+            FilterOutput::Decoded(Cow::Borrowed(b\"raw\"))\n+        ));\n     }\n }\n \n@@ -100,29 +106,29 @@ fn can_replace_stage_decoder_without_changing_chain_order_or_limits() {\n     let dict = dictionary(b\"<< /Filter [/First /Second] /DecodeParms [null << /Columns 4 >>] >>\");\n     let chain = FilterChain::from_dictionary(&dict).unwrap();\n     let mut called = 0;\n-    let error = chain\n-        .decode_with(\n-            b\"raw\",\n-            DecodeLimits::new(16, 4),\n-            std::convert::identity,\n-            |index, stage, input, limits| {\n-                called += 1;\n-                assert_eq!(index, called);\n-                if called == 1 {\n-                    assert_eq!(stage.name().as_bytes(), b\"First\");\n-                    assert_eq!(limits.output(), 16);\n-                    assert_eq!(input, b\"raw\");\n-                    assert!(stage.params().is_none());\n-                    return Ok(b\"first\".to_vec());\n-                }\n-                assert_eq!(stage.name().as_bytes(), b\"Second\");\n-                assert_eq!(limits.output(), 4);\n-                assert_eq!(input, b\"first\");\n-                assert!(stage.params().unwrap().get(b\"Columns\".as_slice()).is_some());\n-                Ok(b\"too long\".to_vec())\n-            },\n-        )\n-        .unwrap_err();\n+    let error = FilterChain::decode_with(\n+        chain.stages(),\n+        b\"raw\",\n+        DecodeLimits::new(16, 4),\n+        std::convert::identity,\n+        |index, stage, input, limits| {\n+            called += 1;\n+            assert_eq!(index, called);\n+            if called == 1 {\n+                assert_eq!(stage.name().as_bytes(), b\"First\");\n+                assert_eq!(limits.output(), 16);\n+                assert_eq!(input, b\"raw\");\n+                assert!(stage.params().is_none());\n+                return Ok(b\"first\".to_vec());\n+            }\n+            assert_eq!(stage.name().as_bytes(), b\"Second\");\n+            assert_eq!(limits.output(), 4);\n+            assert_eq!(input, b\"first\");\n+            assert!(stage.params().unwrap().get(b\"Columns\".as_slice()).is_some());\n+            Ok(b\"too long\".to_vec())\n+        },\n+    )\n+    .unwrap_err();\n     assert_eq!(called, 2);\n     assert_eq!(\n         error,",
+          "patchLines": 66,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "status": "A",
+          "oldPath": null,
+          "additions": 148,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,148 @@\n+use super::*;\n+\n+// JPEG の開始・終了マーカーだけ。画素への変換や画像の検証は利用側が行う。\n+static MARKERS: &[u8] = b\"\\xff\\xd8\\xff\\xd9\";\n+\n+#[test]\n+fn borrows_image_bytes_and_preserves_each_encoding() {\n+    for (source, expected) in [\n+        (b\"<< /Filter /DCTDecode >>\".as_slice(), ImageEncoding::Dct),\n+        (\n+            b\"<< /Filter [/JPXDecode] /DecodeParms [null] >>\",\n+            ImageEncoding::Jpx,\n+        ),\n+        (b\"<< /Filter /CCITTFaxDecode >>\", ImageEncoding::CcittFax),\n+        (b\"<< /Filter /JBIG2Decode >>\", ImageEncoding::Jbig2),\n+    ] {\n+        let dict = dictionary(source);\n+        let chain = FilterChain::from_dictionary(&dict).unwrap();\n+        let FilterOutput::Image {\n+            encoding,\n+            data: Cow::Borrowed(bytes),\n+            params: None,\n+        } = chain\n+            .decode_or_preserve_image(MARKERS, ByteOffset::new(0), 0)\n+            .unwrap()\n+        else {\n+            panic!(\"expected borrowed image without parameters\");\n+        };\n+        assert_eq!(encoding, expected);\n+        assert!(std::ptr::eq(bytes, MARKERS));\n+        // 完全な展開を要求する xref / ObjStm には画像を流さない。\n+        assert!(matches!(\n+            chain.decode(MARKERS, ByteOffset::new(0), 4),\n+            Err(FilterError::Stage {\n+                stage: 1,\n+                cause: FilterStageError::Unsupported,\n+                ..\n+            })\n+        ));\n+    }\n+}\n+\n+#[test]\n+fn returns_original_image_dictionary_including_indirect_references() {\n+    let dict = dictionary(b\"<< /Filter /JBIG2Decode /DecodeParms << /JBIG2Globals 9 0 R >> >>\");\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+    let FilterOutput::Image {\n+        params: Some(params),\n+        ..\n+    } = chain\n+        .decode_or_preserve_image(b\"data\", ByteOffset::new(0), 4)\n+        .unwrap()\n+    else {\n+        panic!(\"expected image parameters\");\n+    };\n+    let original = dict\n+        .get(b\"DecodeParms\".as_slice())\n+        .unwrap()\n+        .as_dictionary()\n+        .unwrap();\n+    assert!(std::ptr::eq(params, original));\n+    assert!(params\n+        .get(b\"JBIG2Globals\".as_slice())\n+        .unwrap()\n+        .as_reference()\n+        .is_some());\n+}\n+\n+#[test]\n+fn inflates_only_the_prefix_and_keeps_dct_parameters() {\n+    let dict = dictionary(\n+        b\"<< /Filter [/FlateDecode /DCTDecode] /DecodeParms [null << /ColorTransform 1 >>] >>\",\n+    );\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+    // zlib(MARKERS)\n+    let input = b\"\\x78\\x9c\\xfb\\x7f\\xe3\\xff\\x4d\\x00\\x09\\x5f\\x03\\xb0\";\n+    let FilterOutput::Image {\n+        encoding: ImageEncoding::Dct,\n+        data: Cow::Owned(bytes),\n+        params: Some(params),\n+    } = chain\n+        .decode_or_preserve_image(input, ByteOffset::new(0), 4)\n+        .unwrap()\n+    else {\n+        panic!(\"expected inflated JPEG and its parameters\");\n+    };\n+    assert_eq!(bytes, MARKERS);\n+    assert_eq!(\n+        params.get(b\"ColorTransform\".as_slice()),\n+        Some(&PdfObject::from(1))\n+    );\n+    assert!(matches!(\n+        chain.decode_or_preserve_image(input, ByteOffset::new(0), 3),\n+        Err(FilterError::Stage {\n+            stage: 1,\n+            cause: FilterStageError::Flate(_),\n+            ..\n+        })\n+    ));\n+}\n+\n+#[test]\n+fn rejects_nonfinal_images_in_order_even_before_another_image() {\n+    for source in [\n+        b\"<< /Filter [/ASCIIHexDecode /DCTDecode /FlateDecode] >>\".as_slice(),\n+        b\"<< /Filter [/ASCIIHexDecode /DCTDecode /JPXDecode] >>\",\n+    ] {\n+        let dict = dictionary(source);\n+        let chain = FilterChain::from_dictionary(&dict).unwrap();\n+        assert_eq!(\n+            chain\n+                .decode_or_preserve_image(b\"41>\", ByteOffset::new(0), 1)\n+                .unwrap_err(),\n+            FilterError::Stage {\n+                stage: 2,\n+                name: PdfName::from(\"DCTDecode\"),\n+                cause: FilterStageError::ImageNotFinal\n+            }\n+        );\n+        assert!(matches!(\n+            chain.decode_or_preserve_image(b\"Z>\", ByteOffset::new(0), 1),\n+            Err(FilterError::Stage {\n+                stage: 1,\n+                cause: FilterStageError::AsciiHex(_),\n+                ..\n+            })\n+        ));\n+    }\n+}\n+\n+#[test]\n+fn distinguishes_decoded_data_from_unknown_filters() {\n+    let dict = dictionary(b\"<< /Filter /ASCIIHexDecode >>\");\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+    assert!(\n+        matches!(chain.decode_or_preserve_image(b\"41>\", ByteOffset::new(0), 1).unwrap(),\n+        FilterOutput::Decoded(bytes) if bytes.as_ref() == b\"A\")\n+    );\n+    let dict = dictionary(b\"<< /Filter /Other >>\");\n+    let chain = FilterChain::from_dictionary(&dict).unwrap();\n+    assert!(matches!(\n+        chain.decode_or_preserve_image(b\"data\", ByteOffset::new(0), 4),\n+        Err(FilterError::Stage {\n+            cause: FilterStageError::Unsupported,\n+            ..\n+        })\n+    ));\n+}",
+          "patchLines": 149,
+          "truncated": false
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -19,7 +19,7 @@\n //! PDF 読み込み時の復号は未実装。\n //! `file` はヘッダ解析と startxref の末尾スキャンを提供する。\n //! `filter` は ASCII85、ASCIIHex、Flate、LZW、RunLength の展開と Predictor（PNG / TIFF）の適用を提供する。\n-//! 他のフィルタは後続 PR で追加する。\n+//! 最終段の DCT、JPX、CCITTFax、JBIG2 は符号化したまま利用側に渡せる。\n //! `xref` は xref エントリとテーブルの表現に加え、従来型 xref テーブルと相互参照ストリームの解析、\n //! トレイラの解析を提供する。\n //! `/Prev` チェーン走査・オブジェクトストリーム内の参照解決にも対応する。",
+          "patchLines": 9,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "7c06edf76daf212149b4e7686281350b3430808d",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-19T23:34:23+09:00",
+      "subject": "📝 [Doc]: #664 画像の受け渡しとフィルタの順序を図解する",
+      "body": "- 画像4方式の扱いを仕様書とガイドに反映する\n- Flate と JPEG を重ねた例で設定とバイト列の対応を示す\n\n背景:\nCCITT と JBIG2 も利用側でデコードする方針を明確にしたい。\n\n採用理由:\n順番を入れ替えると次の段に必要なデータが変わるため、\n正常な順と途中で止まる順を同じ例で説明する。\n\n影響とトレードオフ:\n既存の多段フィルタ解説から画像の節を直接参照できる。",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -19,7 +19,7 @@ PDF機能の実装に合わせて、仕様の読み方と実装の振る舞い\n | [暗号化辞書](encryption-dictionary.html) | Standard の6組と方式ごとの型・生成処理、crypt filter と Identity、鍵長の単位正規化、符号なし権限、未対応辞書の保持、間接参照と解析の境界、旧形式のMD5とRC4、リビジョン6のSHA-2、AESのIV・パディング・権限ブロック、[R2〜R4のファイル暗号鍵導出](encryption-dictionary.html#legacy-file-key)、[R5・R6のファイル暗号鍵と権限検証](encryption-dictionary.html#aes256-file-key)、[パスワード認証（Algorithm 6 / 7 / 11 / 12）と役割判定](encryption-dictionary.html#password-auth)、[オブジェクトの復号鍵と認証済みResolverへの適用（Algorithm 1 / 1.A）](encryption-dictionary.html#object-key)、[TypeScriptの暗号処理](encryption-dictionary.html#ts-crypto) | [Issue #651](https://github.com/DIO0550/pdfmod/issues/651) / [Issue #639](https://github.com/DIO0550/pdfmod/issues/639) / [Issue #640](https://github.com/DIO0550/pdfmod/issues/640) / [Issue #641](https://github.com/DIO0550/pdfmod/issues/641) / [Issue #642](https://github.com/DIO0550/pdfmod/issues/642) / [Issue #662](https://github.com/DIO0550/pdfmod/issues/662) / [Issue #663](https://github.com/DIO0550/pdfmod/issues/663) / [Issue #675](https://github.com/DIO0550/pdfmod/issues/675) / [Issue #676](https://github.com/DIO0550/pdfmod/issues/676) / [Issue #683](https://github.com/DIO0550/pdfmod/issues/683) / `packages/core/src/pdf/encryption/index.ts` / `rust/crates/core/src/encrypt/` / `rust/crates/core/src/resolver.rs` / [Issue #652](https://github.com/DIO0550/pdfmod/issues/652) / `packages/core/src/pdf/encryption/crypto/` |\n | [拡張グラフィックス状態](ext-gstate.html) | gs の名前解決、各パラメータ、Font の辞書指定、透明度、q/Q、警告と回復 | [Issue #667](https://github.com/DIO0550/pdfmod/issues/667) / `packages/core/src/content-stream/ext-gstate/index.ts` |\n | [パターンとシェーディング](patterns-shadings.html) | PatternType・ShadingType、着色と基底色、scn / SCN / sh、間接参照、Functionの未評価保持、警告と回復 | [Issue #677](https://github.com/DIO0550/pdfmod/issues/677) / `packages/core/src/content-stream/paint-resources/` / `packages/core/src/document/resources/pattern/` / `packages/core/src/document/resources/shading/` |\n-| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw)、[ASCII85 の末尾と数値境界](stream-filter-chain.html#ascii85)、[ASCIIHex の桁と終端](stream-filter-chain.html#asciihex)、[RunLength の長さバイト](stream-filter-chain.html#runlength) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / [Issue #645](https://github.com/DIO0550/pdfmod/issues/645) / [Issue #646](https://github.com/DIO0550/pdfmod/issues/646) / [Issue #647](https://github.com/DIO0550/pdfmod/issues/647) / `rust/crates/core/src/filter/chain.rs` / `rust/crates/core/src/filter/ascii_hex.rs` / `rust/crates/core/src/filter/run_length.rs` |\n+| [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw)、[ASCII85 の末尾と数値境界](stream-filter-chain.html#ascii85)、[ASCIIHex の桁と終端](stream-filter-chain.html#asciihex)、[RunLength の長さバイト](stream-filter-chain.html#runlength)、[画像を符号化したまま渡す条件](stream-filter-chain.html#image) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / [Issue #645](https://github.com/DIO0550/pdfmod/issues/645) / [Issue #646](https://github.com/DIO0550/pdfmod/issues/646) / [Issue #647](https://github.com/DIO0550/pdfmod/issues/647) / [Issue #664](https://github.com/DIO0550/pdfmod/issues/664) / `rust/crates/core/src/filter/chain.rs` / `rust/crates/core/src/filter/ascii_hex.rs` / `rust/crates/core/src/filter/run_length.rs` |\n \n ## 読み方\n ",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 28,
+          "deletions": 1,
+          "patch": "@@ -148,6 +148,7 @@\n       <a href=\"#ascii85\"><span>06</span>ASCII85 の5文字と4バイト</a>\n       <a href=\"#asciihex\"><span>07</span>ASCIIHex の2桁と1バイト</a>\n       <a href=\"#runlength\"><span>08</span>RunLength の長さバイト</a>\n+      <a href=\"#image\"><span>09</span>画像を渡すタイミング</a>\n     </nav>\n   </aside>\n   <main id=\"top\"><div class=\"wrap\">\n@@ -221,7 +222,7 @@\n       <p>pdfmod の Rust 実装は、xref とオブジェクトストリームで段ごとに 100 MiB の出力上限を使います。xref の最後の段には、辞書のレコード幅と件数から求めた最終バイト数も適用します。途中の zlib データまで最終バイト数で制限すると正しい入力を拒否するため、途中段には段ごとの上限を使います。</p>\n       <p>PNG 予測子の行タグは復元結果に含まれないので、Flate・LZW の展開中は上限に収まる行の数だけタグの分を加えます。たとえば1行が4バイトで復元後の上限が8バイトなら、2行のタグを合わせて展開時は10バイトまで許します。</p>\n       <p>各段が上限内でも、段が多いほどストリーム全体の処理量が増えます。pdfmod は最大16段とし、17段以上の配列はデコーダを呼ぶ前に拒否します。</p>\n-      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、ASCIIHex、Flate、LZW、RunLength です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。画像やその他の未対応フィルタの展開は行いません。</p>\n+      <p>上限は PDF の仕様値ではありません。このパイプラインが実行するのは ASCII85、ASCIIHex、Flate、LZW、RunLength です。Flate と LZW では共通の予測子を使います。Rust の予測子の逆変換は <code>/BitsPerComponent 8</code>（省略時も 8）にのみ対応します。最終段が画像の場合は、<a href=\"#image\">符号化された画像をそのまま受け取る</a>こともできます。</p>\n     </section>\n     <section class=\"section\" id=\"lzw\">\n       <div class=\"section-heading\"><span class=\"number\">05</span><h2>LZW の辞書と符号幅</h2></div>\n@@ -331,6 +332,32 @@\n         <div class=\"note\"><strong>出力上限は累計で判定</strong>表の例で上限が5なら成功し、4なら C の run を書き込む前に失敗します。終端だけの入力は上限0でも成功し、出力は空になります。</div>\n       </div>\n     </section>\n+    <section class=\"section\" id=\"image\">\n+      <div class=\"section-heading\"><span class=\"number\">09</span><h2>画像を渡すタイミング</h2></div>\n+      <p>写真を画像オブジェクト（Image XObject）として配置したページでは、写真のデータと「ここに写真を描く」という命令が別のストリームに入っています。ページを調べるだけなら、写真を一つひとつ画素に戻す必要はありません。</p>\n+      <p>次は画像のストリーム辞書から抜き出した例です。書き手は写真を JPEG に圧縮し、その JPEG をさらに Flate で圧縮しました。読み手は配列の左から処理します。</p>\n+      <pre><code><span class=\"syntax\">&lt;&lt;</span>\n+  <span class=\"key\">/Subtype</span>     <span class=\"key\">/Image</span>\n+  <span class=\"key\">/Filter</span>      <span class=\"syntax\">[</span><span class=\"key\">/FlateDecode</span> <span class=\"key\">/DCTDecode</span><span class=\"syntax\">]</span>\n+  <span class=\"key\">/DecodeParms</span> <span class=\"syntax\">[</span><span class=\"value\">null</span> <span class=\"syntax\">&lt;&lt;</span> <span class=\"key\">/ColorTransform</span> <span class=\"value\">1</span> <span class=\"syntax\">&gt;&gt;]</span>\n+<span class=\"syntax\">&gt;&gt;</span></code></pre>\n+      <div class=\"card\">\n+        <div class=\"card-label\">JPEG のバイト列を取り出すまで</div>\n+        <div class=\"flow\" role=\"group\" aria-label=\"Flate だけを展開し、JPEG のデコードを利用側に任せる流れ\">\n+          <div class=\"flow-box\"><strong>PDF に格納されたデータ</strong>まだ Flate で圧縮されている</div>\n+          <div class=\"flow-arrow\">↓ 第1段を展開する</div>\n+          <div class=\"flow-box primary\"><strong>pdfmod が返す3点</strong>方式は DCT（JPEG）<br>データは JPEG のバイト列<br>設定は <code>&lt;&lt; /ColorTransform 1 &gt;&gt;</code></div>\n+          <div class=\"flow-arrow\">↓ 表示するときだけ利用側でデコードする</div>\n+          <div class=\"flow-box secondary\"><strong>画素の色の値</strong>画像を表示するために使う</div>\n+        </div>\n+      </div>\n+      <p>第1段の <code>null</code> は Flate に設定がないことを示します。第2段の <code>/ColorTransform 1</code> は JPEG の色変換の指定です。pdfmod はこの辞書をそのまま渡し、省略や <code>null</code> の場合は <code>None</code> を返します。</p>\n+      <div class=\"grid\">\n+        <div class=\"note\"><strong>画像だけならコピーも不要</strong><code>/Filter /DCTDecode</code> なら、すでに JPEG の形なので入力を借用できます。JPEG 2000（JPX）、CCITT Fax、JBIG2 も同じ扱いです。画像自体の検証は利用側が行います。</div>\n+        <div class=\"note error\"><strong>順番を逆にしたらどうなる？</strong><code>[/DCTDecode /FlateDecode]</code> では第2段が必要とするのは JPEG を展開した結果です。pdfmod は画素を作らないため、第1段で <code>ImageNotFinal</code> を返します。</div>\n+      </div>\n+      <p>Rust の <code>FilterChain::decode_or_preserve_image</code> は、画像を保持したときに <code>FilterOutput::Image</code>、全段を展開できたときに <code>FilterOutput::Decoded</code> を返します。相互参照表やオブジェクトストリームは全段の展開が必要なので、従来の <code>decode</code> と同様に画像段を拒否します。</p>\n+    </section>\n   </div></main>\n </body>\n </html>",
+          "patchLines": 50,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 4,
+          "patch": "@@ -193,7 +193,7 @@ PDF で**最も広く使われる可逆圧縮フィルタ**です。\n | 用途 | 写真などの自然画像（ストリームデータ自体が JPEG バイト列） |\n | `DecodeParms` | `/ColorTransform`（整数: `0`=変換なし, `1`=YCbCr 変換） |\n \n-- ストリームデータをそのまま JPEG デコーダへ渡せる（CMYK JPEG の色反転に注意）。\n+- 前段のフィルタを展開した後のデータを JPEG デコーダへ渡せる（CMYK JPEG の色反転に注意）。\n \n ### 3.6 `/JPXDecode`\n \n@@ -218,6 +218,18 @@ PDF で**最も広く使われる可逆圧縮フィルタ**です。\n \n - **JBIG2**（PDF 1.4 導入）。モノクロ画像の高効率圧縮（可逆/非可逆）。`DecodeParms` にグローバルシンボル辞書 `/JBIG2Globals`（ストリーム）を取りうる。\n \n+#### pdfmod の画像フィルタの扱い（§3.5〜§3.8）\n+\n+Rust の `FilterChain::decode_or_preserve_image` は、最終段が上記4方式のいずれかなら\n+`FilterOutput::Image` に符号化方式・画像段の直前のバイト列・その段の `/DecodeParms` 辞書をまとめて返します。\n+画像の検証と画素へのデコードは利用側で行います。これは pdfmod の実装方針です。\n+\n+- 単独の `/DCTDecode` は入力を借用します。`[/FlateDecode /DCTDecode]` は Flate だけを展開し、その結果を渡します。\n+- 設定の位置と型は §2.3 に従って検査します。省略・`null` は `None`、辞書内の `/ColorTransform` や `/JBIG2Globals` の参照は解釈せず保持します。\n+- 画像段の後に別の段がある場合、画像段に到達した時点で `ImageNotFinal` を返します。前段の失敗や出力上限超過はその段のエラーです。\n+- 画像段がなければ `FilterOutput::Decoded` を返します。未知の名前は引き続きエラーです。\n+- 完全な展開を要求する `decode` と xref・オブジェクトストリームの解析では、最終段の画像も受け付けません。\n+\n ### 3.9 `/RunLengthDecode`\n \n 単純なランレングス符号化（ISO 32000-1 §7.4.5。終端マーカーはバイト値 `128` = `0x80`）。\n@@ -318,10 +330,9 @@ endobj\n    - /ASCII85Decode   → Base85 デコード\n    - /ASCIIHexDecode  → 16 進デコード\n    - /RunLengthDecode → RLE デコード\n-   - /CCITTFaxDecode  → CCITT デコード\n-   - /JBIG2Decode     → JBIG2 デコード\n    - /Crypt           → crypt filter による復号\n-   - /DCTDecode, /JPXDecode → 画像フォーマット固有バイト列のまま保持（画像デコーダへ委譲）\n+   - /DCTDecode, /JPXDecode, /CCITTFaxDecode, /JBIG2Decode\n+                     → 画像を保持できる入口の最終段に限り、方式・data・設定を返す\n    - 未知のフィルタ    → UnsupportedFilter エラー\n 4. 最終的な data を返却\n ```",
+          "patchLines": 41,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "docs/guides/README.md",
+      "status": "kept"
+    }
+  ]
+}

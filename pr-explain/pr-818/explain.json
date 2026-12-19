@@ -1,0 +1,887 @@
+{
+  "version": 1,
+  "pr": 818,
+  "sha": "7c06edf76daf212149b4e7686281350b3430808d",
+  "issue": 664,
+  "overview": {
+    "title": "写真を画素に戻さず、ページの続きを読む",
+    "lead": "JPEG をさらに Flate で圧縮したストリームを例に、どの段まで展開し、何を画像デコーダに渡すかを追います。",
+    "before": [
+      {
+        "text": "画像フィルタに到達すると、前段の展開が成功していても未対応エラーになりました。"
+      }
+    ],
+    "after": [
+      {
+        "text": "画像が最終段なら、符号化方式・バイト列・その段の設定をまとめて受け取れます。"
+      },
+      {
+        "text": "中間に画像があれば、その段の名前と番号から原因を調べられます。"
+      }
+    ]
+  },
+  "commitStories": [
+    {
+      "sha": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "phase": "core",
+      "role": "画像の直前まで展開して、方式と設定を添える",
+      "why": "写真の画素が不要な処理でも、未知の形式や途中の失敗は識別できるようにするため。",
+      "notes": [
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 15,
+          "end": 15,
+          "text": "辞書を読む側はフィルタの種類を参照する。展開できるかどうかは種類が決まってから判断する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 24,
+          "end": 35,
+          "text": "PDF の4つの名前を列挙型に対応付ける。利用側は文字列を再判定せず画像デコーダを選べる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 37,
+          "end": 51,
+          "text": "完全に展開したデータと画像を別の結果に分けた。画像のときだけ方式と設定が必要で、データと設定の借用期間も別々に表せる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 55,
+          "end": 58,
+          "text": "段番号付きの診断には元の名前を、実行には分類結果を使うため、同じ段に両方を置く。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 92,
+          "end": 96,
+          "text": "名前と辞書の型が正しいことを確かめてから分類を保存する。未対応の名前でもこの時点では止めず、先行する段の失敗を先に報告する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 174,
+          "end": 180,
+          "text": "名前1個は長さ1のスライス、未指定なら空のスライスとする。配列と同じ手順で末尾を参照でき、要素のコピーも要らない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 182,
+          "end": 192,
+          "text": "末尾の段と手前の全段を取り分ける。空なら展開処理を呼ばず、入力のまま返す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 193,
+          "end": 197,
+          "text": "末尾が画像以外なら既存の展開に委ねる。成功だけを通常の出力で包むので、未知のフィルタが成功扱いになることはない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 198,
+          "end": 205,
+          "text": "渡す範囲を画像段の手前までに絞る。各段の上限を保ち、途中で失敗したら ? でそのエラーを返す。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 206,
+          "end": 210,
+          "text": "前段の出力に画像の方式と末尾の辞書だけを添える。JPEG の色変換などの解釈は利用側が選べる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 213,
+          "end": 215,
+          "text": "全段の展開を求める呼び出し元が、画像の符号を解析済みの値として読まないよう、二つの入口の契約を分けた。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 249,
+          "end": 260,
+          "text": "従来の呼び出しでは全段、段ごとの上限、最終出力の上限、参照解決の処理をセットで引き継ぐ。xref の長さ検査も従来どおり働く。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 262,
+          "end": 275,
+          "text": "対象範囲を受け取る共通処理を作る。全段と画像手前のどちらでも、LZW の設定解決や失敗の変換を共有できる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 276,
+          "end": 281,
+          "text": "画像段を除いた範囲の末尾と元の最終段は異なる。元の段数と比較することで、画像が2つ連続しても先の画像で止まる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 294,
+          "end": 300,
+          "text": "各段を呼び出すループには処理対象のスライスを直接渡す。先頭からの段番号と累積したデータは同じループで管理する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "start": 203,
+          "end": 208,
+          "text": "ループ内で毎回全段を選ぶ処理を外した。呼び出し元で決めた展開範囲が、ここで全段に戻らないようにする。",
+          "side": "old"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 4,
+          "end": 4,
+          "text": "画像段の識別には呼び出し元へ返す列挙型をそのまま使い、名前の二重変換を避ける。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 73,
+          "end": 86,
+          "text": "展開関数を持つ5方式だけをデコーダに残し、画像と未知の名前を別の種類に分ける。段の診断表示からも種類が分かる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 89,
+          "end": 96,
+          "text": "従来の5つの名前は実行可能なデコーダに変換し、展開の実装をそのまま再利用する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 97,
+          "end": 102,
+          "text": "画像の4名称に対応する方式を記録する。一覧にない名前を推測で画像と扱うことはしない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 105,
+          "end": 114,
+          "text": "実際に展開を求められた段が画像なら、後続段がある場合に専用エラーを返す。全段展開での末尾画像や未知の名前は従来どおり未対応となる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "start": 141,
+          "end": 141,
+          "text": "未対応の段を実行前に判定できるため、展開関数内の未対応分岐は不要になる。",
+          "side": "old"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 20,
+          "end": 20,
+          "text": "公開されているエラーを全列挙するサンプルに中間画像の分岐を追加した。利用側の移行例もコンパイルして確認できる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/error.rs",
+          "start": 36,
+          "end": 37,
+          "text": "画像の後に処理が残っている場合を固有の理由で返す。元のフィルタ名と段番号は外側のエラーが保持する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests.rs",
+          "start": 6,
+          "end": 6,
+          "text": "画像用のケースを登録し、既存の辞書パーサで PDF の記述から検証する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "start": 95,
+          "end": 100,
+          "text": "設定なし、null、空配列では上限ゼロでも成功する。新しい入口でも入力を借用したことまで確かめる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+          "start": 109,
+          "end": 131,
+          "text": "テスト用デコーダにも選んだ段の範囲を渡す。第1段の結果が第2段の入力になることと、最終段の上限が引き続き働くことを調べる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "start": 1,
+          "end": 16,
+          "text": "開始・終了マーカーだけの4バイトを共通入力にする。画像の中身を検査せず、辞書の名前で方式を選べるかを検証する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "start": 17,
+          "end": 41,
+          "text": "4方式とも同じ入力を借用し、設定の省略と null を同じ扱いにする。全段展開の入口では同一入力を拒否することも確認する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "start": 43,
+          "end": 67,
+          "text": "JBIG2 の設定に間接参照を含める。辞書が元と同じ場所を指し、参照が解決されず残ることを確かめる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "start": 69,
+          "end": 91,
+          "text": "圧縮された4バイトに Flate を適用し、JPEG の符号と第2段の色変換指定だけが得られることを調べる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "start": 92,
+          "end": 100,
+          "text": "出力上限を4から3に下げると第1段で失敗する。画像保持によって前段の制約が外れないことを確かめる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "start": 102,
+          "end": 120,
+          "text": "第2段の画像の後ろに通常の段と画像段をそれぞれ置く。どちらも問題の段と名前が同じになる。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "start": 121,
+          "end": 129,
+          "text": "先頭の16進文字を壊した場合は第1段の失敗を優先する。後ろに画像があっても診断の順序は変わらない。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+          "start": 131,
+          "end": 148,
+          "text": "通常の16進データは A に展開し、未知の名前は未対応のままにする。画像保持を適用する範囲を限定する検証。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/document/tests/contents.rs",
+          "start": 87,
+          "end": 105,
+          "text": "1画素の画像をリソースに持つ1ページの PDF を組み立てる。描画命令と画像のバイト列を別のストリームに格納する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/document/tests/contents.rs",
+          "start": 106,
+          "end": 122,
+          "text": "ページのリソース名から画像を解決し、16進の表現だけを元に戻す。辞書の解析から画像の取得までをつなげて検証する。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/document/tests/contents.rs",
+          "start": 123,
+          "end": 128,
+          "text": "得られる CCITT の1バイトを確かめた後、同じ文書から描画命令を取得する。画素に戻さなくても他の内容を読める。",
+          "side": "new"
+        },
+        {
+          "path": "rust/crates/core/src/lib.rs",
+          "start": 22,
+          "end": 22,
+          "text": "公開 API の案内に対象の4方式を示し、利用側に渡せる範囲を明確にした。",
+          "side": "new"
+        }
+      ]
+    },
+    {
+      "sha": "7c06edf76daf212149b4e7686281350b3430808d",
+      "phase": "fin",
+      "role": "Flate と JPEG を重ねた例で返すデータを示す",
+      "why": "配列の順序で意味が変わるため、設定とバイト列を同じ図で追えるようにする。",
+      "notes": [
+        {
+          "path": "docs/guides/README.md",
+          "start": 22,
+          "end": 22,
+          "text": "解説一覧から第9節へ直接進めるようにし、関連する Issue と実装を同じ行にまとめた。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 151,
+          "end": 151,
+          "text": "目次に画像の節を追加し、ページ内のリンクから直接開けるようにした。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 225,
+          "end": 225,
+          "text": "出力上限の説明から画像を保持する条件へ案内し、展開前の画像を利用できることを示した。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 335,
+          "end": 343,
+          "text": "画像用ストリームと描画命令の役割を説明し、Flate と JPEG の順序に合わせて設定配列を色分けした。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 344,
+          "end": 354,
+          "text": "Flate の展開、画像の受け渡し、画素への変換を図で分ける。利用側がどのタイミングで何を受け取るかを追える。",
+          "side": "new"
+        },
+        {
+          "path": "docs/guides/stream-filter-chain.html",
+          "start": 355,
+          "end": 360,
+          "text": "単独画像と順序を逆にした例を並べた。どの入口なら画像を保持できるかを説明し、全段展開との混同を避ける。",
+          "side": "new"
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "start": 196,
+          "end": 196,
+          "text": "JPEG デコーダへ渡せるのは前段を処理した後だと明記し、圧縮された入力を直接渡す誤りを防ぐ。",
+          "side": "new"
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "start": 221,
+          "end": 232,
+          "text": "4方式に共通する受け渡し条件、設定の扱い、エラーの順序を pdfmod の方針として記録した。",
+          "side": "new"
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "start": 321,
+          "end": 322,
+          "text": "CCITT と JBIG2 をライブラリ内で画素まで戻すと読める旧手順を削除した。",
+          "side": "old"
+        },
+        {
+          "path": "docs/specs/07_compression_filters.md",
+          "start": 334,
+          "end": 335,
+          "text": "処理の一覧を4方式で統一し、最後の画像段に限って方式、バイト列、設定を返すと示した。",
+          "side": "new"
+        }
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "img",
+      "label": "画像とフィルタの順序",
+      "file": "rust/crates/core/src/filter/chain/tests/image.rs"
+    },
+    {
+      "id": "doc",
+      "label": "同じページの読み取り",
+      "file": "rust/crates/core/src/document/tests/contents.rs"
+    },
+    {
+      "id": "plain",
+      "label": "従来の展開と制限",
+      "file": "rust/crates/core/src/filter/chain/tests/decode.rs"
+    }
+  ],
+  "tests": [
+    {
+      "id": "formats",
+      "suite": "img",
+      "techniques": [
+        "equivalence"
+      ],
+      "why": "画像を検証せず受け渡す契約を確認する。",
+      "given": "4方式に同じマーカー列を渡す。",
+      "when": "上限ゼロで画像を許す入口を呼び、全段展開とも比較する。",
+      "then": "前者は入力を借用して各方式を返し、後者は拒否する。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "start": 6,
+        "end": 41,
+        "text": "#[test]\nfn borrows_image_bytes_and_preserves_each_encoding() {\n    for (source, expected) in [\n        (b\"<< /Filter /DCTDecode >>\".as_slice(), ImageEncoding::Dct),\n        (\n            b\"<< /Filter [/JPXDecode] /DecodeParms [null] >>\",\n            ImageEncoding::Jpx,\n        ),\n        (b\"<< /Filter /CCITTFaxDecode >>\", ImageEncoding::CcittFax),\n        (b\"<< /Filter /JBIG2Decode >>\", ImageEncoding::Jbig2),\n    ] {\n        let dict = dictionary(source);\n        let chain = FilterChain::from_dictionary(&dict).unwrap();\n        let FilterOutput::Image {\n            encoding,\n            data: Cow::Borrowed(bytes),\n            params: None,\n        } = chain\n            .decode_or_preserve_image(MARKERS, ByteOffset::new(0), 0)\n            .unwrap()\n        else {\n            panic!(\"expected borrowed image without parameters\");\n        };\n        assert_eq!(encoding, expected);\n        assert!(std::ptr::eq(bytes, MARKERS));\n        // 完全な展開を要求する xref / ObjStm には画像を流さない。\n        assert!(matches!(\n            chain.decode(MARKERS, ByteOffset::new(0), 4),\n            Err(FilterError::Stage {\n                stage: 1,\n                cause: FilterStageError::Unsupported,\n                ..\n            })\n        ));\n    }\n}"
+      },
+      "commit": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "name": "borrows_image_bytes_and_preserves_each_encoding"
+    },
+    {
+      "id": "params",
+      "suite": "img",
+      "techniques": [
+        "regression"
+      ],
+      "why": "画像設定に含まれる間接参照を保つため。",
+      "given": "JBIG2 の共有辞書を 9 0 R と指定する。",
+      "when": "設定のアドレスと中の値を調べる。",
+      "then": "元の辞書を指し、参照も残る。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "start": 43,
+        "end": 67,
+        "text": "#[test]\nfn returns_original_image_dictionary_including_indirect_references() {\n    let dict = dictionary(b\"<< /Filter /JBIG2Decode /DecodeParms << /JBIG2Globals 9 0 R >> >>\");\n    let chain = FilterChain::from_dictionary(&dict).unwrap();\n    let FilterOutput::Image {\n        params: Some(params),\n        ..\n    } = chain\n        .decode_or_preserve_image(b\"data\", ByteOffset::new(0), 4)\n        .unwrap()\n    else {\n        panic!(\"expected image parameters\");\n    };\n    let original = dict\n        .get(b\"DecodeParms\".as_slice())\n        .unwrap()\n        .as_dictionary()\n        .unwrap();\n    assert!(std::ptr::eq(params, original));\n    assert!(params\n        .get(b\"JBIG2Globals\".as_slice())\n        .unwrap()\n        .as_reference()\n        .is_some());\n}"
+      },
+      "commit": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "name": "returns_original_image_dictionary_including_indirect_references"
+    },
+    {
+      "id": "flate",
+      "suite": "img",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "4バイトちょうどと1バイト不足を比較する。",
+      "given": "JPEG マーカーを zlib で包み、2段目だけに色変換を指定する。",
+      "when": "展開上限を4と3に変えて読む。",
+      "then": "4なら JPEG の符号と設定を取得し、3なら最初の段で失敗する。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "start": 69,
+        "end": 100,
+        "text": "#[test]\nfn inflates_only_the_prefix_and_keeps_dct_parameters() {\n    let dict = dictionary(\n        b\"<< /Filter [/FlateDecode /DCTDecode] /DecodeParms [null << /ColorTransform 1 >>] >>\",\n    );\n    let chain = FilterChain::from_dictionary(&dict).unwrap();\n    // zlib(MARKERS)\n    let input = b\"\\x78\\x9c\\xfb\\x7f\\xe3\\xff\\x4d\\x00\\x09\\x5f\\x03\\xb0\";\n    let FilterOutput::Image {\n        encoding: ImageEncoding::Dct,\n        data: Cow::Owned(bytes),\n        params: Some(params),\n    } = chain\n        .decode_or_preserve_image(input, ByteOffset::new(0), 4)\n        .unwrap()\n    else {\n        panic!(\"expected inflated JPEG and its parameters\");\n    };\n    assert_eq!(bytes, MARKERS);\n    assert_eq!(\n        params.get(b\"ColorTransform\".as_slice()),\n        Some(&PdfObject::from(1))\n    );\n    assert!(matches!(\n        chain.decode_or_preserve_image(input, ByteOffset::new(0), 3),\n        Err(FilterError::Stage {\n            stage: 1,\n            cause: FilterStageError::Flate(_),\n            ..\n        })\n    ));\n}"
+      },
+      "commit": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "name": "inflates_only_the_prefix_and_keeps_dct_parameters"
+    },
+    {
+      "id": "order",
+      "suite": "img",
+      "techniques": [
+        "error"
+      ],
+      "why": "最初の失敗を見分ける。",
+      "given": "第2段を JPEG とし、第3段を Flate または JPEG 2000 にする。",
+      "when": "第1段に正しい16進文字と不正な文字をそれぞれ渡す。",
+      "then": "正しければ第2段、壊れていれば第1段が原因になる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "start": 102,
+        "end": 129,
+        "text": "#[test]\nfn rejects_nonfinal_images_in_order_even_before_another_image() {\n    for source in [\n        b\"<< /Filter [/ASCIIHexDecode /DCTDecode /FlateDecode] >>\".as_slice(),\n        b\"<< /Filter [/ASCIIHexDecode /DCTDecode /JPXDecode] >>\",\n    ] {\n        let dict = dictionary(source);\n        let chain = FilterChain::from_dictionary(&dict).unwrap();\n        assert_eq!(\n            chain\n                .decode_or_preserve_image(b\"41>\", ByteOffset::new(0), 1)\n                .unwrap_err(),\n            FilterError::Stage {\n                stage: 2,\n                name: PdfName::from(\"DCTDecode\"),\n                cause: FilterStageError::ImageNotFinal\n            }\n        );\n        assert!(matches!(\n            chain.decode_or_preserve_image(b\"Z>\", ByteOffset::new(0), 1),\n            Err(FilterError::Stage {\n                stage: 1,\n                cause: FilterStageError::AsciiHex(_),\n                ..\n            })\n        ));\n    }\n}"
+      },
+      "commit": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "name": "rejects_nonfinal_images_in_order_even_before_another_image"
+    },
+    {
+      "id": "other",
+      "suite": "img",
+      "techniques": [
+        "type"
+      ],
+      "why": "未知の形式を画像扱いしないため。",
+      "given": "ASCIIHex と未登録の名前を用意する。",
+      "when": "両方を新しい入口で読む。",
+      "then": "前者は文字 A、後者は未対応のエラーになる。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/image.rs",
+        "start": 131,
+        "end": 148,
+        "text": "#[test]\nfn distinguishes_decoded_data_from_unknown_filters() {\n    let dict = dictionary(b\"<< /Filter /ASCIIHexDecode >>\");\n    let chain = FilterChain::from_dictionary(&dict).unwrap();\n    assert!(\n        matches!(chain.decode_or_preserve_image(b\"41>\", ByteOffset::new(0), 1).unwrap(),\n        FilterOutput::Decoded(bytes) if bytes.as_ref() == b\"A\")\n    );\n    let dict = dictionary(b\"<< /Filter /Other >>\");\n    let chain = FilterChain::from_dictionary(&dict).unwrap();\n    assert!(matches!(\n        chain.decode_or_preserve_image(b\"data\", ByteOffset::new(0), 4),\n        Err(FilterError::Stage {\n            cause: FilterStageError::Unsupported,\n            ..\n        })\n    ));\n}"
+      },
+      "commit": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "name": "distinguishes_decoded_data_from_unknown_filters"
+    },
+    {
+      "id": "page",
+      "suite": "doc",
+      "techniques": [
+        "state"
+      ],
+      "why": "画像以外の内容も読めることを確かめる。",
+      "given": "1画素の画像を描くページを用意する。",
+      "when": "画像を解決して符号を取り出し、続けて描画命令を読む。",
+      "then": "画像は 0x80 の1バイトで、描画命令 q /Im Do Q も残る。",
+      "excerpt": {
+        "path": "rust/crates/core/src/document/tests/contents.rs",
+        "start": 87,
+        "end": 128,
+        "text": "#[test]\nfn reads_page_contents_after_preserving_an_image_xobject() {\n    use crate::byte_offset::ByteOffset;\n    use crate::filter::chain::{FilterChain, FilterOutput, ImageEncoding};\n\n    let mut pdf = PdfFixture::one_page(\"/Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R\");\n    // 1 行の白い画素を Group 4 で符号化し、ASCIIHex で格納する。\n    pdf.object(\n        \"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray\n        /BitsPerComponent 1 /Length 3 /Filter [/ASCIIHexDecode /CCITTFaxDecode]\n        /DecodeParms [null << /K -1 /Columns 1 /Rows 1 /EndOfBlock false >>] >>\nstream\n80>\nendstream\",\n    );\n    pdf.object(\"<< /Length 10 >>\\nstream\\nq /Im Do Q\\nendstream\");\n    let data = pdf.finish(\"\");\n    let mut document = PdfDocument::open(&data).unwrap();\n    let page = document.page(0.into()).unwrap().unwrap();\n    let images = page\n        .resources()\n        .get(b\"XObject\".as_slice())\n        .unwrap()\n        .as_dictionary()\n        .unwrap();\n    let reference = images\n        .get(b\"Im\".as_slice())\n        .unwrap()\n        .as_reference()\n        .unwrap();\n    let object = document.resolve(reference).unwrap();\n    let image = object.as_stream().unwrap();\n    let chain = FilterChain::from_dictionary(image.dictionary()).unwrap();\n    let output = chain\n        .decode_or_preserve_image(image.data(), ByteOffset::new(0), 1)\n        .unwrap();\n    assert!(\n        matches!(output, FilterOutput::Image { encoding: ImageEncoding::CcittFax, data, .. } if data.as_ref() == [0x80])\n    );\n    let streams = document.content_streams(&page).unwrap();\n    assert_eq!(streams[0].as_stream().unwrap().data(), b\"q /Im Do Q\");\n}"
+      },
+      "commit": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "name": "reads_page_contents_after_preserving_an_image_xobject"
+    },
+    {
+      "id": "raw",
+      "suite": "plain",
+      "techniques": [
+        "regression"
+      ],
+      "why": "空の指定でも入力のコピーを避ける。",
+      "given": "設定なし、null、空配列を使う。",
+      "when": "両方の入口に出力上限ゼロを渡す。",
+      "then": "どちらでも入力をそのまま借用する。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+        "start": 82,
+        "end": 102,
+        "text": "#[test]\nfn passes_input_through_without_allocating_when_no_filters_apply() {\n    for input in [\n        b\"<< >>\".as_slice(),\n        b\"<< /Filter null /DecodeParms null >>\",\n        b\"<< /Filter [] >>\",\n    ] {\n        let dict = dictionary(input);\n        let chain = FilterChain::from_dictionary(&dict).unwrap();\n        assert!(matches!(\n            chain.decode(b\"raw\", ByteOffset::new(0), 0).unwrap(),\n            Cow::Borrowed(b\"raw\")\n        ));\n        assert!(matches!(\n            chain\n                .decode_or_preserve_image(b\"raw\", ByteOffset::new(0), 0)\n                .unwrap(),\n            FilterOutput::Decoded(Cow::Borrowed(b\"raw\"))\n        ));\n    }\n}"
+      },
+      "commit": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "name": "passes_input_through_without_allocating_when_no_filters_apply"
+    },
+    {
+      "id": "limits",
+      "suite": "plain",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "中間段と最終段の制限を混同しないため。",
+      "given": "中間段は16、最終段は4を上限とする。",
+      "when": "テスト用の処理で2段目に長いデータを返す。",
+      "then": "段の順序が保たれ、最終段で上限超過が報告される。",
+      "excerpt": {
+        "path": "rust/crates/core/src/filter/chain/tests/decode.rs",
+        "start": 104,
+        "end": 141,
+        "text": "#[test]\nfn can_replace_stage_decoder_without_changing_chain_order_or_limits() {\n    let dict = dictionary(b\"<< /Filter [/First /Second] /DecodeParms [null << /Columns 4 >>] >>\");\n    let chain = FilterChain::from_dictionary(&dict).unwrap();\n    let mut called = 0;\n    let error = FilterChain::decode_with(\n        chain.stages(),\n        b\"raw\",\n        DecodeLimits::new(16, 4),\n        std::convert::identity,\n        |index, stage, input, limits| {\n            called += 1;\n            assert_eq!(index, called);\n            if called == 1 {\n                assert_eq!(stage.name().as_bytes(), b\"First\");\n                assert_eq!(limits.output(), 16);\n                assert_eq!(input, b\"raw\");\n                assert!(stage.params().is_none());\n                return Ok(b\"first\".to_vec());\n            }\n            assert_eq!(stage.name().as_bytes(), b\"Second\");\n            assert_eq!(limits.output(), 4);\n            assert_eq!(input, b\"first\");\n            assert!(stage.params().unwrap().get(b\"Columns\".as_slice()).is_some());\n            Ok(b\"too long\".to_vec())\n        },\n    )\n    .unwrap_err();\n    assert_eq!(called, 2);\n    assert_eq!(\n        error,\n        FilterError::Stage {\n            stage: 2,\n            name: PdfName::from(\"Second\"),\n            cause: FilterStageError::OutputLimitExceeded { limit: 4 },\n        }\n    );\n}"
+      },
+      "commit": "f2f4fcf6c7a74c209c7228095d3ebca8c5f892ad",
+      "name": "can_replace_stage_decoder_without_changing_chain_order_or_limits"
+    }
+  ],
+  "concepts": [
+    {
+      "path": "rust/crates/core/src/document/tests/contents.rs",
+      "name": "画像を含むページ",
+      "role": "画像を取得した後で同じページの描画命令を読むテスト。"
+    },
+    {
+      "path": "rust/crates/core/src/filter/chain.rs",
+      "name": "展開する範囲",
+      "role": "最終段とその前を切り分け、成功時に渡すデータを決める。"
+    },
+    {
+      "path": "rust/crates/core/src/filter/chain/decoder.rs",
+      "name": "フィルタの分類",
+      "role": "名前を展開・画像・未知の3通りに分ける。"
+    },
+    {
+      "path": "rust/crates/core/src/filter/chain/error.rs",
+      "name": "失敗した段の情報",
+      "role": "元の名前と段番号に理由を添える。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "read",
+      "from": "rust/crates/core/src/document/tests/contents.rs",
+      "to": "rust/crates/core/src/filter/chain.rs",
+      "kind": "qry",
+      "name": "画像の取り出し",
+      "code": "decode_or_preserve_image",
+      "payload": "バイト列と展開上限",
+      "returns": "符号化方式・データ・設定",
+      "via": "call"
+    },
+    {
+      "id": "identify",
+      "from": "rust/crates/core/src/filter/chain.rs",
+      "to": "rust/crates/core/src/filter/chain/decoder.rs",
+      "kind": "qry",
+      "name": "名前から方式を選ぶ",
+      "code": "FilterKind::for_name",
+      "payload": "各段の PDF 名",
+      "returns": "展開方式、画像の方式、または未対応",
+      "via": "call"
+    },
+    {
+      "id": "check",
+      "from": "rust/crates/core/src/filter/chain.rs",
+      "to": "rust/crates/core/src/filter/chain/decoder.rs",
+      "kind": "qry",
+      "name": "展開できるか判定する",
+      "code": "FilterKind::decoder",
+      "payload": "段の種類と、元の最終段かどうか",
+      "returns": "デコーダまたはエラー",
+      "via": "call"
+    },
+    {
+      "id": "fail",
+      "from": "rust/crates/core/src/filter/chain.rs",
+      "to": "rust/crates/core/src/filter/chain/error.rs",
+      "kind": "qry",
+      "name": "失敗した段を特定する",
+      "code": "FilterStage::error_at",
+      "payload": "元の段番号・名前・失敗理由",
+      "returns": "フィルタのエラー",
+      "via": "call"
+    }
+  ],
+  "flows": [
+    {
+      "id": "image",
+      "label": "画像の手前まで展開する",
+      "steps": [
+        "identify",
+        "read",
+        "check"
+      ]
+    },
+    {
+      "id": "failure",
+      "label": "中間段の画像で止まる",
+      "steps": [
+        "identify",
+        "check",
+        "fail"
+      ]
+    }
+  ],
+  "impact": {
+    "title": "写真を含むページからデータを取り出す",
+    "lead": "画像を表示する処理は利用側で選べます。文書の構造を読む処理では引き続き全段の展開が必要です。",
+    "changed": {
+      "before": [
+        {
+          "text": "画像を扱う段で未対応エラーが返る。"
+        }
+      ],
+      "after": [
+        {
+          "text": "最後に画像が残る場合は、その形式とデータと設定が返る。"
+        }
+      ]
+    },
+    "added": [
+      {
+        "label": "JPEG だけの写真",
+        "before": [
+          {
+            "text": "未対応で止まる。"
+          }
+        ],
+        "after": [
+          {
+            "text": "入力をコピーせずに受け取れる。"
+          }
+        ],
+        "tests": [
+          "formats"
+        ]
+      },
+      {
+        "label": "さらに圧縮された写真",
+        "before": [
+          {
+            "text": "外側の圧縮を解いても写真を取り出せない。"
+          }
+        ],
+        "after": [
+          {
+            "text": "外側だけを展開し、写真と色変換の指定を受け取れる。"
+          }
+        ],
+        "tests": [
+          "flate"
+        ]
+      },
+      {
+        "label": "画像の後にさらに処理がある",
+        "before": [
+          {
+            "text": "未対応という理由しか分からない。"
+          }
+        ],
+        "after": [
+          {
+            "text": "画像の後に別の段があることと、何段目で止まったかが分かる。"
+          }
+        ],
+        "tests": [
+          "order"
+        ]
+      }
+    ],
+    "kept": [
+      {
+        "text": "未知の形式はエラーになる。",
+        "tests": [
+          "other"
+        ]
+      },
+      {
+        "text": "外側の圧縮を解くときも出力上限を守る。",
+        "tests": [
+          "flate",
+          "limits"
+        ]
+      }
+    ]
+  },
+  "primers": [
+    {
+      "kind": "language",
+      "id": "cow",
+      "category": "Rust の基礎",
+      "label": "Cow と借用の寿命",
+      "gist": "`Cow` は、元のデータを借りている場合と、自分でデータを持つ場合を一つの型にまとめます。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "`Cow<'input, [u8]>` は「入力が有効な間は、バイトの並びを借りられる」と読みます。`u8` は1バイトの整数、角括弧は連続した要素、`'input` は借用できる期間の名前です。"
+        },
+        {
+          "kind": "declaration",
+          "code": "use std::borrow::Cow;\nlet raw: Cow<'_, [u8]> = Cow::Borrowed(b\"AB\");\nlet made: Cow<'_, [u8]> = Cow::Owned(vec![65, 66]);"
+        },
+        {
+          "kind": "text",
+          "text": "どちらも中身は同じ2バイトです。上の行は既存のデータを参照し、下の行は新たに作った配列を所有します。今回の画像で前段を展開した場合は、その出力を所有します。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/chain.rs",
+            "start": 37,
+            "end": 51,
+            "text": "/// すべての段を展開した結果と、最後の画像デコードを利用側に委ねる結果を区別する。\n#[derive(Debug)]\npub enum FilterOutput<'input, 'dict> {\n    /// フィルタがなければ入力を借用する。\n    Decoded(Cow<'input, [u8]>),\n    /// 最終段の画像フィルタを適用する直前の状態。\n    Image {\n        /// 利用側で選択するデコーダの種類。\n        encoding: ImageEncoding,\n        /// 単独なら入力を借用し、前段があればその展開結果を引き継ぐ。\n        data: Cow<'input, [u8]>,\n        /// 画像段の未解釈の辞書。省略または `null` なら `None`。\n        params: Option<&'dict PdfDictionary>,\n    },\n}"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "画像の設定は PDF の辞書から借りるので、`'dict` で入力とは別の期間を示します。`Option` は設定がある場合と省略された場合を表します。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "text": "返すデータの種類と借用元"
+        }
+      ],
+      "seeAlso": [
+        "split"
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "chain",
+      "category": "PDF の仕組み",
+      "label": "なぜ Flate を先に展開するのか",
+      "gist": "書き手が最後にかけた圧縮を読み手が最初に解きます。フィルタと設定は同じ位置が対になります。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "<< /Subtype /Image\n   /Filter [/FlateDecode /DCTDecode]\n   /DecodeParms [null << /ColorTransform 1 >>] >>"
+        },
+        {
+          "kind": "text",
+          "text": "これは画像ストリームの辞書の抜粋です。`<< >>` は辞書、`[ ]` は配列です。先頭の `null` は Flate 用の設定がないことを示します。次の辞書は JPEG 用で、1 は色変換の指定です。"
+        },
+        {
+          "kind": "declaration",
+          "code": "/Resources << /XObject << /Im 4 0 R >> >>\n% ページの描画命令の抜粋\nq /Im Do Q"
+        },
+        {
+          "kind": "text",
+          "text": "ページのリソース辞書では `/Im` が番号4・世代0のオブジェクトを指します。`q` と `Q` は描画状態の保存と復元で、`Do` は直前の名前が指す画像を描く命令です。次のテストでは別の画像形式を使い、画像と命令を別々に読み出しています。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/document/tests/contents.rs",
+            "start": 92,
+            "end": 105,
+            "text": "    let mut pdf = PdfFixture::one_page(\"/Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R\");\n    // 1 行の白い画素を Group 4 で符号化し、ASCIIHex で格納する。\n    pdf.object(\n        \"<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray\n        /BitsPerComponent 1 /Length 3 /Filter [/ASCIIHexDecode /CCITTFaxDecode]\n        /DecodeParms [null << /K -1 /Columns 1 /Rows 1 /EndOfBlock false >>] >>\nstream\n80>\nendstream\",\n    );\n    pdf.object(\"<< /Length 10 >>\\nstream\\nq /Im Do Q\\nendstream\");\n    let data = pdf.finish(\"\");\n    let mut document = PdfDocument::open(&data).unwrap();\n    let page = document.page(0.into()).unwrap().unwrap();"
+          }
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/document/tests/contents.rs",
+            "start": 117,
+            "end": 128,
+            "text": "    let object = document.resolve(reference).unwrap();\n    let image = object.as_stream().unwrap();\n    let chain = FilterChain::from_dictionary(image.dictionary()).unwrap();\n    let output = chain\n        .decode_or_preserve_image(image.data(), ByteOffset::new(0), 1)\n        .unwrap();\n    assert!(\n        matches!(output, FilterOutput::Image { encoding: ImageEncoding::CcittFax, data, .. } if data.as_ref() == [0x80])\n    );\n    let streams = document.content_streams(&page).unwrap();\n    assert_eq!(streams[0].as_stream().unwrap().data(), b\"q /Im Do Q\");\n}"
+          }
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-1 §7.3.8・§7.4 がストリームとフィルタを定義します。最後の画像を符号のまま返すのは pdfmod の方針です。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/document/tests/contents.rs",
+          "text": "画像と描画命令を別のストリームに置く例"
+        }
+      ],
+      "seeAlso": [
+        "split"
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "split",
+      "category": "実装の読み方",
+      "label": "最後の1段を取り分ける",
+      "gist": "`split_last()` は最後の要素と、その手前の範囲を返します。空なら `None` です。",
+      "passages": [
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/chain.rs",
+            "start": 190,
+            "end": 210,
+            "text": "        let Some((stage, prefix)) = self.stages().split_last() else {\n            return Ok(FilterOutput::Decoded(Cow::Borrowed(input)));\n        };\n        let FilterKind::Image(encoding) = stage.kind else {\n            return self\n                .decode(input, position, max_stage_output)\n                .map(FilterOutput::Decoded);\n        };\n        let data = self.decode_stages(\n            prefix,\n            input,\n            position,\n            DecodeLimits::new(max_stage_output, max_stage_output),\n            |_| Ok(None),\n            std::convert::identity,\n        )?;\n        Ok(FilterOutput::Image {\n            encoding,\n            data,\n            params: stage.params(),\n        })"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "画像の手前だけを展開します。単独の JPEG では手前が空なので、入力がそのまま返ります。`?` は失敗を見つけた時点でその理由を呼び出し元へ返します。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/chain.rs",
+            "start": 276,
+            "end": 281,
+            "text": "            |index, stage, data, limits| {\n                // 画像段を取り分けた場合も、段の位置は元の /Filter で判定する。\n                let decoder = stage\n                    .kind\n                    .decoder(index == self.stages().len())\n                    .map_err(|cause| map_filter_error(stage.error_at(index, cause)))?;"
+          }
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "rust/crates/core/src/filter/chain/decoder.rs",
+            "start": 105,
+            "end": 111,
+            "text": "    pub(super) fn decoder(&self, is_final: bool) -> Result<&StageDecoder, FilterStageError> {\n        match self {\n            Self::Decode(decoder) => Ok(decoder),\n            Self::Image(_) if !is_final => Err(FilterStageError::ImageNotFinal),\n            Self::Image(_) | Self::Unsupported => Err(FilterStageError::Unsupported),\n        }\n    }"
+          }
+        },
+        {
+          "kind": "caution",
+          "text": "画像が2段続く場合、末尾を外しても先の画像が最終段に昇格することはありません。段番号は必ず元の配列の長さと比較します。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "rust/crates/core/src/filter/chain.rs",
+          "text": "対象範囲の決定と実行"
+        },
+        {
+          "path": "rust/crates/core/src/filter/chain/decoder.rs",
+          "text": "画像の後に別の段がある場合の拒否"
+        }
+      ],
+      "tests": [
+        "order",
+        "flate"
+      ],
+      "flows": [
+        "image",
+        "failure"
+      ]
+    }
+  ]
+}
