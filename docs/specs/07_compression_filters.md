@@ -193,7 +193,7 @@ PDF で**最も広く使われる可逆圧縮フィルタ**です。
 | 用途 | 写真などの自然画像（ストリームデータ自体が JPEG バイト列） |
 | `DecodeParms` | `/ColorTransform`（整数: `0`=変換なし, `1`=YCbCr 変換） |
 
-- ストリームデータをそのまま JPEG デコーダへ渡せる（CMYK JPEG の色反転に注意）。
+- 前段のフィルタを展開した後のデータを JPEG デコーダへ渡せる（CMYK JPEG の色反転に注意）。
 
 ### 3.6 `/JPXDecode`
 
@@ -217,6 +217,18 @@ PDF で**最も広く使われる可逆圧縮フィルタ**です。
 ### 3.8 `/JBIG2Decode`
 
 - **JBIG2**（PDF 1.4 導入）。モノクロ画像の高効率圧縮（可逆/非可逆）。`DecodeParms` にグローバルシンボル辞書 `/JBIG2Globals`（ストリーム）を取りうる。
+
+#### pdfmod の画像フィルタの扱い（§3.5〜§3.8）
+
+Rust の `FilterChain::decode_or_preserve_image` は、最終段が上記4方式のいずれかなら
+`FilterOutput::Image` に符号化方式・画像段の直前のバイト列・その段の `/DecodeParms` 辞書をまとめて返します。
+画像の検証と画素へのデコードは利用側で行います。これは pdfmod の実装方針です。
+
+- 単独の `/DCTDecode` は入力を借用します。`[/FlateDecode /DCTDecode]` は Flate だけを展開し、その結果を渡します。
+- 設定の位置と型は §2.3 に従って検査します。省略・`null` は `None`、辞書内の `/ColorTransform` や `/JBIG2Globals` の参照は解釈せず保持します。
+- 画像段の後に別の段がある場合、画像段に到達した時点で `ImageNotFinal` を返します。前段の失敗や出力上限超過はその段のエラーです。
+- 画像段がなければ `FilterOutput::Decoded` を返します。未知の名前は引き続きエラーです。
+- 完全な展開を要求する `decode` と xref・オブジェクトストリームの解析では、最終段の画像も受け付けません。
 
 ### 3.9 `/RunLengthDecode`
 
@@ -318,10 +330,9 @@ endobj
    - /ASCII85Decode   → Base85 デコード
    - /ASCIIHexDecode  → 16 進デコード
    - /RunLengthDecode → RLE デコード
-   - /CCITTFaxDecode  → CCITT デコード
-   - /JBIG2Decode     → JBIG2 デコード
    - /Crypt           → crypt filter による復号
-   - /DCTDecode, /JPXDecode → 画像フォーマット固有バイト列のまま保持（画像デコーダへ委譲）
+   - /DCTDecode, /JPXDecode, /CCITTFaxDecode, /JBIG2Decode
+                     → 画像を保持できる入口の最終段に限り、方式・data・設定を返す
    - 未知のフィルタ    → UnsupportedFilter エラー
 4. 最終的な data を返却
 ```

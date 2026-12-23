@@ -83,3 +83,46 @@ fn reports_invalid_contents_and_array_element_positions() {
         );
     }
 }
+
+#[test]
+fn reads_page_contents_after_preserving_an_image_xobject() {
+    use crate::byte_offset::ByteOffset;
+    use crate::filter::chain::{FilterChain, FilterOutput, ImageEncoding};
+
+    let mut pdf = PdfFixture::one_page("/Resources << /XObject << /Im 4 0 R >> >> /Contents 5 0 R");
+    // 1 行の白い画素を Group 4 で符号化し、ASCIIHex で格納する。
+    pdf.object(
+        "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray
+        /BitsPerComponent 1 /Length 3 /Filter [/ASCIIHexDecode /CCITTFaxDecode]
+        /DecodeParms [null << /K -1 /Columns 1 /Rows 1 /EndOfBlock false >>] >>
+stream
+80>
+endstream",
+    );
+    pdf.object("<< /Length 10 >>\nstream\nq /Im Do Q\nendstream");
+    let data = pdf.finish("");
+    let mut document = PdfDocument::open(&data).unwrap();
+    let page = document.page(0.into()).unwrap().unwrap();
+    let images = page
+        .resources()
+        .get(b"XObject".as_slice())
+        .unwrap()
+        .as_dictionary()
+        .unwrap();
+    let reference = images
+        .get(b"Im".as_slice())
+        .unwrap()
+        .as_reference()
+        .unwrap();
+    let object = document.resolve(reference).unwrap();
+    let image = object.as_stream().unwrap();
+    let chain = FilterChain::from_dictionary(image.dictionary()).unwrap();
+    let output = chain
+        .decode_or_preserve_image(image.data(), ByteOffset::new(0), 1)
+        .unwrap();
+    assert!(
+        matches!(output, FilterOutput::Image { encoding: ImageEncoding::CcittFax, data, .. } if data.as_ref() == [0x80])
+    );
+    let streams = document.content_streams(&page).unwrap();
+    assert_eq!(streams[0].as_stream().unwrap().data(), b"q /Im Do Q");
+}

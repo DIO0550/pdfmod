@@ -1,6 +1,7 @@
 //! 展開順とは独立した、各フィルタの選択とデコード。
 
 use super::error::FilterStageError;
+use super::ImageEncoding;
 use crate::byte_offset::ByteOffset;
 use crate::filter::ascii85;
 use crate::filter::ascii_hex;
@@ -69,27 +70,48 @@ impl DecodeLimits {
     }
 }
 
+#[derive(Debug)]
 pub(super) enum StageDecoder {
     Ascii85,
     AsciiHex,
     Flate,
     Lzw,
     RunLength,
+}
+
+#[derive(Debug)]
+pub(super) enum FilterKind {
+    Decode(StageDecoder),
+    Image(ImageEncoding),
     Unsupported,
 }
 
-impl StageDecoder {
+impl FilterKind {
     pub(super) fn for_name(name: &PdfName) -> Self {
         match name.as_bytes() {
-            b"ASCII85Decode" => Self::Ascii85,
-            b"ASCIIHexDecode" => Self::AsciiHex,
-            b"FlateDecode" => Self::Flate,
-            b"LZWDecode" => Self::Lzw,
-            b"RunLengthDecode" => Self::RunLength,
+            b"ASCII85Decode" => Self::Decode(StageDecoder::Ascii85),
+            b"ASCIIHexDecode" => Self::Decode(StageDecoder::AsciiHex),
+            b"FlateDecode" => Self::Decode(StageDecoder::Flate),
+            b"LZWDecode" => Self::Decode(StageDecoder::Lzw),
+            b"RunLengthDecode" => Self::Decode(StageDecoder::RunLength),
+            b"DCTDecode" => Self::Image(ImageEncoding::Dct),
+            b"JPXDecode" => Self::Image(ImageEncoding::Jpx),
+            b"CCITTFaxDecode" => Self::Image(ImageEncoding::CcittFax),
+            b"JBIG2Decode" => Self::Image(ImageEncoding::Jbig2),
             _ => Self::Unsupported,
         }
     }
 
+    pub(super) fn decoder(&self, is_final: bool) -> Result<&StageDecoder, FilterStageError> {
+        match self {
+            Self::Decode(decoder) => Ok(decoder),
+            Self::Image(_) if !is_final => Err(FilterStageError::ImageNotFinal),
+            Self::Image(_) | Self::Unsupported => Err(FilterStageError::Unsupported),
+        }
+    }
+}
+
+impl StageDecoder {
     pub(super) fn early_change_reference(
         &self,
         params: Option<&PdfDictionary>,
@@ -138,7 +160,6 @@ impl StageDecoder {
             Self::RunLength => {
                 run_length::decode(input, limits.output()).map_err(FilterStageError::RunLength)
             }
-            Self::Unsupported => Err(FilterStageError::Unsupported),
         }
     }
 }

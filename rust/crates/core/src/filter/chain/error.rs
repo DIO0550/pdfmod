@@ -17,6 +17,7 @@ use crate::object::object_kind::ObjectKind;
 /// fn category(error: &FilterStageError) -> &'static str {
 ///     match error {
 ///         FilterStageError::Unsupported => "unsupported",
+///         FilterStageError::ImageNotFinal => "image before another filter",
 ///         FilterStageError::Ascii85(_) => "ascii85",
 ///         FilterStageError::AsciiHex(_) => "asciihex",
 ///         FilterStageError::Flate(_) => "flate",
@@ -32,6 +33,8 @@ use crate::object::object_kind::ObjectKind;
 pub enum FilterStageError {
     /// 該当フィルタを実装していない。
     Unsupported,
+    /// 画像のデコード結果を次のフィルタに渡すことはできない。
+    ImageNotFinal,
     /// ASCII85 の展開に失敗した。
     Ascii85(Ascii85Error),
     /// ASCIIHex の展開に失敗した。
