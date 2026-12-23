@@ -2,6 +2,8 @@
 module.exports = async ({ github, context }) => {
   const fs = require('node:fs/promises');
   const path = require('node:path');
+  const GIT_SHA_LENGTH = 40;
+  const HTTP_NOT_FOUND = 404;
   const marker = '<!-- pdfmod-pr-explain -->';
   const repository = `${context.repo.owner}/${context.repo.repo}`;
   const published = path.resolve('site/pr-explain');
@@ -51,7 +53,7 @@ module.exports = async ({ github, context }) => {
     if (map?.version !== 2 || map.pr !== number) {
       return;
     }
-    const validHead = typeof map.head === 'string' && map.head.length === 40 && /^[a-f0-9]{40}$/.test(map.head);
+    const validHead = typeof map.head === 'string' && map.head.length === GIT_SHA_LENGTH && /^[a-f0-9]{40}$/.test(map.head);
     if (!validHead) {
       return;
     }
@@ -60,7 +62,7 @@ module.exports = async ({ github, context }) => {
     try {
       ({ data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number }));
     } catch (error) {
-      if (error.status === 404) {
+      if (error.status === HTTP_NOT_FOUND) {
         return;
       }
       throw error;
