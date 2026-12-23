@@ -164,9 +164,11 @@ test("StringArrayEx.firstMissing は requiredKeys の要素型に narrow され�
 });
 
 test("ルート経由の Interop.toOption の戻り値型が Option<T> に完全一致する", () => {
+  const successValue = 42;
+
   // utils/interop/__tests__/interop.type.test.ts:50-58 は内部モジュール直参照での検証。
   // こちらは `export * as Interop` がジェネリック署名を保って再エクスポートしていることを見る。
-  const converted = Interop.toOption(Result.ok(42));
+  const converted = Interop.toOption(Result.ok(successValue));
   expectTypeOf(converted).toEqualTypeOf<Option.Option<number>>();
 });
 

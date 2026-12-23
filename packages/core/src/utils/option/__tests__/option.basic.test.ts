@@ -3,12 +3,16 @@ import type { Option } from "../index";
 import { fromNullable, none, some, unwrapOr } from "../index";
 
 test("someは{ some: true, value }を生成する", () => {
-  const result = some(42);
+  const presentValue = 42;
+
+  const result = some(presentValue);
   expect(result).toEqual({ some: true, value: 42 });
 });
 
 test("someはObject.freeze済みである", () => {
-  const result = some(42);
+  const presentValue = 42;
+
+  const result = some(presentValue);
   expect(Object.isFrozen(result)).toBe(true);
 });
 
@@ -27,7 +31,9 @@ test("noneはシングルトンである", () => {
 });
 
 test("fromNullableは有効値に対してSomeを返す", () => {
-  const result = fromNullable(42);
+  const presentValue = 42;
+
+  const result = fromNullable(presentValue);
   expect(result).toEqual({ some: true, value: 42 });
 });
 
@@ -42,9 +48,12 @@ test("fromNullableはundefinedに対してNoneを返す", () => {
 });
 
 test("discriminantによる型絞り込みができる", () => {
-  const opt: Option<number> = some(42);
+  const presentValue = 42;
+  const expectedValue = 42;
+
+  const opt: Option<number> = some(presentValue);
   expect(opt.some).toBe(true);
-  expect((opt as { some: true; value: number }).value).toBe(42);
+  expect((opt as { some: true; value: number }).value).toBe(expectedValue);
 });
 
 // --- falsy値テスト ---
