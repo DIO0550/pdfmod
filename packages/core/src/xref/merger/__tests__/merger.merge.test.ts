@@ -85,17 +85,22 @@ function callbackFromMap(
 }
 
 test("単一xref（/Prevなし）: コールバック1回呼び出し、そのままのXRefTableとTrailerDictが返る", async () => {
+  const generationNumber = 65535;
+  const objectOffset = 100;
+  const xrefOffset = 500;
+  const byteOffset = 500;
+
   const xref = makeXRef(
     [
-      [0, freeEntry(0, 65535)],
-      [1, usedEntry(100)],
+      [0, freeEntry(0, generationNumber)],
+      [1, usedEntry(objectOffset)],
     ],
     2,
   );
   const trailer = makeTrailer(2);
-  const callback = callbackFromMap(stubMap([[500, { xref, trailer }]]));
+  const callback = callbackFromMap(stubMap([[xrefOffset, { xref, trailer }]]));
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   expect(result.value.mergedXRef.entries.size).toBe(2);
@@ -105,132 +110,201 @@ test("単一xref（/Prevなし）: コールバック1回呼び出し、その�
 });
 
 test("2段チェーン: 新しいエントリが古いエントリを上書きする", async () => {
+  const generationNumber = 65535;
+  const objectOffset = 100;
+  const objectOffset2 = 200;
+  const objectOffset3 = 300;
+  const xrefSize = 3;
+  const xrefOffset = 500;
+  const trailerSize = 3;
+  const previousOffset = 100;
+  const xrefOffset2 = 100;
+  const byteOffset = 500;
+  const expectedSize = 3;
+  const expectedOffset = 200;
+
   const oldXRef = makeXRef(
     [
-      [0, freeEntry(0, 65535)],
-      [1, usedEntry(100)],
+      [0, freeEntry(0, generationNumber)],
+      [1, usedEntry(objectOffset)],
     ],
     2,
   );
   const newXRef = makeXRef(
     [
-      [1, usedEntry(200)],
-      [2, usedEntry(300)],
+      [1, usedEntry(objectOffset2)],
+      [2, usedEntry(objectOffset3)],
     ],
-    3,
+    xrefSize,
   );
   const callback = callbackFromMap(
     stubMap([
-      [500, { xref: newXRef, trailer: makeTrailer(3, 100) }],
-      [100, { xref: oldXRef, trailer: makeTrailer(2) }],
+      [
+        xrefOffset,
+        { xref: newXRef, trailer: makeTrailer(trailerSize, previousOffset) },
+      ],
+      [xrefOffset2, { xref: oldXRef, trailer: makeTrailer(2) }],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
-  expect(result.value.mergedXRef.entries.size).toBe(3);
+  expect(result.value.mergedXRef.entries.size).toBe(expectedSize);
   const entry1 = result.value.mergedXRef.entries.get(ObjectNumber.of(1));
   assert(entry1 !== undefined && entry1.type === 1);
-  expect(entry1.offset).toBe(200);
+  expect(entry1.offset).toBe(expectedOffset);
   expect(result.value.latestTrailer.root).toEqual(dummyRoot);
 });
 
 test("3段チェーン: 古い順にマージされ、最新が優先", async () => {
+  const xrefOffset = 300;
+  const objectOffset = 40;
+  const objectNumber = 3;
+  const objectOffset2 = 50;
+  const xrefSize = 8;
+  const trailerSize = 8;
+  const previousOffset = 200;
+  const xrefOffset2 = 200;
+  const objectOffset3 = 20;
+  const objectOffset4 = 30;
+  const xrefSize2 = 10;
+  const trailerSize2 = 10;
+  const previousOffset2 = 50;
+  const xrefOffset3 = 50;
+  const objectOffset5 = 10;
+  const xrefSize3 = 5;
+  const trailerSize3 = 5;
+  const byteOffset = 300;
+  const expectedOffset = 20;
+  const expectedOffset2 = 40;
+  const expectedOffset3 = 50;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        300,
+        xrefOffset,
         {
           xref: makeXRef(
             [
-              [2, usedEntry(40)],
-              [3, usedEntry(50)],
+              [2, usedEntry(objectOffset)],
+              [objectNumber, usedEntry(objectOffset2)],
             ],
-            8,
+            xrefSize,
           ),
-          trailer: makeTrailer(8, 200),
+          trailer: makeTrailer(trailerSize, previousOffset),
         },
       ],
       [
-        200,
+        xrefOffset2,
         {
           xref: makeXRef(
             [
-              [1, usedEntry(20)],
-              [2, usedEntry(30)],
+              [1, usedEntry(objectOffset3)],
+              [2, usedEntry(objectOffset4)],
             ],
-            10,
+            xrefSize2,
           ),
-          trailer: makeTrailer(10, 50),
+          trailer: makeTrailer(trailerSize2, previousOffset2),
         },
       ],
       [
-        50,
-        { xref: makeXRef([[1, usedEntry(10)]], 5), trailer: makeTrailer(5) },
+        xrefOffset3,
+        {
+          xref: makeXRef([[1, usedEntry(objectOffset5)]], xrefSize3),
+          trailer: makeTrailer(trailerSize3),
+        },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(300), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   const entry1 = result.value.mergedXRef.entries.get(ObjectNumber.of(1));
   assert(entry1 !== undefined && entry1.type === 1);
-  expect(entry1.offset).toBe(20);
+  expect(entry1.offset).toBe(expectedOffset);
 
   const entry2 = result.value.mergedXRef.entries.get(ObjectNumber.of(2));
   assert(entry2 !== undefined && entry2.type === 1);
-  expect(entry2.offset).toBe(40);
+  expect(entry2.offset).toBe(expectedOffset2);
 
-  const entry3 = result.value.mergedXRef.entries.get(ObjectNumber.of(3));
+  const entry3 = result.value.mergedXRef.entries.get(
+    ObjectNumber.of(objectNumber),
+  );
   assert(entry3 !== undefined && entry3.type === 1);
-  expect(entry3.offset).toBe(50);
+  expect(entry3.offset).toBe(expectedOffset3);
 });
 
 test("エントリの上書き: 同一ObjectNumberのエントリが新しい方で上書き", async () => {
+  const xrefOffset = 500;
+  const objectNumber = 5;
+  const objectOffset = 999;
+  const xrefSize = 6;
+  const trailerSize = 6;
+  const objectOffset2 = 100;
+  const byteOffset = 500;
+  const expectedOffset = 999;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        500,
+        xrefOffset,
         {
-          xref: makeXRef([[5, usedEntry(999)]], 6),
-          trailer: makeTrailer(6, 0),
+          xref: makeXRef([[objectNumber, usedEntry(objectOffset)]], xrefSize),
+          trailer: makeTrailer(trailerSize, 0),
         },
       ],
       [
         0,
-        { xref: makeXRef([[5, usedEntry(100)]], 6), trailer: makeTrailer(6) },
+        {
+          xref: makeXRef([[objectNumber, usedEntry(objectOffset2)]], xrefSize),
+          trailer: makeTrailer(trailerSize),
+        },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
-  const entry = result.value.mergedXRef.entries.get(ObjectNumber.of(5));
+  const entry = result.value.mergedXRef.entries.get(
+    ObjectNumber.of(objectNumber),
+  );
   assert(entry !== undefined && entry.type === 1);
-  expect(entry.offset).toBe(999);
+  expect(entry.offset).toBe(expectedOffset);
 });
 
 test("重複しないエントリ: 各テーブル固有のエントリがすべてマージ結果に含まれる", async () => {
+  const xrefOffset = 400;
+  const objectOffset = 200;
+  const xrefSize = 3;
+  const trailerSize = 3;
+  const previousOffset = 50;
+  const xrefOffset2 = 50;
+  const objectOffset2 = 100;
+  const byteOffset = 400;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        400,
+        xrefOffset,
         {
-          xref: makeXRef([[2, usedEntry(200)]], 3),
-          trailer: makeTrailer(3, 50),
+          xref: makeXRef([[2, usedEntry(objectOffset)]], xrefSize),
+          trailer: makeTrailer(trailerSize, previousOffset),
         },
       ],
       [
-        50,
-        { xref: makeXRef([[1, usedEntry(100)]], 2), trailer: makeTrailer(2) },
+        xrefOffset2,
+        {
+          xref: makeXRef([[1, usedEntry(objectOffset2)]], 2),
+          trailer: makeTrailer(2),
+        },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(400), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   expect(result.value.mergedXRef.entries.size).toBe(2);
@@ -239,23 +313,32 @@ test("重複しないエントリ: 各テーブル固有のエントリがすべ
 });
 
 test("free entry による used entry の上書き: type=0 が type=1 を無効化", async () => {
+  const xrefOffset = 400;
+  const previousOffset = 50;
+  const xrefOffset2 = 50;
+  const objectOffset = 100;
+  const byteOffset = 400;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        400,
+        xrefOffset,
         {
           xref: makeXRef([[1, freeEntry(0, 1)]], 2),
-          trailer: makeTrailer(2, 50),
+          trailer: makeTrailer(2, previousOffset),
         },
       ],
       [
-        50,
-        { xref: makeXRef([[1, usedEntry(100)]], 2), trailer: makeTrailer(2) },
+        xrefOffset2,
+        {
+          xref: makeXRef([[1, usedEntry(objectOffset)]], 2),
+          trailer: makeTrailer(2),
+        },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(400), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   const entry = result.value.mergedXRef.entries.get(ObjectNumber.of(1));
@@ -264,23 +347,33 @@ test("free entry による used entry の上書き: type=0 が type=1 を無効�
 });
 
 test("compressed entry (type=2) による used entry (type=1) の上書き", async () => {
+  const xrefOffset = 400;
+  const streamNumber = 10;
+  const previousOffset = 50;
+  const xrefOffset2 = 50;
+  const objectOffset = 100;
+  const byteOffset = 400;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        400,
+        xrefOffset,
         {
-          xref: makeXRef([[1, compressedEntry(10, 0)]], 2),
-          trailer: makeTrailer(2, 50),
+          xref: makeXRef([[1, compressedEntry(streamNumber, 0)]], 2),
+          trailer: makeTrailer(2, previousOffset),
         },
       ],
       [
-        50,
-        { xref: makeXRef([[1, usedEntry(100)]], 2), trailer: makeTrailer(2) },
+        xrefOffset2,
+        {
+          xref: makeXRef([[1, usedEntry(objectOffset)]], 2),
+          trailer: makeTrailer(2),
+        },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(400), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   const entry = result.value.mergedXRef.entries.get(ObjectNumber.of(1));
@@ -289,23 +382,33 @@ test("compressed entry (type=2) による used entry (type=1) の上書き", asy
 });
 
 test("/Prev = 0（ByteOffset(0)）を持つ trailer が正しく辿られる", async () => {
+  const xrefOffset = 500;
+  const objectOffset = 200;
+  const xrefSize = 3;
+  const trailerSize = 3;
+  const objectOffset2 = 100;
+  const byteOffset = 500;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        500,
+        xrefOffset,
         {
-          xref: makeXRef([[2, usedEntry(200)]], 3),
-          trailer: makeTrailer(3, 0),
+          xref: makeXRef([[2, usedEntry(objectOffset)]], xrefSize),
+          trailer: makeTrailer(trailerSize, 0),
         },
       ],
       [
         0,
-        { xref: makeXRef([[1, usedEntry(100)]], 2), trailer: makeTrailer(2) },
+        {
+          xref: makeXRef([[1, usedEntry(objectOffset2)]], 2),
+          trailer: makeTrailer(2),
+        },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   expect(result.value.mergedXRef.entries.size).toBe(2);
@@ -314,70 +417,109 @@ test("/Prev = 0（ByteOffset(0)）を持つ trailer が正しく辿られる", a
 });
 
 test("size は全テーブルの最大値を採用", async () => {
+  const xrefOffset = 300;
+  const objectNumber = 3;
+  const objectOffset = 30;
+  const xrefSize = 8;
+  const trailerSize = 8;
+  const previousOffset = 200;
+  const xrefOffset2 = 200;
+  const objectOffset2 = 20;
+  const xrefSize2 = 10;
+  const trailerSize2 = 10;
+  const previousOffset2 = 50;
+  const xrefOffset3 = 50;
+  const objectOffset3 = 10;
+  const xrefSize3 = 5;
+  const trailerSize3 = 5;
+  const byteOffset = 300;
+  const expectedSize = 10;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        300,
+        xrefOffset,
         {
-          xref: makeXRef([[3, usedEntry(30)]], 8),
-          trailer: makeTrailer(8, 200),
+          xref: makeXRef([[objectNumber, usedEntry(objectOffset)]], xrefSize),
+          trailer: makeTrailer(trailerSize, previousOffset),
         },
       ],
       [
-        200,
+        xrefOffset2,
         {
-          xref: makeXRef([[2, usedEntry(20)]], 10),
-          trailer: makeTrailer(10, 50),
+          xref: makeXRef([[2, usedEntry(objectOffset2)]], xrefSize2),
+          trailer: makeTrailer(trailerSize2, previousOffset2),
         },
       ],
       [
-        50,
-        { xref: makeXRef([[1, usedEntry(10)]], 5), trailer: makeTrailer(5) },
+        xrefOffset3,
+        {
+          xref: makeXRef([[1, usedEntry(objectOffset3)]], xrefSize3),
+          trailer: makeTrailer(trailerSize3),
+        },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(300), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
-  expect(result.value.mergedXRef.size).toBe(10);
+  expect(result.value.mergedXRef.size).toBe(expectedSize);
 });
 
 test("latestTrailer は最新トレイラをベースにし、size のみ mergedXRef.size で上書き", async () => {
+  const objectNumber = 99;
+  const xrefOffset = 300;
+  const objectOffset = 20;
+  const xrefSize = 5;
+  const tokenOffset = 50;
+  const xrefOffset2 = 50;
+  const objectOffset2 = 10;
+  const xrefSize2 = 20;
+  const trailerSize = 20;
+  const byteOffset = 300;
+  const expectedSize = 20;
+
   const newRoot = {
-    objectNumber: ObjectNumber.of(99),
+    objectNumber: ObjectNumber.of(objectNumber),
     generationNumber: GenerationNumber.of(0),
   };
   const callback = callbackFromMap(
     stubMap([
       [
-        300,
+        xrefOffset,
         {
-          xref: makeXRef([[2, usedEntry(20)]], 5),
-          trailer: { root: newRoot, size: 5, prev: ByteOffset.of(50) },
+          xref: makeXRef([[2, usedEntry(objectOffset)]], xrefSize),
+          trailer: { root: newRoot, size: 5, prev: ByteOffset.of(tokenOffset) },
         },
       ],
       [
-        50,
-        { xref: makeXRef([[1, usedEntry(10)]], 20), trailer: makeTrailer(20) },
+        xrefOffset2,
+        {
+          xref: makeXRef([[1, usedEntry(objectOffset2)]], xrefSize2),
+          trailer: makeTrailer(trailerSize),
+        },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(300), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   expect(result.value.latestTrailer.root).toEqual(newRoot);
-  expect(result.value.latestTrailer.size).toBe(20);
-  expect(result.value.mergedXRef.size).toBe(20);
+  expect(result.value.latestTrailer.size).toBe(expectedSize);
+  expect(result.value.mergedXRef.size).toBe(expectedSize);
 });
 
 test("空のxrefテーブル（entries が空の Map）のマージ", async () => {
+  const xrefOffset = 500;
+  const byteOffset = 500;
+
   const callback = callbackFromMap(
-    stubMap([[500, { xref: makeXRef([], 0), trailer: makeTrailer(0) }]]),
+    stubMap([[xrefOffset, { xref: makeXRef([], 0), trailer: makeTrailer(0) }]]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   expect(result.value.mergedXRef.entries.size).toBe(0);
@@ -385,25 +527,40 @@ test("空のxrefテーブル（entries が空の Map）のマージ", async () =
 });
 
 test("latestTrailer.size が mergedXRef.size（全テーブルの最大値）に正規化されている", async () => {
+  const xrefOffset = 500;
+  const objectOffset = 20;
+  const xrefSize = 3;
+  const trailerSize = 3;
+  const previousOffset = 100;
+  const xrefOffset2 = 100;
+  const objectOffset2 = 10;
+  const xrefSize2 = 50;
+  const trailerSize2 = 50;
+  const byteOffset = 500;
+  const expectedSize = 50;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        500,
+        xrefOffset,
         {
-          xref: makeXRef([[2, usedEntry(20)]], 3),
-          trailer: makeTrailer(3, 100),
+          xref: makeXRef([[2, usedEntry(objectOffset)]], xrefSize),
+          trailer: makeTrailer(trailerSize, previousOffset),
         },
       ],
       [
-        100,
-        { xref: makeXRef([[1, usedEntry(10)]], 50), trailer: makeTrailer(50) },
+        xrefOffset2,
+        {
+          xref: makeXRef([[1, usedEntry(objectOffset2)]], xrefSize2),
+          trailer: makeTrailer(trailerSize2),
+        },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
-  expect(result.value.mergedXRef.size).toBe(50);
-  expect(result.value.latestTrailer.size).toBe(50);
+  expect(result.value.mergedXRef.size).toBe(expectedSize);
+  expect(result.value.latestTrailer.size).toBe(expectedSize);
 });

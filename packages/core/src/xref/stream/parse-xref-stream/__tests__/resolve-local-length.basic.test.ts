@@ -19,6 +19,8 @@ function concatBytes(chunks: readonly Uint8Array[]): Uint8Array {
 }
 
 test("直後に配置された integer オブジェクトを解決する", async () => {
+  const objectNumber = 10;
+
   const data = concatBytes([
     encode("1 0 obj\n<< /Length 10 0 R >>\nendobj\n"),
     encode("10 0 obj\n42\nendobj\n"),
@@ -26,7 +28,7 @@ test("直後に配置された integer オブジェクトを解決する", async
 
   const result = await resolveLocalLength(
     data,
-    ObjectNumber.of(10),
+    ObjectNumber.of(objectNumber),
     GenerationNumber.of(0),
   );
 
@@ -35,6 +37,8 @@ test("直後に配置された integer オブジェクトを解決する", async
 });
 
 test("直前に配置された integer オブジェクトを解決する", async () => {
+  const objectNumber = 3;
+
   const data = concatBytes([
     encode("3 0 obj\n100\nendobj\n"),
     encode("1 0 obj\n<< /Length 3 0 R >>\nendobj\n"),
@@ -42,7 +46,7 @@ test("直前に配置された integer オブジェクトを解決する", async
 
   const result = await resolveLocalLength(
     data,
-    ObjectNumber.of(3),
+    ObjectNumber.of(objectNumber),
     GenerationNumber.of(0),
   );
 
@@ -51,11 +55,13 @@ test("直前に配置された integer オブジェクトを解決する", async
 });
 
 test("generation number 0 以外のオブジェクトを解決する", async () => {
+  const objectNumber = 5;
+
   const data = encode("5 1 obj\n7\nendobj\n");
 
   const result = await resolveLocalLength(
     data,
-    ObjectNumber.of(5),
+    ObjectNumber.of(objectNumber),
     GenerationNumber.of(1),
   );
 
@@ -115,6 +121,8 @@ test("0 0 obj は ISO 32000-1 §7.3.10 違反のため解決できない", async
 });
 
 test("同一 objNum/genNum のオブジェクトが複数存在する場合は後方（新しい方）を優先する", async () => {
+  const objectNumber = 5;
+
   const data = concatBytes([
     encode("5 0 obj\n42\nendobj\n"),
     encode("5 0 obj\n99\nendobj\n"),
@@ -122,7 +130,7 @@ test("同一 objNum/genNum のオブジェクトが複数存在する場合は�
 
   const result = await resolveLocalLength(
     data,
-    ObjectNumber.of(5),
+    ObjectNumber.of(objectNumber),
     GenerationNumber.of(0),
   );
 
@@ -131,6 +139,8 @@ test("同一 objNum/genNum のオブジェクトが複数存在する場合は�
 });
 
 test("偽候補の parse 失敗時に次の候補を試す", async () => {
+  const objectNumber = 5;
+
   const data = concatBytes([
     encode("5 0 obj\n<<<\nendobj\n"),
     encode("5 0 obj\n42\nendobj\n"),
@@ -138,7 +148,7 @@ test("偽候補の parse 失敗時に次の候補を試す", async () => {
 
   const result = await resolveLocalLength(
     data,
-    ObjectNumber.of(5),
+    ObjectNumber.of(objectNumber),
     GenerationNumber.of(0),
   );
 

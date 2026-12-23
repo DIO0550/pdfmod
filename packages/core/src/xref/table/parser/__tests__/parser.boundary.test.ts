@@ -21,6 +21,8 @@ test.each([
 });
 
 test("非0 offset からprefixの後にあるxrefテーブルを正常にパースする", () => {
+  const tokenOffset = 100;
+
   const prefix = "DUMMY_PREFIX\n";
   const xrefData = "xref\n1 1\n0000000100 00000 n\r\ntrailer";
   const data = encode(prefix + xrefData);
@@ -28,7 +30,7 @@ test("非0 offset からprefixの後にあるxrefテーブルを正常にパー�
   assert(result.ok);
   expect(result.value.xref.entries.get(ObjectNumber.of(1))).toEqual({
     type: 1,
-    offset: ByteOffset.of(100),
+    offset: ByteOffset.of(tokenOffset),
     generationNumber: GenerationNumber.of(0),
   });
 });
@@ -41,6 +43,10 @@ test("xrefキーワード途中でデータが終了する場合 Err を返す",
 });
 
 test("0 番エントリは読み進めたうえで表に登録されない（ISO 32000-1 §7.5.4）", () => {
+  const tokenOffset = 17;
+  const tokenOffset2 = 81;
+  const expectedSize = 3;
+
   const data = encode(
     "xref\n0 3\n0000000000 65535 f \n0000000017 00000 n \n0000000081 00000 n \ntrailer\n<< /Size 3 /Root 1 0 R >>\n",
   );
@@ -49,15 +55,15 @@ test("0 番エントリは読み進めたうえで表に登録されない（ISO
   expect(result.value.xref.entries.get(ObjectNumber.of(0))).toBeUndefined();
   expect(result.value.xref.entries.get(ObjectNumber.of(1))).toEqual({
     type: 1,
-    offset: ByteOffset.of(17),
+    offset: ByteOffset.of(tokenOffset),
     generationNumber: GenerationNumber.of(0),
   });
   expect(result.value.xref.entries.get(ObjectNumber.of(2))).toEqual({
     type: 1,
-    offset: ByteOffset.of(81),
+    offset: ByteOffset.of(tokenOffset2),
     generationNumber: GenerationNumber.of(0),
   });
-  expect(result.value.xref.size).toBe(3);
+  expect(result.value.xref.size).toBe(expectedSize);
   expect(result.value.xref.entries.size).toBe(2);
 });
 
@@ -81,6 +87,8 @@ test("0 番だけのサブセクションでも trailer まで到達し entries 
 });
 
 test("複数サブセクションでも各 0 番だけがスキップされ正番号は落ちない", () => {
+  const tokenOffset = 99;
+
   const data = encode(
     "xref\n0 2\n0000000000 65535 f \n0000000017 00000 n \n0 2\n0000000000 65535 f \n0000000099 00000 n \ntrailer\n<< /Size 2 >>\n",
   );
@@ -90,7 +98,7 @@ test("複数サブセクションでも各 0 番だけがスキップされ正�
   // 同一キーは後勝ちのため、後続サブセクションの 1 番が残る
   expect(result.value.xref.entries.get(ObjectNumber.of(1))).toEqual({
     type: 1,
-    offset: ByteOffset.of(99),
+    offset: ByteOffset.of(tokenOffset),
     generationNumber: GenerationNumber.of(0),
   });
   expect(result.value.xref.entries.size).toBe(1);

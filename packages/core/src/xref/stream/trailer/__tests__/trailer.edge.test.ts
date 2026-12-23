@@ -10,6 +10,8 @@ const validRoot: PdfValue = {
 const validSize: PdfValue = { type: "integer", value: 10 };
 
 test("未知のキーが含まれていても無視して正常に構築する", () => {
+  const expectedSize = 10;
+
   const dict = new Map<string, PdfValue>([
     ["Root", validRoot],
     ["Size", validSize],
@@ -20,7 +22,7 @@ test("未知のキーが含まれていても無視して正常に構築する",
   const result = buildXRefStreamTrailerDict(dict);
   assert(result.ok);
   expect(result.value.root.objectNumber).toBe(1);
-  expect(result.value.size).toBe(10);
+  expect(result.value.size).toBe(expectedSize);
 });
 
 test("/Prevが0の場合に正常にByteOffsetとして扱う（境界値）", () => {

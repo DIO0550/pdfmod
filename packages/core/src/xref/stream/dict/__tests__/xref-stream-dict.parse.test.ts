@@ -3,12 +3,15 @@ import { XRefStreamDict } from "../index";
 import { makeXRefStreamDict } from "./xref-stream-dict.test.helpers";
 
 test("parseは妥当な辞書からw/size/index/filterName/decodeParmsを取得する", () => {
+  const expectedSize = 8;
+  const subsectionSize = 8;
+
   const result = XRefStreamDict.parse(makeXRefStreamDict());
 
   assert(result.ok);
   expect(result.value.w).toEqual([1, 2, 1]);
-  expect(result.value.size).toBe(8);
-  expect(result.value.index).toEqual([0, 8]);
+  expect(result.value.size).toBe(expectedSize);
+  expect(result.value.index).toEqual([0, subsectionSize]);
   expect(result.value.filterName).toBe("FlateDecode");
   expect(result.value.decodeParms).toBeUndefined();
 });
