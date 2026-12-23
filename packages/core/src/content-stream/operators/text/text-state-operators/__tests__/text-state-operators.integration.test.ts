@@ -9,6 +9,11 @@ import { ContentStreamInterpreter } from "../../../../interpreter/index";
 import { OperatorRegistry } from "../../../../operator-registry/index";
 import { registerTextStateOperators } from "../index";
 
+const expectedWordSpace = 3;
+const expectedHorizontalScaling = 200;
+const expectedLeading = 14;
+const expectedRise = 5;
+
 const encode = (s: string): Uint8Array => new TextEncoder().encode(s);
 
 // registerTextStateOperators で全 operator を登録した registry で content stream を
@@ -26,6 +31,12 @@ const execute = (stream: string): ContentStreamInterpreterResult => {
 };
 
 test("全 9 operator を含む content stream を実行すると textState と textObject が遷移する", () => {
+  const expectedFontSize = 12;
+  const expectedWordSpace = 3;
+  const expectedHorizontalScaling = 200;
+  const expectedLeading = 14;
+  const expectedRise = 5;
+
   const executed = execute("BT /F1 12 Tf 2 Tc 3 Tw 200 Tz 14 TL 1 Tr 5 Ts ET");
   expect(executed.warnings).toEqual([]);
 
@@ -36,18 +47,18 @@ test("全 9 operator を含む content stream を実行すると textState と t
   // Tf: フォント名（Option）とサイズ
   assert(current.textState.fontName.some);
   expect(current.textState.fontName.value).toBe("F1");
-  expect(current.textState.fontSize).toBe(12);
+  expect(current.textState.fontSize).toBe(expectedFontSize);
 
   // Tc / Tw: 文字間隔・単語間隔
   expect(current.textState.charSpace).toBe(2);
-  expect(current.textState.wordSpace).toBe(3);
+  expect(current.textState.wordSpace).toBe(expectedWordSpace);
 
   // Tz: 水平スケール（デフォルト 100 と異なる 200 で変化を観測）
-  expect(current.textState.horizontalScaling).toBe(200);
+  expect(current.textState.horizontalScaling).toBe(expectedHorizontalScaling);
 
   // TL / Ts: 行送り・テキスト上昇
-  expect(current.textState.leading).toBe(14);
-  expect(current.textState.rise).toBe(5);
+  expect(current.textState.leading).toBe(expectedLeading);
+  expect(current.textState.rise).toBe(expectedRise);
 
   // Tr: レンダリングモード（STROKE=1、デフォルト FILL=0 と差を観測）
   expect(current.textState.renderingMode).toBe(
@@ -69,10 +80,10 @@ test.each<
   ]
 >([
   ["2 Tc", "charSpace", 2],
-  ["3 Tw", "wordSpace", 3],
-  ["200 Tz", "horizontalScaling", 200],
-  ["14 TL", "leading", 14],
-  ["5 Ts", "rise", 5],
+  ["3 Tw", "wordSpace", expectedWordSpace],
+  ["200 Tz", "horizontalScaling", expectedHorizontalScaling],
+  ["14 TL", "leading", expectedLeading],
+  ["5 Ts", "rise", expectedRise],
 ])("単体 content stream '%s' を実行すると textState.%s が更新される", (stream, field, expected) => {
   const executed = execute(stream);
   expect(executed.warnings).toEqual([]);
@@ -84,6 +95,8 @@ test.each<
 });
 
 test("単体 content stream '/F1 12 Tf' を実行すると fontName と fontSize が更新される", () => {
+  const expectedFontSize = 12;
+
   const executed = execute("/F1 12 Tf");
   expect(executed.warnings).toEqual([]);
 
@@ -92,7 +105,7 @@ test("単体 content stream '/F1 12 Tf' を実行すると fontName と fontSize
   );
   assert(current.textState.fontName.some);
   expect(current.textState.fontName.value).toBe("F1");
-  expect(current.textState.fontSize).toBe(12);
+  expect(current.textState.fontSize).toBe(expectedFontSize);
 });
 
 test("単体 content stream '1 Tr' を実行すると renderingMode が STROKE になる", () => {

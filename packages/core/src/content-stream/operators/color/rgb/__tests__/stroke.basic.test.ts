@@ -59,7 +59,13 @@ test("integer operand `1 0 0 RG` でも Color.rgb(1, 0, 0) になる", () => {
 });
 
 test("成功時 fillColor / fillColorSpace は不変", () => {
-  const ctx = buildContext([real(0.1), real(0.2), real(0.3)]);
+  const operands = { red: 0.1, green: 0.2, blue: 0.3 } as const;
+
+  const ctx = buildContext([
+    real(operands.red),
+    real(operands.green),
+    real(operands.blue),
+  ]);
   const before = GraphicsStateStack.current(ctx.graphicsStateStack);
 
   const result = RGHandler(ctx);
@@ -71,6 +77,8 @@ test("成功時 fillColor / fillColorSpace は不変", () => {
 });
 
 test("初期 fillColor=rgb(0.5, 0.5, 0.5) の状態でも RG 実行後 fillColor は変わらない", () => {
+  const rgb = { red: 0.5, green: 0.5, blue: 0.5 } as const;
+
   const operandStack = OperandStack.create();
   OperandStack.push(operandStack, real(1));
   OperandStack.push(operandStack, real(0));
@@ -78,7 +86,7 @@ test("初期 fillColor=rgb(0.5, 0.5, 0.5) の状態でも RG 実行後 fillColor
   const baseStack = GraphicsStateStack.create();
   const base = GraphicsStateStack.current(baseStack);
   const seeded = GraphicsState.update(base, {
-    fillColor: Color.rgb(0.5, 0.5, 0.5),
+    fillColor: Color.rgb(rgb.red, rgb.green, rgb.blue),
     fillColorSpace: ColorSpace.deviceRGB(),
   });
   const graphicsStateStack = GraphicsStateStack.replaceCurrent(
@@ -94,13 +102,19 @@ test("初期 fillColor=rgb(0.5, 0.5, 0.5) の状態でも RG 実行後 fillColor
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.fillColor).toEqual(Color.rgb(0.5, 0.5, 0.5));
+  expect(current.fillColor).toEqual(Color.rgb(rgb.red, rgb.green, rgb.blue));
   expect(current.fillColorSpace).toEqual(ColorSpace.deviceRGB());
   expect(current.strokeColor).toEqual(Color.rgb(1, 0, 0));
 });
 
 test("成功時 ctm / lineWidth / lineCap / lineJoin / miterLimit / currentPath は不変", () => {
-  const ctx = buildContext([real(0.1), real(0.2), real(0.3)]);
+  const operands = { red: 0.1, green: 0.2, blue: 0.3 } as const;
+
+  const ctx = buildContext([
+    real(operands.red),
+    real(operands.green),
+    real(operands.blue),
+  ]);
   const before = GraphicsStateStack.current(ctx.graphicsStateStack);
 
   const result = RGHandler(ctx);
@@ -116,7 +130,13 @@ test("成功時 ctm / lineWidth / lineCap / lineJoin / miterLimit / currentPath 
 });
 
 test("成功時 pop で operand stack が空になる (depth 0)", () => {
-  const ctx = buildContext([real(0.1), real(0.2), real(0.3)]);
+  const operands = { red: 0.1, green: 0.2, blue: 0.3 } as const;
+
+  const ctx = buildContext([
+    real(operands.red),
+    real(operands.green),
+    real(operands.blue),
+  ]);
 
   const result = RGHandler(ctx);
 
@@ -125,7 +145,13 @@ test("成功時 pop で operand stack が空になる (depth 0)", () => {
 });
 
 test("成功時 result.value.operandStack は context.operandStack と同一参照", () => {
-  const ctx = buildContext([real(0.1), real(0.2), real(0.3)]);
+  const operands = { red: 0.1, green: 0.2, blue: 0.3 } as const;
+
+  const ctx = buildContext([
+    real(operands.red),
+    real(operands.green),
+    real(operands.blue),
+  ]);
 
   const result = RGHandler(ctx);
 
@@ -134,15 +160,27 @@ test("成功時 result.value.operandStack は context.operandStack と同一参�
 });
 
 test("operand stack に余剰要素 (5 個) がある場合、末尾 3 個だけ pop し残り 2 個は保持", () => {
-  const head1 = int(99);
-  const head2 = int(98);
-  const ctx = buildContext([head1, head2, real(0.1), real(0.2), real(0.3)]);
+  const head1Value = 99;
+  const head2Value = 98;
+  const operands = { red: 0.1, green: 0.2, blue: 0.3 } as const;
+
+  const head1 = int(head1Value);
+  const head2 = int(head2Value);
+  const ctx = buildContext([
+    head1,
+    head2,
+    real(operands.red),
+    real(operands.green),
+    real(operands.blue),
+  ]);
 
   const result = RGHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.strokeColor).toEqual(Color.rgb(0.1, 0.2, 0.3));
+  expect(current.strokeColor).toEqual(
+    Color.rgb(operands.red, operands.green, operands.blue),
+  );
   expect(OperandStack.depth(result.value.operandStack)).toBe(2);
   const top = OperandStack.peek(result.value.operandStack);
   assert(top.some);

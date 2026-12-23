@@ -55,7 +55,11 @@ const nonNumericOperands: [string, PdfObject][] = [
   ["null", { type: "null" }],
   [
     "string",
-    { type: "string", value: new Uint8Array([0x61]), encoding: "literal" },
+    {
+      type: "string",
+      value: new TextEncoder().encode("a"),
+      encoding: "literal",
+    },
   ],
   ["array", { type: "array", elements: [] }],
   ["dictionary", { type: "dictionary", entries: new Map() }],
@@ -66,7 +70,9 @@ const nonNumericOperands: [string, PdfObject][] = [
 ];
 
 test("active=false で TD を呼ぶと OPERATOR_ILLEGAL_STATE を返し operand stack は不変", () => {
-  const context = buildInactiveContext([int(72), int(720)]);
+  const operands = { tx: 72, ty: 720 } as const;
+
+  const context = buildInactiveContext([int(operands.tx), int(operands.ty)]);
   const result = tdLeadingHandler(context);
 
   assert(!result.ok);
@@ -93,7 +99,9 @@ test("operand 0 個のとき OPERATOR_OPERAND_MISSING（actual=0）を返す", (
 });
 
 test("operand 1 個（ty のみ）のとき OPERATOR_OPERAND_MISSING（actual=1）を返し ty は pop 済みで depth=0", () => {
-  const context = buildActiveContext([int(720)]);
+  const operandTx = 720;
+
+  const context = buildActiveContext([int(operandTx)]);
   const result = tdLeadingHandler(context);
 
   assert(!result.ok);
@@ -109,9 +117,11 @@ test("operand 1 個（ty のみ）のとき OPERATOR_OPERAND_MISSING（actual=1�
 test.each(
   nonNumericOperands,
 )("ty が %s のとき OPERATOR_OPERAND_TYPE_MISMATCH を返す", (typeName, operand) => {
+  const operandTx = 72;
+
   // buildActiveContext は配列を [tx, ty] 順で受け取る（top=ty を先に pop）。
   // ここでは tx=数値 / ty=非数値 なので、先に pop される ty で MISMATCH になる。
-  const context = buildActiveContext([int(72), operand]);
+  const context = buildActiveContext([int(operandTx), operand]);
   const result = tdLeadingHandler(context);
 
   assert(!result.ok);
@@ -127,9 +137,11 @@ test.each(
 test.each(
   nonNumericOperands,
 )("tx が %s のとき（ty は数値）OPERATOR_OPERAND_TYPE_MISMATCH を返す", (typeName, operand) => {
+  const operandTy = 720;
+
   // buildActiveContext は配列を [tx, ty] 順で受け取る（top=ty を先に pop）。
   // ここでは tx=非数値 / ty=数値 なので、ty を pop して通過した後 tx で MISMATCH になる。
-  const context = buildActiveContext([operand, int(720)]);
+  const context = buildActiveContext([operand, int(operandTy)]);
   const result = tdLeadingHandler(context);
 
   assert(!result.ok);
@@ -143,13 +155,16 @@ test.each(
 });
 
 test("TYPE_MISMATCH 後も部分消費した operand は復元せず、余剰 operand のみ残る", () => {
-  const surplus: PdfObject = int(99);
+  const surplusValue = 99;
+  const operandTy = 7;
+
+  const surplus: PdfObject = int(surplusValue);
   // bottom→top = [surplus, tx(非数値), ty(数値)]。
   // ty=数値 は pop して通過、tx=非数値 で MISMATCH。pop 済みは戻さない。
   const context = buildActiveContext([
     surplus,
     { type: "name", value: "F1" },
-    int(7),
+    int(operandTy),
   ]);
   const result = tdLeadingHandler(context);
 

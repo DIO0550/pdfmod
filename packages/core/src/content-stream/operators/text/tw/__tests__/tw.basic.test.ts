@@ -10,6 +10,9 @@ import { OperandStack } from "../../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../../operator-registry/index";
 import { twHandler } from "../index";
 
+const fractionalWordSpacing = 2.5;
+const negativeWordSpacing = -2.5;
+
 const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
   const operandStack = OperandStack.create();
   for (const operand of operands) {
@@ -24,12 +27,14 @@ const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
 };
 
 test("'5 Tw' で wordSpace が 5 に更新される", () => {
+  const expectedWordSpace = 5;
+
   const context = buildContext([{ type: "integer", value: 5 }]);
   const result = twHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.textState.wordSpace).toBe(5);
+  expect(current.textState.wordSpace).toBe(expectedWordSpace);
 });
 
 test("非0 の wordSpace に '0 Tw' を適用すると 0 にリセットされる", () => {
@@ -48,8 +53,8 @@ test("非0 の wordSpace に '0 Tw' を適用すると 0 にリセットされ�
 });
 
 test.each<[string, PdfObject, number]>([
-  ["小数", { type: "real", value: 2.5 }, 2.5],
-  ["負値", { type: "real", value: -2.5 }, -2.5],
+  ["小数", { type: "real", value: 2.5 }, fractionalWordSpacing],
+  ["負値", { type: "real", value: -2.5 }, negativeWordSpacing],
   ["NaN", { type: "real", value: Number.NaN }, Number.NaN],
   [
     "Infinity",
@@ -66,6 +71,10 @@ test.each<[string, PdfObject, number]>([
 });
 
 test("wordSpace 更新時、非デフォルト値の他フィールドは保持される", () => {
+  const expectedWordSpace = 5;
+  const expectedCharSpace = 3;
+  const expectedLeading = 7;
+
   const seeded = GraphicsStateStack.create();
   const current = GraphicsStateStack.current(seeded);
   const seededTextState = TextState.update(current.textState, {
@@ -86,9 +95,9 @@ test("wordSpace 更新時、非デフォルト値の他フィールドは保持�
   const after = GraphicsStateStack.current(
     result.value.graphicsStateStack,
   ).textState;
-  expect(after.wordSpace).toBe(5);
-  expect(after.charSpace).toBe(3);
-  expect(after.leading).toBe(7);
+  expect(after.wordSpace).toBe(expectedWordSpace);
+  expect(after.charSpace).toBe(expectedCharSpace);
+  expect(after.leading).toBe(expectedLeading);
 });
 
 test("成功時に operand が消費され depth が 0 になる", () => {
@@ -100,6 +109,8 @@ test("成功時に operand が消費され depth が 0 になる", () => {
 });
 
 test("余剰 operand があっても末尾 1 個のみ pop する", () => {
+  const expectedWordSpace = 5;
+
   const context = buildContext([
     { type: "integer", value: 1 },
     { type: "integer", value: 5 },
@@ -108,6 +119,6 @@ test("余剰 operand があっても末尾 1 個のみ pop する", () => {
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.textState.wordSpace).toBe(5);
+  expect(current.textState.wordSpace).toBe(expectedWordSpace);
   expect(OperandStack.depth(result.value.operandStack)).toBe(1);
 });

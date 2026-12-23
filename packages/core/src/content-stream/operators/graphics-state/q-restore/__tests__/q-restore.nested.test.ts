@@ -76,6 +76,8 @@ test("深度 3 の saved に Q を 3 回通すと current が保存の逆順に�
 });
 
 test("深度 3 の saved に Q を 3 回通すと残存 saved が先頭側から保たれたまま 1 段ずつ減る", () => {
+  const expectedLength = 3;
+
   const ctx = buildContext();
   const state1 = GraphicsStateStack.current(ctx.graphicsStateStack);
   const state2 = GraphicsState.update(state1, { lineWidth: 2 });
@@ -85,7 +87,7 @@ test("深度 3 の saved に Q を 3 回通すと残存 saved が先頭側から
     state2,
     state3,
   ]);
-  expect(nested.saved).toHaveLength(3);
+  expect(nested.saved).toHaveLength(expectedLength);
 
   const first = qRestoreHandler({ ...ctx, graphicsStateStack: nested });
   assert(first.ok);
@@ -105,5 +107,5 @@ test("深度 3 の saved に Q を 3 回通すと残存 saved が先頭側から
   assert(third.ok);
   expect(third.value.graphicsStateStack.saved).toEqual([]);
 
-  expect(nested.saved).toHaveLength(3);
+  expect(nested.saved).toHaveLength(expectedLength);
 });

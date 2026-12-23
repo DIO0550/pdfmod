@@ -6,6 +6,8 @@ import { OperandStack } from "../../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../../operator-registry/index";
 import { tfHandler } from "../index";
 
+const negativeFontSize = -1.5;
+
 const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
   const operandStack = OperandStack.create();
   for (const operand of operands) {
@@ -20,6 +22,8 @@ const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
 };
 
 test("/F1 12 Tf で fontName=some('F1'), fontSize=12 に更新される", () => {
+  const expectedFontSize = 12;
+
   const ctx = buildContext([
     { type: "name", value: "F1" },
     { type: "integer", value: 12 },
@@ -31,10 +35,12 @@ test("/F1 12 Tf で fontName=some('F1'), fontSize=12 に更新される", () => 
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   assert(current.textState.fontName.some);
   expect(current.textState.fontName.value).toBe("F1");
-  expect(current.textState.fontSize).toBe(12);
+  expect(current.textState.fontSize).toBe(expectedFontSize);
 });
 
 test("size が real(10.5) でも fontName=some('F2'), fontSize=10.5 に更新される", () => {
+  const expectedFontSize = 10.5;
+
   const ctx = buildContext([
     { type: "name", value: "F2" },
     { type: "real", value: 10.5 },
@@ -46,7 +52,7 @@ test("size が real(10.5) でも fontName=some('F2'), fontSize=10.5 に更新さ
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   assert(current.textState.fontName.some);
   expect(current.textState.fontName.value).toBe("F2");
-  expect(current.textState.fontSize).toBe(10.5);
+  expect(current.textState.fontSize).toBe(expectedFontSize);
 });
 
 test("font 値が空文字でも fontName=some('') に更新される", () => {
@@ -115,7 +121,7 @@ test("余剰 operand は残り、Tf は末尾 2 個のみ消費する", () => {
 
 test.each<[string, PdfObject, number]>([
   ["0", { type: "integer", value: 0 }, 0],
-  ["負値", { type: "real", value: -1.5 }, -1.5],
+  ["負値", { type: "real", value: -1.5 }, negativeFontSize],
   ["NaN", { type: "real", value: Number.NaN }, Number.NaN],
   [
     "Infinity",

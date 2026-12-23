@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import { flatMap } from "../../../../../utils/result/index";
 import {
   GraphicsStateStack,
@@ -36,6 +37,8 @@ const execute = (stream: string): ContentStreamInterpreterResult => {
 };
 
 test("4 operator 全部入り stream（ET なし）で textMatrix / textLineMatrix と leading が dispatch 経由で更新される", () => {
+  const expectedLeading = 14;
+
   // Tm で (72,720) に絶対配置 → TD で (+10,-14) 移動 + leading=14
   // → T* で leading 分改行 (0,-14) → Td で (+5,+5) 移動 = (87,697)。
   // 演算仕様の再検証ではなく 4 operator 全部の影響が dispatch 経由で反映されたことの確認。
@@ -46,12 +49,12 @@ test("4 operator 全部入り stream（ET なし）で textMatrix / textLineMatr
     executed.context.graphicsStateStack,
   );
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 87, 697),
+    Matrix.create(...matrixElements({ tx: 87, ty: 697 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 87, 697),
+    Matrix.create(...matrixElements({ tx: 87, ty: 697 })),
   );
-  expect(current.textState.leading).toBe(14);
+  expect(current.textState.leading).toBe(expectedLeading);
 });
 
 test("TL（text-state barrel 側）で設定した leading を T* が参照する（両 barrel 併用の実証）", () => {
@@ -64,10 +67,10 @@ test("TL（text-state barrel 側）で設定した leading を T* が参照す�
     executed.context.graphicsStateStack,
   );
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
 });
 

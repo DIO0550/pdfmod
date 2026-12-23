@@ -54,8 +54,10 @@ const literalString = (bytes: number[]): PdfObject => ({
 });
 
 test("inactive な state で Tj を実行すると OPERATOR_ILLEGAL_STATE を返す", () => {
+  const capitalH = 0x48;
+
   // BT/ET の外（textObject 非 active）で Tj が出現したとき illegal state として失敗すること
-  const context = buildInactiveContext([literalString([0x48])]);
+  const context = buildInactiveContext([literalString([capitalH])]);
 
   const result = tjHandler(context);
 
@@ -64,8 +66,10 @@ test("inactive な state で Tj を実行すると OPERATOR_ILLEGAL_STATE を返
 });
 
 test("illegal state エラーの operatorName が Tj である", () => {
+  const capitalH = 0x48;
+
   // エラーに反映される operator 名が PDF 表記の "Tj" であること
-  const context = buildInactiveContext([literalString([0x48])]);
+  const context = buildInactiveContext([literalString([capitalH])]);
 
   const result = tjHandler(context);
 
@@ -75,8 +79,10 @@ test("illegal state エラーの operatorName が Tj である", () => {
 });
 
 test("illegal state エラーの message が BT/ET 外を示す", () => {
+  const capitalH = 0x48;
+
   // ユーザー向けに BT/ET 外であることを説明する固定メッセージを返すこと
-  const context = buildInactiveContext([literalString([0x48])]);
+  const context = buildInactiveContext([literalString([capitalH])]);
 
   const result = tjHandler(context);
 
@@ -87,9 +93,11 @@ test("illegal state エラーの message が BT/ET 外を示す", () => {
 });
 
 test("illegal state 時、operand stack は pop されず内容が保持される", () => {
+  const capitalH = 0x48;
+
   // active 検査は pop の前に置くため operand stack が一切触られないこと
   // depth が元のまま、かつ top の operand 内容も変化していないこと（peek で内容確認）
-  const expected = literalString([0x48]);
+  const expected = literalString([capitalH]);
   const context = buildInactiveContext([expected]);
 
   const result = tjHandler(context);
@@ -102,8 +110,10 @@ test("illegal state 時、operand stack は pop されず内容が保持され�
 });
 
 test("illegal state 時、graphics state stack の current は変化しない", () => {
+  const capitalH = 0x48;
+
   // ガード early-return により replaceCurrent が呼ばれず current 内部の textObject/textState が同一参照で残ること
-  const context = buildInactiveContext([literalString([0x48])]);
+  const context = buildInactiveContext([literalString([capitalH])]);
   const currentBefore = GraphicsStateStack.current(context.graphicsStateStack);
 
   const result = tjHandler(context);

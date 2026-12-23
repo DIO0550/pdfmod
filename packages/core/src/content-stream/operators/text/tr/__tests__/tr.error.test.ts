@@ -11,6 +11,10 @@ import { OperandStack } from "../../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../../operator-registry/index";
 import { trHandler } from "../index";
 
+const fractionalMode = 3.14;
+const invisible = 3.0;
+const pastLastMode = 8;
+
 const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
   const operandStack = OperandStack.create();
   for (const operand of operands) {
@@ -44,7 +48,11 @@ test.each<[string, PdfObject]>([
   ["null", { type: "null" }],
   [
     "string",
-    { type: "string", value: new Uint8Array([0x61]), encoding: "literal" },
+    {
+      type: "string",
+      value: new TextEncoder().encode("a"),
+      encoding: "literal",
+    },
   ],
   ["array", { type: "array", elements: [] }],
   ["dictionary", { type: "dictionary", entries: new Map() }],
@@ -67,8 +75,8 @@ test.each<[string, PdfObject]>([
 });
 
 test.each<[string, number]>([
-  ["3.14", 3.14],
-  ["3.0", 3.0],
+  ["3.14", fractionalMode],
+  ["3.0", invisible],
 ])("real %s（非整数型）は VALUE ではなく TYPE_MISMATCH を返す", (_label, value) => {
   const context = buildContext([{ type: "real", value }]);
   const result = trHandler(context);
@@ -80,17 +88,32 @@ test.each<[string, number]>([
 });
 
 test.each<[string, number]>([
-  ["上限超過 8", 8],
+  ["上限超過 8", pastLastMode],
   ["下限未満 -1", -1],
   ["巨大値 MAX_SAFE_INTEGER", Number.MAX_SAFE_INTEGER],
 ])("integer 値域外 %s のとき OPERATOR_OPERAND_VALUE_OUT_OF_RANGE を返す", (_label, value) => {
+  const invisible = 3;
+  const fillClip = 4;
+  const strokeClip = 5;
+  const fillStrokeClip = 6;
+  const clip = 7;
+
   const context = buildContext([{ type: "integer", value }]);
   const result = trHandler(context);
 
   assert(!result.ok);
   assert(result.error.code === "OPERATOR_OPERAND_VALUE_OUT_OF_RANGE");
   expect(result.error.operatorName).toBe("Tr");
-  expect(result.error.allowed).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  expect(result.error.allowed).toEqual([
+    0,
+    1,
+    2,
+    invisible,
+    fillClip,
+    strokeClip,
+    fillStrokeClip,
+    clip,
+  ]);
   expect(result.error.actual).toBe(value);
 });
 

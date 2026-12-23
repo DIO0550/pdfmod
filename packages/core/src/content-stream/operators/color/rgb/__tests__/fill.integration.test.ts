@@ -33,6 +33,8 @@ test("`1 0 0 rg` を実行すると fillColor が Color.rgb(1, 0, 0) に更新�
 });
 
 test("`0.1 0.2 0.3 rg` を実行すると fillColor が Color.rgb(0.1, 0.2, 0.3) になり warnings は空", () => {
+  const rgb = { red: 0.1, green: 0.2, blue: 0.3 } as const;
+
   const registered = OperatorRegistry.register(
     OperatorRegistry.create(),
     "rg",
@@ -50,6 +52,6 @@ test("`0.1 0.2 0.3 rg` を実行すると fillColor が Color.rgb(0.1, 0.2, 0.3)
   const current = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(current.fillColor).toEqual(Color.rgb(0.1, 0.2, 0.3));
+  expect(current.fillColor).toEqual(Color.rgb(rgb.red, rgb.green, rgb.blue));
   expect(current.fillColorSpace).toEqual(ColorSpace.deviceRGB());
 });

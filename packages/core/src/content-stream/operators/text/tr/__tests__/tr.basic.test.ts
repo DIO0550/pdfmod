@@ -40,6 +40,10 @@ test.each([
 });
 
 test("renderingMode 更新時、非デフォルト値の他フィールドは保持される", () => {
+  const expectedCharSpace = 3;
+  const expectedHorizontalScaling = 150;
+  const expectedLeading = 7;
+
   const seeded = GraphicsStateStack.create();
   const current = GraphicsStateStack.current(seeded);
   const seededTextState = TextState.update(current.textState, {
@@ -62,9 +66,9 @@ test("renderingMode 更新時、非デフォルト値の他フィールドは保
     result.value.graphicsStateStack,
   ).textState;
   expect(after.renderingMode).toBe(TextRenderingMode.create(2));
-  expect(after.charSpace).toBe(3);
-  expect(after.horizontalScaling).toBe(150);
-  expect(after.leading).toBe(7);
+  expect(after.charSpace).toBe(expectedCharSpace);
+  expect(after.horizontalScaling).toBe(expectedHorizontalScaling);
+  expect(after.leading).toBe(expectedLeading);
 });
 
 test("成功時に operand が消費され depth が 0 になる", () => {
@@ -76,6 +80,8 @@ test("成功時に operand が消費され depth が 0 になる", () => {
 });
 
 test("余剰 operand があっても末尾 1 個のみ pop する", () => {
+  const renderingMode = 3;
+
   const context = buildContext([
     { type: "integer", value: 5 },
     { type: "integer", value: 3 },
@@ -84,6 +90,8 @@ test("余剰 operand があっても末尾 1 個のみ pop する", () => {
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.textState.renderingMode).toBe(TextRenderingMode.create(3));
+  expect(current.textState.renderingMode).toBe(
+    TextRenderingMode.create(renderingMode),
+  );
   expect(OperandStack.depth(result.value.operandStack)).toBe(1);
 });

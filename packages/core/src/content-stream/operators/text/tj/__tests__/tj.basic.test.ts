@@ -45,8 +45,11 @@ const hexString = (bytes: number[]): PdfObject => ({
 });
 
 test("ASCII literal string operand を受理し ok を返す", () => {
+  const capitalH = 0x48;
+  const lowercaseI = 0x69;
+
   // "Hi" 相当のリテラル string を operand として与えると成功し、stack が 1 個減ること
-  const context = buildActiveContext([literalString([0x48, 0x69])]);
+  const context = buildActiveContext([literalString([capitalH, lowercaseI])]);
 
   const result = tjHandler(context);
 
@@ -55,8 +58,11 @@ test("ASCII literal string operand を受理し ok を返す", () => {
 });
 
 test('hex string operand（encoding: "hex"）も同型として受理する', () => {
+  const capitalH = 0x48;
+  const lowercaseI = 0x69;
+
   // tokenizer/parser が literal / hex を単一 type: "string" として渡す前提を pin down
-  const context = buildActiveContext([hexString([0x48, 0x69])]);
+  const context = buildActiveContext([hexString([capitalH, lowercaseI])]);
 
   const result = tjHandler(context);
 
@@ -75,8 +81,11 @@ test("空 string（0 バイト）operand でも成功する", () => {
 });
 
 test("非ASCII byte（0x80+）の string operand を素通しして成功する", () => {
+  const leadByte = 0x82;
+  const trailByte = 0xa0;
+
   // handler は byte 列の中身に解釈を加えず、型整合のみで受理すること
-  const context = buildActiveContext([literalString([0x82, 0xa0])]);
+  const context = buildActiveContext([literalString([leadByte, trailByte])]);
 
   const result = tjHandler(context);
 
@@ -85,9 +94,11 @@ test("非ASCII byte（0x80+）の string operand を素通しして成功する"
 });
 
 test("成功時に graphicsStateStack は入力と同一参照で返る", () => {
+  const capitalH = 0x48;
+
   // 本フェーズでは graphics state を一切更新しないため replaceCurrent が呼ばれず
   // 同一参照のまま戻ること
-  const context = buildActiveContext([literalString([0x48])]);
+  const context = buildActiveContext([literalString([capitalH])]);
 
   const result = tjHandler(context);
 
@@ -96,9 +107,11 @@ test("成功時に graphicsStateStack は入力と同一参照で返る", () => 
 });
 
 test("成功時に operandStack は入力と同一参照で返る（in-place mutate）", () => {
+  const capitalH = 0x48;
+
   // OperandStack.pop は in-place mutate のため、handler は新しい stack を作らず
   // 入力の operand stack をそのまま（pop 済みで）返すこと
-  const context = buildActiveContext([literalString([0x48])]);
+  const context = buildActiveContext([literalString([capitalH])]);
 
   const result = tjHandler(context);
 
@@ -107,8 +120,10 @@ test("成功時に operandStack は入力と同一参照で返る（in-place mut
 });
 
 test("成功時に current の textObject と textState は同一参照で維持される", () => {
+  const capitalH = 0x48;
+
   // graphics state stack 同一参照に加え、current の内部フィールドも触られていないこと
-  const context = buildActiveContext([literalString([0x48])]);
+  const context = buildActiveContext([literalString([capitalH])]);
   const currentBefore = GraphicsStateStack.current(context.graphicsStateStack);
 
   const result = tjHandler(context);
@@ -122,8 +137,10 @@ test("成功時に current の textObject と textState は同一参照で維持
 });
 
 test("成功時に text object は active のまま維持される", () => {
+  const capitalH = 0x48;
+
   // Tj は active フラグに触れないため、後続 operator もそのまま BT/ET 内として処理可能であること
-  const context = buildActiveContext([literalString([0x48])]);
+  const context = buildActiveContext([literalString([capitalH])]);
 
   const result = tjHandler(context);
 

@@ -29,6 +29,8 @@ test.each([
   { label: "2 個", count: 2 },
   { label: "3 個", count: 3 },
 ])("operand $label のとき OPERATOR_OPERAND_MISSING を返す", ({ count }) => {
+  const requiredOperands = 4;
+
   const operands: PdfObject[] = Array.from({ length: count }, () => real(1));
   const ctx = buildContext(operands);
 
@@ -37,7 +39,7 @@ test.each([
   assert(!result.ok);
   assert(result.error.code === "OPERATOR_OPERAND_MISSING");
   expect(result.error.operatorName).toBe("y");
-  expect(result.error.required).toBe(4);
+  expect(result.error.required).toBe(requiredOperands);
   expect(result.error.actual).toBe(count);
   expect(result.error.message).toBe(
     `Operator 'y' requires 4 operand(s), got ${count}`,
@@ -58,7 +60,7 @@ test.each([
     label: "string",
     operand: {
       type: "string",
-      value: new Uint8Array([0x61]),
+      value: new TextEncoder().encode("a"),
       encoding: "literal",
     } satisfies PdfObject,
   },
@@ -90,7 +92,17 @@ test.each([
   label,
   operand,
 }) => {
-  const ctx = buildContext([real(100), real(200), real(300), operand]);
+  const operandControlX1 = 100;
+  const operandControlY1 = 200;
+  const operandEndX = 300;
+  const expectedDepth = 3;
+
+  const ctx = buildContext([
+    real(operandControlX1),
+    real(operandControlY1),
+    real(operandEndX),
+    operand,
+  ]);
 
   const result = yHandler(ctx);
 
@@ -102,12 +114,21 @@ test.each([
   expect(result.error.message).toBe(
     `Operator 'y' expected number operand, got ${label}`,
   );
-  expect(OperandStack.depth(ctx.operandStack)).toBe(3);
+  expect(OperandStack.depth(ctx.operandStack)).toBe(expectedDepth);
 });
 
 test("最下位 operand が boolean のとき TYPE_MISMATCH を返し全4個を消費する", () => {
+  const operandControlY1 = 200;
+  const operandEndX = 300;
+  const operandEndY = 400;
+
   const bottom: PdfObject = { type: "boolean", value: true };
-  const ctx = buildContext([bottom, real(200), real(300), real(400)]);
+  const ctx = buildContext([
+    bottom,
+    real(operandControlY1),
+    real(operandEndX),
+    real(operandEndY),
+  ]);
 
   const result = yHandler(ctx);
 
@@ -119,8 +140,17 @@ test("最下位 operand が boolean のとき TYPE_MISMATCH を返し全4個を�
 });
 
 test("中間 operand の型不一致では部分消費を復元しない", () => {
+  const operandControlX1 = 100;
+  const operandControlY1 = 200;
+  const operandEndY = 400;
+
   const middle: PdfObject = { type: "name", value: "Foo" };
-  const ctx = buildContext([real(100), real(200), middle, real(400)]);
+  const ctx = buildContext([
+    real(operandControlX1),
+    real(operandControlY1),
+    middle,
+    real(operandEndY),
+  ]);
 
   const result = yHandler(ctx);
 
@@ -131,7 +161,19 @@ test("中間 operand の型不一致では部分消費を復元しない", () =>
 });
 
 test("current point 未確立のとき座標を使わなくても PATH_NO_CURRENT_POINT を返す", () => {
-  const ctx = buildContext([real(100), real(200), real(300), real(400)]);
+  const operands = {
+    controlX1: 100,
+    controlY1: 200,
+    endX: 300,
+    endY: 400,
+  } as const;
+
+  const ctx = buildContext([
+    real(operands.controlX1),
+    real(operands.controlY1),
+    real(operands.endX),
+    real(operands.endY),
+  ]);
 
   const result = yHandler(ctx);
 
@@ -144,7 +186,19 @@ test("current point 未確立のとき座標を使わなくても PATH_NO_CURREN
 });
 
 test("current point 未確立時も path は空のまま、operand stack は復元しない", () => {
-  const ctx = buildContext([real(100), real(200), real(300), real(400)]);
+  const operands = {
+    controlX1: 100,
+    controlY1: 200,
+    endX: 300,
+    endY: 400,
+  } as const;
+
+  const ctx = buildContext([
+    real(operands.controlX1),
+    real(operands.controlY1),
+    real(operands.endX),
+    real(operands.endY),
+  ]);
 
   const result = yHandler(ctx);
 

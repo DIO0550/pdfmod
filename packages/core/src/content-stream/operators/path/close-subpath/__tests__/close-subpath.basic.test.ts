@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import {
   CurrentPath,
@@ -80,12 +81,17 @@ test("m 済み context に適用すると currentPath に close が付く", () =
   ]);
 });
 test("currentPath 以外の graphics state を保持する", () => {
+  const expectedLineWidth = 5;
+  const expectedMiterLimit = 20;
+
   const baseState = GraphicsState.create();
   const path = CurrentPath.append(
     baseState.currentPath,
     PathSegment.moveTo(0, 0),
   );
-  const seededCtm = Matrix.create(2, 0, 0, 3, 10, 20);
+  const seededCtm = Matrix.create(
+    ...matrixElements({ a: 2, d: 3, tx: 10, ty: 20 }),
+  );
   const seededLineCap = LineCap.create(2);
   const seededLineJoin = LineJoin.create(2);
   const seededState = GraphicsState.update(baseState, {
@@ -106,10 +112,10 @@ test("currentPath 以外の graphics state を保持する", () => {
     PathSegment.close(),
   ]);
   expect(after.ctm).toBe(seededCtm);
-  expect(after.lineWidth).toBe(5);
+  expect(after.lineWidth).toBe(expectedLineWidth);
   expect(after.lineCap).toBe(seededLineCap);
   expect(after.lineJoin).toBe(seededLineJoin);
-  expect(after.miterLimit).toBe(20);
+  expect(after.miterLimit).toBe(expectedMiterLimit);
 });
 
 test("operand stack を pop せず同一参照を返す", () => {
@@ -149,7 +155,7 @@ test("入力 context の currentPath を mutate しない", () => {
 
 test("q 済みの saved graphics state を保持する", () => {
   const savedState = GraphicsState.update(GraphicsState.create(), {
-    ctm: Matrix.create(2, 0, 0, 3, 10, 20),
+    ctm: Matrix.create(...matrixElements({ a: 2, d: 3, tx: 10, ty: 20 })),
     lineWidth: 5,
   });
   const savedStack = GraphicsStateStack.save(

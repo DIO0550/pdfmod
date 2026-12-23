@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import {
   Color,
@@ -61,25 +62,46 @@ test.each([
 });
 
 test("integer/real 混在 operand でも Color.cmyk が正しく組み立てられる", () => {
-  const ctx = buildContext([int(0), real(0.5), int(1), real(0.25)]);
+  const operands = { cyan: 0, magenta: 0.5, yellow: 1, black: 0.25 } as const;
+
+  const ctx = buildContext([
+    int(operands.cyan),
+    real(operands.magenta),
+    int(operands.yellow),
+    real(operands.black),
+  ]);
 
   const result = KHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.strokeColor).toEqual(Color.cmyk(0, 0.5, 1, 0.25));
+  expect(current.strokeColor).toEqual(
+    Color.cmyk(
+      operands.cyan,
+      operands.magenta,
+      operands.yellow,
+      operands.black,
+    ),
+  );
 });
 
 test("初期 fillColor=rgb(0.7, 0.8, 0.9) を seed しても K 実行後 fill 系は完全一致で保持される", () => {
+  const inputMagenta = 0.2;
+  const inputYellow = 0.4;
+  const inputBlack = 0.6;
+  const inputExtra = 0.8;
+  const rgb = { red: 0.7, green: 0.8, blue: 0.9 } as const;
+  const cmyk = { cyan: 0.2, magenta: 0.4, yellow: 0.6, black: 0.8 } as const;
+
   const operandStack = OperandStack.create();
-  OperandStack.push(operandStack, real(0.2));
-  OperandStack.push(operandStack, real(0.4));
-  OperandStack.push(operandStack, real(0.6));
-  OperandStack.push(operandStack, real(0.8));
+  OperandStack.push(operandStack, real(inputMagenta));
+  OperandStack.push(operandStack, real(inputYellow));
+  OperandStack.push(operandStack, real(inputBlack));
+  OperandStack.push(operandStack, real(inputExtra));
   const baseStack = GraphicsStateStack.create();
   const base = GraphicsStateStack.current(baseStack);
   const seeded = GraphicsState.update(base, {
-    fillColor: Color.rgb(0.7, 0.8, 0.9),
+    fillColor: Color.rgb(rgb.red, rgb.green, rgb.blue),
     fillColorSpace: ColorSpace.deviceRGB(),
   });
   const graphicsStateStack = GraphicsStateStack.replaceCurrent(
@@ -95,13 +117,27 @@ test("初期 fillColor=rgb(0.7, 0.8, 0.9) を seed しても K 実行後 fill �
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.fillColor).toEqual(Color.rgb(0.7, 0.8, 0.9));
+  expect(current.fillColor).toEqual(Color.rgb(rgb.red, rgb.green, rgb.blue));
   expect(current.fillColorSpace).toEqual(ColorSpace.deviceRGB());
-  expect(current.strokeColor).toEqual(Color.cmyk(0.2, 0.4, 0.6, 0.8));
+  expect(current.strokeColor).toEqual(
+    Color.cmyk(cmyk.cyan, cmyk.magenta, cmyk.yellow, cmyk.black),
+  );
 });
 
 test("成功時 pop で operand stack が空になる (depth 0)", () => {
-  const ctx = buildContext([real(0.2), real(0.4), real(0.6), real(0.8)]);
+  const operands = {
+    cyan: 0.2,
+    magenta: 0.4,
+    yellow: 0.6,
+    black: 0.8,
+  } as const;
+
+  const ctx = buildContext([
+    real(operands.cyan),
+    real(operands.magenta),
+    real(operands.yellow),
+    real(operands.black),
+  ]);
 
   const result = KHandler(ctx);
 
@@ -110,14 +146,35 @@ test("成功時 pop で operand stack が空になる (depth 0)", () => {
 });
 
 test("operand stack に余剰要素 (5 個) がある場合、末尾 4 個だけ pop し残り 1 個 (42) は保持", () => {
-  const extra = int(42);
-  const ctx = buildContext([extra, real(0.2), real(0.4), real(0.6), real(0.8)]);
+  const extraValue = 42;
+  const operands = {
+    cyan: 0.2,
+    magenta: 0.4,
+    yellow: 0.6,
+    black: 0.8,
+  } as const;
+
+  const extra = int(extraValue);
+  const ctx = buildContext([
+    extra,
+    real(operands.cyan),
+    real(operands.magenta),
+    real(operands.yellow),
+    real(operands.black),
+  ]);
 
   const result = KHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.strokeColor).toEqual(Color.cmyk(0.2, 0.4, 0.6, 0.8));
+  expect(current.strokeColor).toEqual(
+    Color.cmyk(
+      operands.cyan,
+      operands.magenta,
+      operands.yellow,
+      operands.black,
+    ),
+  );
   expect(OperandStack.depth(result.value.operandStack)).toBe(1);
   const top = OperandStack.peek(result.value.operandStack);
   assert(top.some);
@@ -125,7 +182,19 @@ test("operand stack に余剰要素 (5 個) がある場合、末尾 4 個だけ
 });
 
 test("成功時 result.value.operandStack は context.operandStack と同一参照", () => {
-  const ctx = buildContext([real(0.2), real(0.4), real(0.6), real(0.8)]);
+  const operands = {
+    cyan: 0.2,
+    magenta: 0.4,
+    yellow: 0.6,
+    black: 0.8,
+  } as const;
+
+  const ctx = buildContext([
+    real(operands.cyan),
+    real(operands.magenta),
+    real(operands.yellow),
+    real(operands.black),
+  ]);
 
   const result = KHandler(ctx);
 
@@ -134,7 +203,19 @@ test("成功時 result.value.operandStack は context.operandStack と同一参�
 });
 
 test("成功時 fillColor / fillColorSpace は不変", () => {
-  const ctx = buildContext([real(0.2), real(0.4), real(0.6), real(0.8)]);
+  const operands = {
+    cyan: 0.2,
+    magenta: 0.4,
+    yellow: 0.6,
+    black: 0.8,
+  } as const;
+
+  const ctx = buildContext([
+    real(operands.cyan),
+    real(operands.magenta),
+    real(operands.yellow),
+    real(operands.black),
+  ]);
   const before = GraphicsStateStack.current(ctx.graphicsStateStack);
 
   const result = KHandler(ctx);
@@ -146,18 +227,29 @@ test("成功時 fillColor / fillColorSpace は不変", () => {
 });
 
 test("成功時 非デフォルトの ctm / lineWidth / lineCap / lineJoin / miterLimit / currentPath を seed しても全て不変", () => {
+  const inputMagenta = 0.2;
+  const inputYellow = 0.4;
+  const inputBlack = 0.6;
+  const inputExtra = 0.8;
+  const line = { x: 3, y: 4 } as const;
+  const expectedLineWidth = 2.5;
+  const expectedMiterLimit = 4;
+  const cmyk = { cyan: 0.2, magenta: 0.4, yellow: 0.6, black: 0.8 } as const;
+
   const operandStack = OperandStack.create();
-  OperandStack.push(operandStack, real(0.2));
-  OperandStack.push(operandStack, real(0.4));
-  OperandStack.push(operandStack, real(0.6));
-  OperandStack.push(operandStack, real(0.8));
+  OperandStack.push(operandStack, real(inputMagenta));
+  OperandStack.push(operandStack, real(inputYellow));
+  OperandStack.push(operandStack, real(inputBlack));
+  OperandStack.push(operandStack, real(inputExtra));
 
   const baseStack = GraphicsStateStack.create();
   const base = GraphicsStateStack.current(baseStack);
-  const seededCtm = Matrix.create(2, 0, 0, 3, 10, 20);
+  const seededCtm = Matrix.create(
+    ...matrixElements({ a: 2, d: 3, tx: 10, ty: 20 }),
+  );
   const seededPath = CurrentPath.append(
     CurrentPath.append(CurrentPath.empty(), PathSegment.moveTo(1, 2)),
-    PathSegment.lineTo(3, 4),
+    PathSegment.lineTo(line.x, line.y),
   );
   const seeded = GraphicsState.update(base, {
     ctm: seededCtm,
@@ -181,12 +273,14 @@ test("成功時 非デフォルトの ctm / lineWidth / lineCap / lineJoin / mit
   assert(result.ok);
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(after.ctm).toEqual(seededCtm);
-  expect(after.lineWidth).toBe(2.5);
+  expect(after.lineWidth).toBe(expectedLineWidth);
   expect(after.lineCap).toBe(LineCap.create(1));
   expect(after.lineJoin).toBe(LineJoin.create(2));
-  expect(after.miterLimit).toBe(4);
+  expect(after.miterLimit).toBe(expectedMiterLimit);
   expect(after.currentPath).toEqual(seededPath);
-  expect(after.strokeColor).toEqual(Color.cmyk(0.2, 0.4, 0.6, 0.8));
+  expect(after.strokeColor).toEqual(
+    Color.cmyk(cmyk.cyan, cmyk.magenta, cmyk.yellow, cmyk.black),
+  );
 });
 
 test.each([
