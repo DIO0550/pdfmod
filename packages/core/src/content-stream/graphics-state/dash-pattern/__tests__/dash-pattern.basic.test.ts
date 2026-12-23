@@ -10,8 +10,13 @@ test("DashPattern.create([], 0) は空配列と phase を保持する", () => {
 });
 
 test("DashPattern.create は複数要素の array と phase を保持する", () => {
-  expect(DashPattern.create([2, 1, 4, 3], 5)).toEqual({
-    array: [2, 1, 4, 3],
+  const dashLength = 4;
+  const dashLength2 = 3;
+  const phase = 5;
+  const gapLength = 3;
+
+  expect(DashPattern.create([2, 1, dashLength, dashLength2], phase)).toEqual({
+    array: [2, 1, dashLength, gapLength],
     phase: 5,
   });
 });
@@ -22,9 +27,12 @@ test("DashPattern.create の array は引数と別配列参照", () => {
 });
 
 test("引数の配列を後から変更しても DashPattern.array は変化しない", () => {
+  const addedDashLength = 4;
+  const gapLength = 3;
+
   const source = [2, 1];
   const pattern = DashPattern.create(source, 0);
-  source.push(4, 3);
+  source.push(addedDashLength, gapLength);
   expect(pattern.array).toEqual([2, 1]);
 });
 

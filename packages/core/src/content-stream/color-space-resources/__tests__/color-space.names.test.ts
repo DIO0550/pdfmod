@@ -64,6 +64,8 @@ test("輪郭色空間の別名の参照先がない場合も名前不在を警�
 });
 
 test("別名の参照先が存在すれば警告なく色空間を選択できる", async () => {
+  const rgb = { red: 0.2, green: 0.4, blue: 0.6 } as const;
+
   const result = await executeColorSpace({
     resources: "<< /ColorSpace << /Alias /Target /Target /DeviceRGB >> >>",
     content: "/Alias cs .2 .4 .6 sc",
@@ -74,7 +76,7 @@ test("別名の参照先が存在すれば警告なく色空間を選択でき�
   );
 
   expect(state.fillColorSpace).toEqual(ColorSpace.deviceRGB());
-  expect(state.fillColor).toEqual(Color.rgb(0.2, 0.4, 0.6));
+  expect(state.fillColor).toEqual(Color.rgb(rgb.red, rgb.green, rgb.blue));
   expect(result.value.warnings).toEqual([]);
 });
 

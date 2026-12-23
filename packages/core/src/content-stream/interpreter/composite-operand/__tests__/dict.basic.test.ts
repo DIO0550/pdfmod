@@ -89,7 +89,7 @@ test.each<{ label: string; stream: string; expected: PdfValue }>([
     stream: "<</K <41>>>",
     expected: {
       type: "string",
-      value: new Uint8Array([0x41]),
+      value: new TextEncoder().encode("A"),
       encoding: "hex",
     },
   },

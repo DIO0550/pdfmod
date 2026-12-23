@@ -60,27 +60,31 @@ test("moveTo 済み path に closeSubpath を適用すると close segment が�
 });
 
 test("moveTo → lineTo 済み path に closeSubpath を適用できる", () => {
+  const line = { x: 10, y: 10 } as const;
+
   const path = CurrentPath.append(
     CurrentPath.append(CurrentPath.empty(), PathSegment.moveTo(0, 0)),
-    PathSegment.lineTo(10, 10),
+    PathSegment.lineTo(line.x, line.y),
   );
   const closed = CurrentPath.closeSubpath(path);
 
   expect(closed.segments).toEqual([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(10, 10),
+    PathSegment.lineTo(line.x, line.y),
     PathSegment.close(),
   ]);
 });
 test("rect 済み path に closeSubpath を適用できる", () => {
+  const rect = { x: 10, y: 10, width: 100, height: 50 } as const;
+
   const path = CurrentPath.append(
     CurrentPath.empty(),
-    PathSegment.rect(10, 10, 100, 50),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
   );
   const closed = CurrentPath.closeSubpath(path);
 
   expect(closed.segments).toEqual([
-    PathSegment.rect(10, 10, 100, 50),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
     PathSegment.close(),
   ]);
 });
@@ -120,9 +124,11 @@ test("closeSubpath を連続適用すると close segment が 2 つ並ぶ", () =
   ]);
 });
 test("closeSubpath 後も lastPoint は subpath 開始点を返す", () => {
+  const rect = { x: 10, y: 10, width: 100, height: 50 } as const;
+
   const path = CurrentPath.append(
     CurrentPath.empty(),
-    PathSegment.rect(10, 10, 100, 50),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
   );
   const closed = CurrentPath.closeSubpath(path);
   const lastPoint = CurrentPath.lastPoint(closed);
@@ -131,8 +137,10 @@ test("closeSubpath 後も lastPoint は subpath 開始点を返す", () => {
   expect(lastPoint.value).toEqual({ x: 10, y: 10 });
 });
 test("連続 append は順序を保持する", () => {
+  const line = { x: 3, y: 4 } as const;
+
   const moveTo = PathSegment.moveTo(1, 2);
-  const lineTo = PathSegment.lineTo(3, 4);
+  const lineTo = PathSegment.lineTo(line.x, line.y);
   const close = PathSegment.close();
   const final = CurrentPath.append(
     CurrentPath.append(CurrentPath.append(CurrentPath.empty(), moveTo), lineTo),
@@ -150,49 +158,69 @@ test("CurrentPath.beginSubpath(empty, moveTo) の segments は [moveTo]", () => 
 });
 
 test("末尾が non-moveTo (lineTo) のとき beginSubpath は末尾に append する", () => {
+  const line = { x: 3, y: 4 } as const;
+  const start = { x: 5, y: 6 } as const;
+
   const prev = CurrentPath.append(
     CurrentPath.append(CurrentPath.empty(), PathSegment.moveTo(1, 2)),
-    PathSegment.lineTo(3, 4),
+    PathSegment.lineTo(line.x, line.y),
   );
-  const next = CurrentPath.beginSubpath(prev, PathSegment.moveTo(5, 6));
+  const next = CurrentPath.beginSubpath(
+    prev,
+    PathSegment.moveTo(start.x, start.y),
+  );
   expect(next.segments).toEqual([
     PathSegment.moveTo(1, 2),
-    PathSegment.lineTo(3, 4),
-    PathSegment.moveTo(5, 6),
+    PathSegment.lineTo(line.x, line.y),
+    PathSegment.moveTo(start.x, start.y),
   ]);
 });
 
 test("末尾が moveTo のとき beginSubpath は前の moveTo を上書きする (§8.5.2)", () => {
+  const start = { x: 5, y: 6 } as const;
+
   const prev = CurrentPath.append(
     CurrentPath.empty(),
     PathSegment.moveTo(1, 2),
   );
-  const next = CurrentPath.beginSubpath(prev, PathSegment.moveTo(5, 6));
-  expect(next.segments).toEqual([PathSegment.moveTo(5, 6)]);
+  const next = CurrentPath.beginSubpath(
+    prev,
+    PathSegment.moveTo(start.x, start.y),
+  );
+  expect(next.segments).toEqual([PathSegment.moveTo(start.x, start.y)]);
 });
 
 test("末尾が moveTo のとき beginSubpath は手前の segment を保持する", () => {
+  const line = { x: 3, y: 4 } as const;
+  const start = { x: 10, y: 20 } as const;
+  const start2 = { x: 30, y: 40 } as const;
+
   const prev = CurrentPath.append(
     CurrentPath.append(
       CurrentPath.append(CurrentPath.empty(), PathSegment.moveTo(1, 2)),
-      PathSegment.lineTo(3, 4),
+      PathSegment.lineTo(line.x, line.y),
     ),
-    PathSegment.moveTo(10, 20),
+    PathSegment.moveTo(start.x, start.y),
   );
-  const next = CurrentPath.beginSubpath(prev, PathSegment.moveTo(30, 40));
+  const next = CurrentPath.beginSubpath(
+    prev,
+    PathSegment.moveTo(start2.x, start2.y),
+  );
   expect(next.segments).toEqual([
     PathSegment.moveTo(1, 2),
-    PathSegment.lineTo(3, 4),
-    PathSegment.moveTo(30, 40),
+    PathSegment.lineTo(line.x, line.y),
+    PathSegment.moveTo(start2.x, start2.y),
   ]);
 });
 
 test("CurrentPath.beginSubpath 後も元 path は不変", () => {
+  const start = { x: 5, y: 6 } as const;
+
   const prev = CurrentPath.append(
     CurrentPath.empty(),
     PathSegment.moveTo(1, 2),
   );
   const beforeSegments = prev.segments;
-  CurrentPath.beginSubpath(prev, PathSegment.moveTo(5, 6));
+  CurrentPath.beginSubpath(prev, PathSegment.moveTo(start.x, start.y));
   expect(beforeSegments).toEqual([PathSegment.moveTo(1, 2)]);
 });

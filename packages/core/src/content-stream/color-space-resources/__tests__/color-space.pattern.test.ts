@@ -3,6 +3,8 @@ import { GraphicsStateStack } from "../../graphics-state/index";
 import { tilingPattern } from "../../paint-resources/__tests__/setup-paint";
 import { executeColorSpace } from "./setup-color-space";
 
+const channels = { red: 0.1, green: 0.2, blue: 0.3 } as const;
+
 test.each([
   {
     definition: "/Pattern",
@@ -23,7 +25,7 @@ test.each([
   {
     definition: "[/Pattern /DeviceRGB]",
     operands: ".1 .2 .3 /P1",
-    components: [0.1, 0.2, 0.3],
+    components: [channels.red, channels.green, channels.blue],
     selection: "cs",
     operatorName: "scn",
     target: "fillColor",
@@ -31,7 +33,7 @@ test.each([
   {
     definition: "[/Pattern /DeviceRGB]",
     operands: ".1 .2 .3 /P1",
-    components: [0.1, 0.2, 0.3],
+    components: [channels.red, channels.green, channels.blue],
     selection: "CS",
     operatorName: "SCN",
     target: "strokeColor",

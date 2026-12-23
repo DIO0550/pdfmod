@@ -57,10 +57,12 @@ const pushAll = (
 };
 
 test("3 バリアント混在の entry を 3 回 push すると depth が 3 になる", () => {
+  const expectedDepth = 3;
+
   // BMC(none) → BDC(dict) → BDC(name) の 3 段ネストで depth が 3 まで積み上がること
   const s3 = pushAll([outerBmc, middleBdcDict, innerBdcName]);
 
-  expect(MarkedContentStack.depth(s3)).toBe(3);
+  expect(MarkedContentStack.depth(s3)).toBe(expectedDepth);
 });
 
 test("深度 3 の pop は LIFO で inner → middle → outer の順に全件取り出せる", () => {
@@ -96,9 +98,11 @@ test("深度 3 を全件 pop し切った stack は depth 0 で pop が none を
 });
 
 test("深度 4 まで積んでも depth が 4 で pop の LIFO 順が保たれる", () => {
+  const expectedDepth = 4;
+
   // 深度 3 が特別扱いされていないこと（三角測量による一般化の確認）
   const s4 = pushAll([outerBmc, middleBdcDict, innerBdcName, fourthBmc]);
-  expect(MarkedContentStack.depth(s4)).toBe(4);
+  expect(MarkedContentStack.depth(s4)).toBe(expectedDepth);
 
   const first = MarkedContentStack.pop(s4);
   assert(first.some);
@@ -118,6 +122,8 @@ test("深度 4 まで積んでも depth が 4 で pop の LIFO 順が保たれ�
 });
 
 test("深度 3 の pop 系列を通しても元 stack と中間 stack の depth が変化しない", () => {
+  const expectedDepth = 3;
+
   // pop が非破壊であり、s1=1 / s2=2 / s3=3 が pop 後も維持されること
   const s1 = MarkedContentStack.push(MarkedContentStack.create(), outerBmc);
   const s2 = MarkedContentStack.push(s1, middleBdcDict);
@@ -132,7 +138,7 @@ test("深度 3 の pop 系列を通しても元 stack と中間 stack の depth 
 
   expect(MarkedContentStack.depth(s1)).toBe(1);
   expect(MarkedContentStack.depth(s2)).toBe(2);
-  expect(MarkedContentStack.depth(s3)).toBe(3);
+  expect(MarkedContentStack.depth(s3)).toBe(expectedDepth);
 });
 
 test("深度 3 の各 pop は入力 stack と別参照の stack を返す", () => {
@@ -164,6 +170,8 @@ test("深度 2 の stack に 3 件目を push しても元 stack は depth 2 の
 });
 
 test("深度 3 から 1 回 pop した中間 stack に別 entry を push しても元の系列は影響を受けない", () => {
+  const expectedDepth = 3;
+
   // 永続データ構造としての分岐独立性（分岐先 depth 3 かつ元 s3 の pop は元 entry を返す）
   const s3 = pushAll([outerBmc, middleBdcDict, innerBdcName]);
   const popped = MarkedContentStack.pop(s3);
@@ -171,8 +179,8 @@ test("深度 3 から 1 回 pop した中間 stack に別 entry を push して�
 
   const branched = MarkedContentStack.push(popped.value.stack, fourthBmc);
 
-  expect(MarkedContentStack.depth(branched)).toBe(3);
-  expect(MarkedContentStack.depth(s3)).toBe(3);
+  expect(MarkedContentStack.depth(branched)).toBe(expectedDepth);
+  expect(MarkedContentStack.depth(s3)).toBe(expectedDepth);
   const reread = MarkedContentStack.pop(s3);
   assert(reread.some);
   expect(reread.value.popped).toBe(innerBdcName);

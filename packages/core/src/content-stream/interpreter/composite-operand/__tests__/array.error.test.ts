@@ -70,8 +70,11 @@ test("`[ . ]` (NaN real) で OBJECT_PARSE_UNEXPECTED_TOKEN を返す (Token.toPr
 });
 
 test("ネスト深さ 101 段の配列で NESTING_TOO_DEEP を返す", () => {
-  const opens = "[".repeat(101);
-  const closes = "]".repeat(101);
+  const repeatCount = 101;
+  const expectedOffset = 100;
+
+  const opens = "[".repeat(repeatCount);
+  const closes = "]".repeat(repeatCount);
   const stream = `${opens}1${closes}`;
   const { tokenizer, openToken } = setupAfterArrayBegin(stream);
 
@@ -79,5 +82,5 @@ test("ネスト深さ 101 段の配列で NESTING_TOO_DEEP を返す", () => {
 
   assert(!result.ok);
   assert(result.error.code === "NESTING_TOO_DEEP");
-  expect(result.error.offset).toBe(100);
+  expect(result.error.offset).toBe(expectedOffset);
 });

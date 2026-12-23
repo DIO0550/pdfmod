@@ -60,12 +60,14 @@ test("update で pendingClip を none に戻せる", () => {
 });
 
 test("pendingClip を指定しない update では元の pendingClip が保たれる", () => {
+  const expectedLineWidth = 5.0;
+
   const state = GraphicsState.update(GraphicsState.create(), {
     pendingClip: some(ClippingRule.evenOdd()),
   });
   const updated = GraphicsState.update(state, { lineWidth: 5.0 });
   expect(updated.pendingClip).toEqual(some(ClippingRule.evenOdd()));
-  expect(updated.lineWidth).toBe(5.0);
+  expect(updated.lineWidth).toBe(expectedLineWidth);
 });
 
 test("pendingClip の更新は他のフィールドを変更しない", () => {
@@ -152,10 +154,12 @@ test.each([
 });
 
 test("update({ currentPath }) は currentPath を書き換える", () => {
+  const start = { x: 10, y: 20 } as const;
+
   const state = GraphicsState.create();
   const newPath = CurrentPath.append(
     CurrentPath.empty(),
-    PathSegment.moveTo(10, 20),
+    PathSegment.moveTo(start.x, start.y),
   );
   const updated = GraphicsState.update(state, { currentPath: newPath });
   expect(updated.currentPath).toBe(newPath);
@@ -173,6 +177,9 @@ test("update は currentPath 未指定で既存値を保持する", () => {
 });
 
 test("updateはundefinedの明示指定で既存フィールドを壊さない", () => {
+  const expectedMiterLimit = 5.0;
+  const expectedFlatness = 0.8;
+
   const path = CurrentPath.append(
     CurrentPath.empty(),
     PathSegment.moveTo(1, 2),
@@ -215,7 +222,7 @@ test("updateはundefinedの明示指定で既存フィールドを壊さない",
     flatness: undefined,
   });
   expect(updated.lineWidth).toBe(2.0);
-  expect(updated.miterLimit).toBe(5.0);
+  expect(updated.miterLimit).toBe(expectedMiterLimit);
   expect(updated.dashPattern).toEqual(dashPattern);
   expect(updated.currentPath).toBe(path);
   expect(updated.strokeColor).toBe(strokeColor);
@@ -225,5 +232,5 @@ test("updateはundefinedの明示指定で既存フィールドを壊さない",
   expect(updated.textState).toBe(textState);
   expect(updated.textObject).toBe(textObject);
   expect(updated.renderingIntent).toBe(renderingIntent);
-  expect(updated.flatness).toBe(0.8);
+  expect(updated.flatness).toBe(expectedFlatness);
 });

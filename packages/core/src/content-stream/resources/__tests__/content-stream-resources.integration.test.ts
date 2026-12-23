@@ -21,6 +21,8 @@ async function prepare(
 }
 
 test("Tf・Do・gs が同じスコープの間接参照を引き、Q は描画状態だけを復元する", async () => {
+  const expectedFontSize = 12;
+
   const resources = await prepare({
     resources:
       "<< /Font 1 0 R /XObject << /Im0 3 0 R >> /ExtGState << /GS1 4 0 R >> >>",
@@ -84,7 +86,7 @@ test("Tf・Do・gs が同じスコープの間接参照を引き、Q は描画�
     },
   });
   expect(state.textState.fontName).toEqual({ some: true, value: "F1" });
-  expect(state.textState.fontSize).toBe(12);
+  expect(state.textState.fontSize).toBe(expectedFontSize);
   expect(result.value.context.resources).toBe(resources);
   expect(result.value.warnings).toEqual([]);
 });
@@ -115,6 +117,9 @@ test("色空間・パターン・シェーディングも実行スコープか�
 });
 
 test("壊れたカテゴリや名前は使用した命令位置にだけ警告し、後続の命令を実行する", async () => {
+  const expectedLineWidth = 6;
+  const expectedFontSize = 14;
+
   const resources = await prepare({
     resources:
       "<< /Font << /Bad 1 0 R /Unused 1 0 R /Good << /Type /Font >> >> /XObject 1 0 R /ExtGState << /Bad 1 0 R /Good << /LW 6 >> >> /ColorSpace 1 0 R /Pattern 1 0 R /Shading << /Bad 1 0 R /Good << /ShadingType 2 /ColorSpace /DeviceGray >> >> >>",
@@ -157,13 +162,15 @@ test("壊れたカテゴリや名前は使用した命令位置にだけ警告�
   const state = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(state.lineWidth).toBe(6);
+  expect(state.lineWidth).toBe(expectedLineWidth);
   expect(state.textState.fontName).toEqual({ some: true, value: "Good" });
-  expect(state.textState.fontSize).toBe(14);
+  expect(state.textState.fontSize).toBe(expectedFontSize);
   expect(OperandStack.depth(result.value.context.operandStack)).toBe(0);
 });
 
 test("不在・型違いのリソースを警告し、Tf の名前とサイズを保持する", async () => {
+  const expectedLineWidth = 7;
+
   const resources = await prepare({
     resources: "<< /Font << /Known << /Type /Font >> /F1 42 >> >>",
   });
@@ -182,7 +189,7 @@ test("不在・型違いのリソースを警告し、Tf の名前とサイズ�
   const state = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(state.lineWidth).toBe(7);
+  expect(state.lineWidth).toBe(expectedLineWidth);
   expect(state.textState.font).toEqual({
     some: true,
     value: { type: "name", name: "F1" },
@@ -194,6 +201,8 @@ test("不在・型違いのリソースを警告し、Tf の名前とサイズ�
 });
 
 test("スコープを省略した従来の Tf・Do・gs を実行できる", () => {
+  const expectedLineWidth = 7;
+
   const result = ContentStreamInterpreter.execute({
     data: encode("/F1 12 Tf /Im0 Do /GS1 gs 7 w"),
   });
@@ -205,7 +214,7 @@ test("スコープを省略した従来の Tf・Do・gs を実行できる", () 
   const state = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(state.lineWidth).toBe(7);
+  expect(state.lineWidth).toBe(expectedLineWidth);
   expect(state.textState.font).toEqual({
     some: true,
     value: { type: "name", name: "F1" },
@@ -213,6 +222,10 @@ test("スコープを省略した従来の Tf・Do・gs を実行できる", () 
 });
 
 test("実行ごとのスコープは初期 context と従来の registry 設定から独立する", async () => {
+  const expectedWidth = 3;
+  const expectedWidth2 = 7;
+  const expectedWidth3 = 9;
+
   const { resources: source, resolveRef } = setupResources({
     resources: "<< /ExtGState << /GS << /LW 9 >> >> >>",
   });
@@ -254,14 +267,14 @@ test("実行ごとのスコープは初期 context と従来の registry 設定�
   assert(second.ok && empty.ok && inherited.ok && legacy.ok);
   const width = (result: ContentStreamInterpreterResult): number =>
     GraphicsStateStack.current(result.context.graphicsStateStack).lineWidth;
-  expect(width(first.value)).toBe(3);
-  expect(width(second.value)).toBe(7);
-  expect(width(empty.value)).toBe(3);
+  expect(width(first.value)).toBe(expectedWidth);
+  expect(width(second.value)).toBe(expectedWidth2);
+  expect(width(empty.value)).toBe(expectedWidth);
   expect(empty.value.warnings).toMatchObject([
     { code: "EXT_GSTATE_NOT_FOUND" },
   ]);
-  expect(width(inherited.value)).toBe(3);
-  expect(width(legacy.value)).toBe(9);
+  expect(width(inherited.value)).toBe(expectedWidth);
+  expect(width(legacy.value)).toBe(expectedWidth3);
   expect(initialContext.resources).toBe(firstScope);
 });
 
