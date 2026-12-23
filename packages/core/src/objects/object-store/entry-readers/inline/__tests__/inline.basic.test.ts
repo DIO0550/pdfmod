@@ -12,6 +12,8 @@ const dummyResolver: ResolveRef = () =>
   Promise.resolve(ok({ type: "integer", value: 0 }));
 
 test("readInlineEntry は offset から indirect object をパースし body を返す", async () => {
+  const objectNumber = 7;
+
   const data = new TextEncoder().encode("7 0 obj\n42\nendobj");
   const entry: XRefUsedEntry = {
     type: 1,
@@ -19,12 +21,19 @@ test("readInlineEntry は offset から indirect object をパースし body を
     generationNumber: GenerationNumber.of(0),
   };
 
-  const result = await readInlineEntry(data, entry, makeRef(7), dummyResolver);
+  const result = await readInlineEntry(
+    data,
+    entry,
+    makeRef(objectNumber),
+    dummyResolver,
+  );
   assert(result.ok);
   expect(result.value).toEqual({ type: "integer", value: 42 });
 });
 
 test("readInlineEntry は obj header の objectNumber 不一致で OBJECT_PARSE_UNEXPECTED_TOKEN を返す", async () => {
+  const objectNumber = 7;
+
   const data = new TextEncoder().encode("99 0 obj\n42\nendobj");
   const entry: XRefUsedEntry = {
     type: 1,
@@ -32,7 +41,12 @@ test("readInlineEntry は obj header の objectNumber 不一致で OBJECT_PARSE_
     generationNumber: GenerationNumber.of(0),
   };
 
-  const result = await readInlineEntry(data, entry, makeRef(7), dummyResolver);
+  const result = await readInlineEntry(
+    data,
+    entry,
+    makeRef(objectNumber),
+    dummyResolver,
+  );
   assert(!result.ok);
   expect(result.error.code).toBe("OBJECT_PARSE_UNEXPECTED_TOKEN");
   expect(result.error.message).toContain("mismatch");
@@ -79,7 +93,9 @@ test("readInlineEntry は resolver を parseIndirectObject に渡す", async () 
   const spy = vi.spyOn(ObjectParser, "parseIndirectObject");
 
   try {
-    await readInlineEntry(data, entry, makeRef(7), customResolver);
+    const objectNumber = 7;
+
+    await readInlineEntry(data, entry, makeRef(objectNumber), customResolver);
     expect(spy).toHaveBeenCalledWith(data, ByteOffset.of(0), customResolver);
   } finally {
     spy.mockRestore();

@@ -21,15 +21,18 @@ test("readObjectStreamEntry は ObjectStreamBody.extract を呼び result を返
     .mockResolvedValue(ok({ type: "boolean", value: true }));
 
   try {
+    const objectNumber = 10;
+    const objectNumber2 = 5;
+
     const entry: XRefCompressedEntry = {
       type: 2,
-      streamObject: ObjectNumber.of(10),
+      streamObject: ObjectNumber.of(objectNumber),
       indexInStream: 0,
     };
 
     const result = await readObjectStreamEntry({
       stream: dummyStream,
-      ref: makeRef(5),
+      ref: makeRef(objectNumber2),
       entry,
     });
     assert(result.ok);
@@ -45,23 +48,26 @@ test("readObjectStreamEntry は extract に正しい引数を渡す", async () =
     .mockResolvedValue(ok({ type: "null" }));
 
   try {
+    const objectNumber = 20;
+    const objectNumber2 = 7;
+
     const entry: XRefCompressedEntry = {
       type: 2,
-      streamObject: ObjectNumber.of(20),
+      streamObject: ObjectNumber.of(objectNumber),
       indexInStream: 3,
     };
 
     await readObjectStreamEntry({
       stream: dummyStream,
-      ref: makeRef(7),
+      ref: makeRef(objectNumber2),
       entry,
     });
 
     expect(spy).toHaveBeenCalledOnce();
     expect(spy).toHaveBeenCalledWith({
       stream: dummyStream,
-      targetObjNum: ObjectNumber.of(7),
-      streamObjNum: ObjectNumber.of(20),
+      targetObjNum: ObjectNumber.of(objectNumber2),
+      streamObjNum: ObjectNumber.of(objectNumber),
       indexInStream: 3,
       cache: undefined,
     });
@@ -78,15 +84,18 @@ test("readObjectStreamEntry は extract のエラーをそのまま返す", asyn
     );
 
   try {
+    const objectNumber = 10;
+    const objectNumber2 = 5;
+
     const entry: XRefCompressedEntry = {
       type: 2,
-      streamObject: ObjectNumber.of(10),
+      streamObject: ObjectNumber.of(objectNumber),
       indexInStream: 0,
     };
 
     const result = await readObjectStreamEntry({
       stream: dummyStream,
-      ref: makeRef(5),
+      ref: makeRef(objectNumber2),
       entry,
     });
     assert(!result.ok);
