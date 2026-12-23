@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../../__tests__/fixtures/index";
 import { ByteOffset } from "../../../byte-offset/index";
 import { TokenType } from "../../index";
 import { TokenLiteralString } from "../index";
@@ -14,7 +15,7 @@ test("ASCII リテラルを decode して PdfString(encoding:'literal') を返�
   assert(result.value.some);
   expect(result.value.value).toEqual({
     type: "string",
-    value: new Uint8Array([0x48, 0x65, 0x6c, 0x6c, 0x6f]),
+    value: new TextEncoder().encode("Hello"),
     encoding: "literal",
   });
 });
@@ -30,7 +31,7 @@ test("バックスラッシュを含むリテラルをエスケープ非解釈�
   assert(result.value.some);
   expect(result.value.value).toEqual({
     type: "string",
-    value: new Uint8Array([0x61, 0x5c, 0x6e, 0x62]),
+    value: readHexFixture("615c6e62"),
     encoding: "literal",
   });
 });

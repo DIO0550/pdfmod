@@ -16,6 +16,12 @@ import {
   UserKey,
 } from "../../../index";
 
+const revisionSix = 6;
+const legacyKeyBits = 40;
+const unalignedKeyBits = 44;
+const aes256Bits = 256;
+const aes128Bits = 128;
+
 test("所有者用 /O と利用者用 /U は相互に代入できない", () => {
   expectTypeOf<StandardSecurityHandler["ownerKey"]>().toEqualTypeOf<OwnerKey>();
   expectTypeOf<StandardSecurityHandler["userKey"]>().toEqualTypeOf<UserKey>();
@@ -85,7 +91,10 @@ test("/V と /R の有効な6組だけを型として表現できる", () => {
 
   expectTypeOf<{ kind: "V1R6" }>().not.toExtend<StandardAlgorithm>();
 
-  expectTypeOf<{ version: 1; revision: 6 }>().not.toExtend<StandardAlgorithm>();
+  expectTypeOf<{
+    version: 1;
+    revision: typeof revisionSix;
+  }>().not.toExtend<StandardAlgorithm>();
 
   // 不正な組を型として構築できないことをコンパイラでも確認する。
   // @ts-expect-error V1R6 は仕様上の組み合わせではない。
@@ -97,7 +106,7 @@ test("/V と /R の有効な6組だけを型として表現できる", () => {
 test("V4R4 には crypt filter が必須で V5R6 には追加鍵が必須", () => {
   expectTypeOf<{
     kind: "V4R4";
-    keyLength: 40;
+    keyLength: typeof legacyKeyBits;
   }>().not.toExtend<StandardAlgorithm>();
 
   expectTypeOf<{ kind: "V5R6" }>().not.toExtend<StandardAlgorithm>();
@@ -110,7 +119,7 @@ test("V4R4 には crypt filter が必須で V5R6 には追加鍵が必須", () =
 test("鍵長と暗号方式には任意の数値や文字列を渡せない", () => {
   expectTypeOf<number>().not.toExtend<KeyLength>();
 
-  expectTypeOf<44>().not.toExtend<KeyLength>();
+  expectTypeOf<typeof unalignedKeyBits>().not.toExtend<KeyLength>();
 
   expectTypeOf<string>().not.toExtend<CryptFilterMethod>();
 });
@@ -128,11 +137,11 @@ test("未対応辞書は生辞書を保持して標準ハンドラとは区別�
 test("アルゴリズムの種類から固定鍵長が決まり別の長さは代入できない", () => {
   expectTypeOf<
     Extract<StandardAlgorithm, { kind: "V1R2" | "V1R3" }>["keyLength"]
-  >().toEqualTypeOf<40>();
+  >().toEqualTypeOf<typeof legacyKeyBits>();
 
   expectTypeOf<
     Extract<StandardAlgorithm, { kind: "V5R5" | "V5R6" }>["keyLength"]
-  >().toEqualTypeOf<256>();
+  >().toEqualTypeOf<typeof aes256Bits>();
 
   expectTypeOf<
     Extract<StandardAlgorithm, { kind: "V2R3" | "V4R4" }>["keyLength"]
@@ -140,31 +149,31 @@ test("アルゴリズムの種類から固定鍵長が決まり別の長さは�
 
   expectTypeOf<{
     kind: "V1R2";
-    keyLength: 128;
+    keyLength: typeof aes128Bits;
   }>().not.toExtend<StandardAlgorithm>();
 
   type Aes256 = Extract<StandardAlgorithm, { kind: "V5R6" }>;
   expectTypeOf<
-    Omit<Aes256, "keyLength"> & { keyLength: 128 }
+    Omit<Aes256, "keyLength"> & { keyLength: typeof aes128Bits }
   >().not.toExtend<StandardAlgorithm>();
 });
 
 test("AES方式の鍵長は128または256の固定値で結び付く", () => {
   expectTypeOf<
     Extract<CryptFilter, { method: "AESV2" }>["keyLength"]
-  >().toEqualTypeOf<128>();
+  >().toEqualTypeOf<typeof aes128Bits>();
 
   expectTypeOf<
     Extract<CryptFilter, { method: "AESV3" }>["keyLength"]
-  >().toEqualTypeOf<256>();
+  >().toEqualTypeOf<typeof aes256Bits>();
 
   type Aes128 = Extract<CryptFilter, { method: "AESV2" }>;
   expectTypeOf<
-    Omit<Aes128, "keyLength"> & { keyLength: 256 }
+    Omit<Aes128, "keyLength"> & { keyLength: typeof aes256Bits }
   >().not.toExtend<CryptFilter>();
 
   type Aes256 = Extract<CryptFilter, { method: "AESV3" }>;
   expectTypeOf<
-    Omit<Aes256, "keyLength"> & { keyLength: 128 }
+    Omit<Aes256, "keyLength"> & { keyLength: typeof aes128Bits }
   >().not.toExtend<CryptFilter>();
 });

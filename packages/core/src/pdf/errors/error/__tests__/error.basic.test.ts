@@ -17,8 +17,10 @@ test("PdfParseErrorはcodeとoffsetを持つ", () => {
 });
 
 test("PdfCircularReferenceErrorはobjectIdを持つ", () => {
+  const objectNumber = 5;
+
   const objectId: ObjectId = {
-    objectNumber: ObjectNumber.of(5),
+    objectNumber: ObjectNumber.of(objectNumber),
     generationNumber: GenerationNumber.of(0),
   };
   const error: PdfError = {
@@ -95,6 +97,8 @@ test("PdfOperatorOperandTypeMismatchError は expected/actual を保持する", 
 });
 
 test("PdfOperatorOperandValueOutOfRangeError は operatorName/allowed/actual を保持する", () => {
+  const expectedActual = 3;
+
   const error: Extract<
     PdfError,
     { code: "OPERATOR_OPERAND_VALUE_OUT_OF_RANGE" }
@@ -110,7 +114,7 @@ test("PdfOperatorOperandValueOutOfRangeError は operatorName/allowed/actual を
   expect(error.code).toBe("OPERATOR_OPERAND_VALUE_OUT_OF_RANGE");
   expect(error.operatorName).toBe("J");
   expect(error.allowed).toEqual([0, 1, 2]);
-  expect(error.actual).toBe(3);
+  expect(error.actual).toBe(expectedActual);
 });
 
 test("PdfOperatorPathNoCurrentPointError は operatorName を保持する", () => {
@@ -129,17 +133,20 @@ test("PdfOperatorPathNoCurrentPointError は operatorName を保持する", () =
 });
 
 test("PdfParseErrorのoffsetは省略可能", () => {
+  const tokenOffset = 42;
+  const expectedOffset = 42;
+
   const withOffset: PdfParseError = {
     code: "INVALID_HEADER",
     message: "bad header",
-    offset: ByteOffset.of(42),
+    offset: ByteOffset.of(tokenOffset),
   };
   const withoutOffset: PdfParseError = {
     code: "INVALID_HEADER",
     message: "bad header",
   };
 
-  expect(withOffset.offset).toBe(42);
+  expect(withOffset.offset).toBe(expectedOffset);
   expect(withoutOffset.offset).toBeUndefined();
 });
 

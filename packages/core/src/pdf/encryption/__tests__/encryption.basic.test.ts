@@ -1,13 +1,35 @@
 import { expect, test } from "vitest";
+import { readHexFixture } from "../../../__tests__/fixtures/index";
 import { parseEncryption, standardEntries } from "./encryption.test.helpers";
+
+const revision3 = 3;
+const version4 = 4;
+const revision4 = 4;
+const version5 = 5;
+const revision5 = 5;
+const revision6 = 6;
+const version3 = 3;
+const version6 = 6;
+const key40Bits = 40;
+const key256Bits = 256;
 
 test.each([
   [1, 2, "V1R2", ""],
-  [1, 3, "V1R3", ""],
-  [2, 3, "V2R3", ""],
-  [4, 4, "V4R4", "/CF << >>"],
-  [5, 5, "V5R5", "/CF << >> /OE (owner) /UE (user) /Perms (perms)"],
-  [5, 6, "V5R6", "/CF << >> /OE (owner) /UE (user) /Perms (perms)"],
+  [1, revision3, "V1R3", ""],
+  [2, revision3, "V2R3", ""],
+  [version4, revision4, "V4R4", "/CF << >>"],
+  [
+    version5,
+    revision5,
+    "V5R5",
+    "/CF << >> /OE (owner) /UE (user) /Perms (perms)",
+  ],
+  [
+    version5,
+    revision6,
+    "V5R6",
+    "/CF << >> /OE (owner) /UE (user) /Perms (perms)",
+  ],
 ])("/V %i /R %i は %s として表現される", (v, r, kind, extra) => {
   const { result } = parseEncryption(standardEntries(v, r, extra));
 
@@ -24,7 +46,7 @@ test("/O と /U は文字列デコードせず元のバイト列を保持する"
     ok: true,
     value: {
       handler: {
-        ownerKey: new Uint8Array([0, 255]),
+        ownerKey: readHexFixture("00ff"),
         userKey: new TextEncoder().encode("user"),
       },
     },
@@ -33,7 +55,11 @@ test("/O と /U は文字列デコードせず元のバイト列を保持する"
 
 test("/R 6 の /OE /UE /Perms は長さを検証せず保持する", () => {
   const { result } = parseEncryption(
-    standardEntries(5, 6, "/CF << >> /OE <00> /UE <01> /Perms <02>"),
+    standardEntries(
+      version5,
+      revision6,
+      "/CF << >> /OE <00> /UE <01> /Perms <02>",
+    ),
   );
 
   expect(result).toMatchObject({
@@ -70,12 +96,12 @@ test.each([
 
 test.each([
   [0, 2],
-  [3, 3],
-  [1, 6],
+  [version3, revision3],
+  [1, revision6],
   [2, 2],
-  [4, 3],
-  [5, 4],
-  [6, 6],
+  [version4, revision3],
+  [version5, revision4],
+  [version6, revision6],
   [-1, 2],
 ])("未対応 /V %i /R %i は Standard にせず生辞書を保持する", (v, r) => {
   const { result, raw } = parseEncryption(
@@ -107,10 +133,10 @@ test("/EncryptMetadata の既定値は true", () => {
 });
 
 test.each([
-  [1, 2, 40, ""],
-  [1, 3, 40, ""],
-  [5, 5, 256, "/CF << >> /OE (o) /UE (u) /Perms (p)"],
-  [5, 6, 256, "/CF << >> /OE (o) /UE (u) /Perms (p)"],
+  [1, 2, key40Bits, ""],
+  [1, revision3, key40Bits, ""],
+  [version5, revision5, key256Bits, "/CF << >> /OE (o) /UE (u) /Perms (p)"],
+  [version5, revision6, key256Bits, "/CF << >> /OE (o) /UE (u) /Perms (p)"],
 ])("/V %i /R %i の固定鍵長 %i を型化した値に保持する", (v, r, keyLength, extra) => {
   const { result } = parseEncryption(
     standardEntries(v, r, `${extra} /Length 128`),
