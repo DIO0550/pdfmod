@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { boxCoordinates } from "../../../__tests__/geometry/index";
 import { PdfDocument } from "../../pdf-document";
 import {
   buildMinimalSinglePagePdfWithXRefStream,
@@ -47,7 +48,7 @@ test("ハイブリッド参照(/XRefStm)PDFはテキストxrefのCatalog/Pages/P
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("trailerに/Encryptを持つPDFをloadするとENCRYPTED_PDF_UNSUPPORTEDを返す", async () => {
@@ -121,15 +122,17 @@ test("type=2 の streamObject が 0 の xref ストリームPDFはfallback scan�
 });
 
 test("前置ゴミが付加されたxrefストリーム形式のPDFを読み込み、ページを取得できること", async () => {
+  const prefixLength = 100;
+
   const pdf = await buildMinimalSinglePagePdfWithXRefStream();
-  const withJunk = withLeadingJunk(100, pdf);
+  const withJunk = withLeadingJunk(prefixLength, pdf);
   const result = await PdfDocument.load(withJunk);
 
   assert(result.ok);
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("前置ゴミ（複数行テキスト）が付加されたxrefストリーム形式のPDFが正常に読み込めること", async () => {
@@ -145,9 +148,11 @@ test("前置ゴミ（複数行テキスト）が付加されたxrefストリー�
 });
 
 test("前置ゴミが付加されたハイブリッド参照（/XRefStm）PDFが通常パース経路（警告なし）で読み込めること", async () => {
+  const prefixLength = 80;
+
   const seen: string[] = [];
   const pdf = await buildPdfWithHybridXRefStm();
-  const withJunk = withLeadingJunk(80, pdf);
+  const withJunk = withLeadingJunk(prefixLength, pdf);
   const result = await PdfDocument.load(withJunk, {
     onWarning: (w) => seen.push(w.code),
   });
@@ -158,5 +163,5 @@ test("前置ゴミが付加されたハイブリッド参照（/XRefStm）PDFが
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });

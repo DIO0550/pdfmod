@@ -115,6 +115,10 @@ test.each(
 });
 
 test("/CreationDate が D:20230615120530+09'00' の場合 UTC 換算 Date が抽出される", async () => {
+  const expectedGetUTCHours = 3;
+  const expectedGetUTCMinutes = 5;
+  const expectedGetUTCSeconds = 30;
+
   const dict = makeInfoDict([
     ["CreationDate", literalString("D:20230615120530+09'00'")],
   ]);
@@ -124,13 +128,21 @@ test("/CreationDate が D:20230615120530+09'00' の場合 UTC 換算 Date が抽
   );
   const { metadata, warnings } = result;
   expect(metadata.creationDate).toBeDefined();
-  expect((metadata.creationDate as Date).getUTCHours()).toBe(3);
-  expect((metadata.creationDate as Date).getUTCMinutes()).toBe(5);
-  expect((metadata.creationDate as Date).getUTCSeconds()).toBe(30);
+  expect((metadata.creationDate as Date).getUTCHours()).toBe(
+    expectedGetUTCHours,
+  );
+  expect((metadata.creationDate as Date).getUTCMinutes()).toBe(
+    expectedGetUTCMinutes,
+  );
+  expect((metadata.creationDate as Date).getUTCSeconds()).toBe(
+    expectedGetUTCSeconds,
+  );
   expect(warnings).toHaveLength(0);
 });
 
 test("/ModDate が D:20240101000000Z の場合 UTC Date が抽出される", async () => {
+  const expectedGetUTCFullYear = 2024;
+
   const dict = makeInfoDict([["ModDate", literalString("D:20240101000000Z")]]);
   const result = await DocumentInfoParser.parse(
     makeTrailerWithInfo(makeRef(2)),
@@ -138,7 +150,9 @@ test("/ModDate が D:20240101000000Z の場合 UTC Date が抽出される", asy
   );
   const { metadata, warnings } = result;
   expect(metadata.modDate).toBeDefined();
-  expect((metadata.modDate as Date).getUTCFullYear()).toBe(2024);
+  expect((metadata.modDate as Date).getUTCFullYear()).toBe(
+    expectedGetUTCFullYear,
+  );
   expect(warnings).toHaveLength(0);
 });
 
@@ -245,6 +259,9 @@ test("/Info が dictionary 以外 (stream) に解決された場合 INFO_NOT_DIC
 });
 
 test("/Info に全フィールド（9 件）が揃った場合の統合抽出", async () => {
+  const expectedGetUTCFullYear = 2023;
+  const expectedGetUTCFullYear2 = 2024;
+
   const trappedValue: PdfValue = { type: "name", value: "True" };
   const dict = makeInfoDict([
     ["Title", literalString("MyDoc")],
@@ -268,8 +285,12 @@ test("/Info に全フィールド（9 件）が揃った場合の統合抽出", 
   expect(metadata.keywords).toBe("pdf,test");
   expect(metadata.creator).toBe("MyApp");
   expect(metadata.producer).toBe("ProducerLib");
-  expect((metadata.creationDate as Date).getUTCFullYear()).toBe(2023);
-  expect((metadata.modDate as Date).getUTCFullYear()).toBe(2024);
+  expect((metadata.creationDate as Date).getUTCFullYear()).toBe(
+    expectedGetUTCFullYear,
+  );
+  expect((metadata.modDate as Date).getUTCFullYear()).toBe(
+    expectedGetUTCFullYear2,
+  );
   expect(metadata.trapped).toBe("True");
   expect(warnings).toHaveLength(0);
 });
