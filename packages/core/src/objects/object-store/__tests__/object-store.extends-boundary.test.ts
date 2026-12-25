@@ -66,17 +66,19 @@ test("65件のExtendsチェーンは上限超過になる", async () => {
 });
 
 test("子で値が見つかっても64件目から先の親を解決する前に上限超過になる", async () => {
-  const divisor = 10;
-  const baseObjectNumber = 11;
+  const firstStreamObjectNumber = 10;
   const objectNumber = 5;
 
   const streams = Array.from(
     { length: 64 },
-    (_, index): ObjectStreamFixture => ({
-      objectNumber: divisor + index,
-      extendsRef: { objectNumber: baseObjectNumber + index },
-      objects: index === 0 ? [{ objectNumber: 5, body: "true" }] : [],
-    }),
+    (_, index): ObjectStreamFixture => {
+      const streamObjectNumber = firstStreamObjectNumber + index;
+      return {
+        objectNumber: streamObjectNumber,
+        extendsRef: { objectNumber: streamObjectNumber + 1 },
+        objects: index === 0 ? [{ objectNumber, body: "true" }] : [],
+      };
+    },
   );
   const storeResult = ObjectStore.create(makeCollectionSource(streams));
   assert(storeResult.ok);

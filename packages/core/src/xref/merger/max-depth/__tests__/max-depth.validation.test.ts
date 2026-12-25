@@ -1,9 +1,9 @@
 import { assert, expect, test } from "vitest";
 import { MaxDepth } from "../index";
 
-const fractionAboveOne = 42;
-const fractionAboveOne2 = 100;
-const caseInvalid = 1.5;
+const customDepth = 42;
+const expectedDefaultDepth = 100;
+const fractionalDepth = 1.5;
 
 test("MaxDepth.create(undefined) は MaxDepth.DEFAULT を含む Ok を返す", () => {
   // 未指定経路: undefined を渡すと default 100 が採用される
@@ -15,8 +15,8 @@ test("MaxDepth.create(undefined) は MaxDepth.DEFAULT を含む Ok を返す", (
 
 test.each([
   1,
-  fractionAboveOne,
-  fractionAboveOne2,
+  customDepth,
+  expectedDefaultDepth,
   Number.MAX_SAFE_INTEGER,
 ])("正の safe integer %s は同値を Brand 化した Ok を返す", (n) => {
   // 正常系: 有効な正整数は Brand 化されて返る
@@ -29,7 +29,7 @@ test.each([
 test.each([
   0,
   -1,
-  caseInvalid,
+  fractionalDepth,
   Infinity,
   -Infinity,
   Number.MAX_SAFE_INTEGER + 1,
@@ -58,8 +58,6 @@ test("XREF_MAX_DEPTH_INVALID の message に invalid 値が含まれる", () => 
 });
 
 test("MaxDepth.DEFAULT は 100 に等しい", () => {
-  const expectedDefaultDepth = 100;
-
   // 定数値の契約: DEFAULT は 100（既存 mergeXRefChain の default 動作と同値）
   expect(MaxDepth.DEFAULT as number).toBe(expectedDefaultDepth);
 });
