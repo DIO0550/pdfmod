@@ -4,7 +4,7 @@
   "headBranch": "refactor/802-no-magic-numbers",
   "baseBranch": "main",
   "mergeBase": "946f97cc0d9724a401b79ac43261d8b54dec6cec",
-  "head": "3d8777ecfe0e1668700850414c3f7a304bb2a808",
+  "head": "525a39bff8b9a9096232611791bb047648e79f76",
   "groups": [
     {
       "label": "TypeScript · core",
@@ -2442,8 +2442,8 @@
           "path": "packages/core/src/objects/object-store/__tests__/object-store.extends-boundary.test.ts",
           "status": "M",
           "oldPath": null,
-          "additions": 20,
-          "deletions": 8,
+          "additions": 25,
+          "deletions": 11,
           "changed": true,
           "target": "packages/core/src/objects/object-store/index.ts"
         },
@@ -3091,7 +3091,7 @@
           "path": "packages/core/src/xref/merger/max-depth/__tests__/max-depth.validation.test.ts",
           "status": "M",
           "oldPath": null,
-          "additions": 10,
+          "additions": 8,
           "deletions": 4,
           "changed": true,
           "target": "packages/core/src/xref/merger/max-depth/index.ts"
@@ -3374,7 +3374,7 @@
           "path": "harness/lint/__tests__/magic-numbers.test.mjs",
           "status": "A",
           "oldPath": null,
-          "additions": 118,
+          "additions": 151,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -3422,6 +3422,14 @@
   ],
   "tests": {
     "added": [
+      {
+        "file": "harness/lint/__tests__/magic-numbers.test.mjs",
+        "name": "JSX の表示文字列は無視し、式の中の抑制コメントだけを検出する"
+      },
+      {
+        "file": "harness/lint/__tests__/magic-numbers.test.mjs",
+        "name": "リンク切れのソースは読み込まず、通常ファイルの抑制を報告する"
+      },
       {
         "file": "harness/lint/__tests__/magic-numbers.test.mjs",
         "name": "個別指定・一括指定・行末・次行の抑制を検出し、文字列や別ルールを区別する"
@@ -6702,6 +6710,56 @@
           "deletions": 0,
           "patch": "@@ -0,0 +1,118 @@\n+import assert from \"node:assert/strict\";\n+import { execFileSync, spawnSync } from \"node:child_process\";\n+import {\n+  copyFileSync,\n+  mkdirSync,\n+  mkdtempSync,\n+  readFileSync,\n+  rmSync,\n+  writeFileSync,\n+} from \"node:fs\";\n+import { tmpdir } from \"node:os\";\n+import { dirname, join, sep } from \"node:path\";\n+import { test } from \"node:test\";\n+import ts from \"typescript\";\n+\n+const directive = /^(?:oxlint|eslint)-disable(?:-next-line|-line)?\\b/;\n+\n+function suppressesMagicNumbers(comment) {\n+  const text = comment.trim();\n+  if (!directive.test(text)) {\n+    return false;\n+  }\n+\n+  const rules = text.replace(directive, \"\").split(/\\s*--/)[0].trim();\n+  return !rules || /\\bno-magic-numbers\\b/.test(rules);\n+}\n+\n+// Oxlint 自身の診断は全ルール無効化の影響を受けるため、コメントを独立して調べる。\n+function findSuppressions(path, source) {\n+  const lines = new Set();\n+  if (!source.includes(\"lint-disable\")) {\n+    return lines;\n+  }\n+\n+  const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest);\n+  function inspect(start, end, kind) {\n+    const closing = kind === ts.SyntaxKind.MultiLineCommentTrivia ? 2 : 0;\n+    if (suppressesMagicNumbers(source.slice(start + 2, end - closing))) {\n+      lines.add(file.getLineAndCharacterOfPosition(start).line + 1);\n+    }\n+  }\n+  function visit(node) {\n+    const pos = node.getFullStart();\n+    ts.forEachLeadingCommentRange(source, pos, inspect);\n+    ts.forEachTrailingCommentRange(source, pos, inspect);\n+    node.getChildren(file).forEach(visit);\n+  }\n+  visit(file);\n+  return lines;\n+}\n+\n+test(\"個別指定・一括指定・行末・次行の抑制を検出し、文字列や別ルールを区別する\", () => {\n+  const sample = [\n+    \"/* oxlint-disable no-console, no-magic-numbers -- 理由 */\",\n+    \"const a = 0; // eslint-disable-line\",\n+    \"// oxlint-disable-next-line -- 理由\",\n+    \"const b = '/* eslint-disable */';\",\n+    \"/* eslint-disable no-console */\",\n+    \"/*eslint-disable*/\",\n+    \"const c = 1; /* oxlint-disable-line eslint/no-magic-numbers */\",\n+  ].join(\"\\n\");\n+  const expected = { block: 1, end: 2, next: 3, all: 6, qualified: 7 };\n+  assert.deepEqual(\n+    findSuppressions(\"sample.ts\", sample),\n+    new Set(Object.values(expected)),\n+  );\n+});\n+\n+test(\"追跡中の実装とテストでは no-magic-numbers を抑制しない\", () => {\n+  const paths = execFileSync(\"git\", [\"ls-files\", \"-z\"], {\n+    encoding: \"utf8\",\n+  }).split(\"\\0\");\n+  const violations = paths\n+    .filter((path) => /\\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/.test(path))\n+    .flatMap((path) =>\n+      [...findSuppressions(path, readFileSync(path, \"utf8\"))].map(\n+        (line) => `${path}:${line}`,\n+      ),\n+    );\n+  assert.deepEqual(violations, []);\n+});\n+\n+test(\"実装・テスト・型テストの数値リテラルは Oxlint のエラーになる\", (t) => {\n+  const cwd = mkdtempSync(join(tmpdir(), \"pdfmod-magic-\"));\n+  t.after(() => rmSync(cwd, { recursive: true, force: true }));\n+  const paths = [\n+    \"packages/core/src/pdf/index.ts\",\n+    \"packages/core/src/pdf/__tests__/example.test.ts\",\n+    \"packages/core/src/pdf/__tests__/example.test-d.ts\",\n+    \"packages/react/src/view.spec.tsx\",\n+    \"packages/react/src/view.test.tsx\",\n+    \"packages/react/src/view.spec.ts\",\n+  ];\n+  for (const file of [\".oxlintrc.json\", \"harness/lint/dependencies.mjs\"]) {\n+    mkdirSync(dirname(join(cwd, file)), { recursive: true });\n+    copyFileSync(file, join(cwd, file));\n+  }\n+  for (const file of paths) {\n+    mkdirSync(dirname(join(cwd, file)), { recursive: true });\n+    writeFileSync(\n+      join(cwd, file),\n+      \"export const area = (width: number): number => width * 37;\",\n+    );\n+  }\n+  const cli = join(process.cwd(), \"node_modules/oxlint/bin/oxlint\");\n+  const result = spawnSync(process.execPath, [cli, \"--format\", \"json\", \".\"], {\n+    cwd,\n+    encoding: \"utf8\",\n+  });\n+  assert.equal(result.status, 1, result.stderr || result.stdout);\n+  const errors = JSON.parse(result.stdout).diagnostics.filter(\n+    (d) => d.code === \"eslint(no-magic-numbers)\" && d.severity === \"error\",\n+  );\n+  assert.deepEqual(\n+    errors.map((d) => d.filename.split(sep).join(\"/\")).sort(),\n+    paths.sort(),\n+  );\n+});",
           "patchLines": 119,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "f766ca6185bc885b4390e312dd3484f884d93b4a",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-26T00:26:13+09:00",
+      "subject": "🐛 [Bug Fix]: #802 抑制検査からリンクと JSX の表示文字列を除く",
+      "body": "- 通常ファイルだけを読み、リンク切れでも残りの検査を続ける\n- 表示文字列と JSX 式の実コメントを区別し、両方の回帰をテストする",
+      "files": [
+        {
+          "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 40,
+          "deletions": 7,
+          "patch": "@@ -2,10 +2,12 @@ import assert from \"node:assert/strict\";\n import { execFileSync, spawnSync } from \"node:child_process\";\n import {\n   copyFileSync,\n+  lstatSync,\n   mkdirSync,\n   mkdtempSync,\n   readFileSync,\n   rmSync,\n+  symlinkSync,\n   writeFileSync,\n } from \"node:fs\";\n import { tmpdir } from \"node:os\";\n@@ -40,10 +42,18 @@ function findSuppressions(path, source) {\n     }\n   }\n   function visit(node) {\n+    // 親の SyntaxList も JSX の表示文字列と同じ位置から始まるため、トークンだけを調べる。\n+    if (!ts.isToken(node)) {\n+      node.getChildren(file).forEach(visit);\n+      return;\n+    }\n+    if (ts.isJsxText(node)) {\n+      return;\n+    }\n+\n     const pos = node.getFullStart();\n     ts.forEachLeadingCommentRange(source, pos, inspect);\n     ts.forEachTrailingCommentRange(source, pos, inspect);\n-    node.getChildren(file).forEach(visit);\n   }\n   visit(file);\n   return lines;\n@@ -66,18 +76,41 @@ test(\"個別指定・一括指定・行末・次行の抑制を検出し、文\n   );\n });\n \n-test(\"追跡中の実装とテストでは no-magic-numbers を抑制しない\", () => {\n-  const paths = execFileSync(\"git\", [\"ls-files\", \"-z\"], {\n-    encoding: \"utf8\",\n-  }).split(\"\\0\");\n-  const violations = paths\n+test(\"JSX の表示文字列は無視し、式の中の抑制コメントだけを検出する\", () => {\n+  const sample = [\n+    \"const text = <div>/* oxlint-disable */</div>;\",\n+    \"const comment = <div>{/* oxlint-disable */}</div>;\",\n+  ].join(\"\\n\");\n+  assert.deepEqual(findSuppressions(\"sample.tsx\", sample), new Set([2]));\n+});\n+\n+function findViolations(paths) {\n+  return paths\n     .filter((path) => /\\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/.test(path))\n+    .filter((path) => lstatSync(path).isFile())\n     .flatMap((path) =>\n       [...findSuppressions(path, readFileSync(path, \"utf8\"))].map(\n         (line) => `${path}:${line}`,\n       ),\n     );\n-  assert.deepEqual(violations, []);\n+}\n+\n+test(\"リンク切れのソースは読み込まず、通常ファイルの抑制を報告する\", (t) => {\n+  const cwd = mkdtempSync(join(tmpdir(), \"pdfmod-links-\"));\n+  t.after(() => rmSync(cwd, { recursive: true, force: true }));\n+  const link = join(cwd, \"link.ts\");\n+  const file = join(cwd, \"source.ts\");\n+  symlinkSync(\"missing.ts\", link);\n+  writeFileSync(file, \"/* oxlint-disable */\");\n+\n+  assert.deepEqual(findViolations([link, file]), [`${file}:1`]);\n+});\n+\n+test(\"追跡中の実装とテストでは no-magic-numbers を抑制しない\", () => {\n+  const paths = execFileSync(\"git\", [\"ls-files\", \"-z\"], {\n+    encoding: \"utf8\",\n+  }).split(\"\\0\");\n+  assert.deepEqual(findViolations(paths), []);\n });\n \n test(\"実装・テスト・型テストの数値リテラルは Oxlint のエラーになる\", (t) => {",
+          "patchLines": 81,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "525a39bff8b9a9096232611791bb047648e79f76",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-26T00:26:23+09:00",
+      "subject": "🧪 [Tests]: #802 ストリームの起点と深さの用途を名前で示す",
+      "body": "- 開始番号から各ストリームの番号を求め、親の参照を次の番号で表す\n- 任意の深さと既定値、小数の不正値を区別する",
+      "files": [
+        {
+          "path": "packages/core/src/objects/object-store/__tests__/object-store.extends-boundary.test.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 9,
+          "deletions": 7,
+          "patch": "@@ -66,17 +66,19 @@ test(\"65件のExtendsチェーンは上限超過になる\", async () => {\n });\n \n test(\"子で値が見つかっても64件目から先の親を解決する前に上限超過になる\", async () => {\n-  const divisor = 10;\n-  const baseObjectNumber = 11;\n+  const firstStreamObjectNumber = 10;\n   const objectNumber = 5;\n \n   const streams = Array.from(\n     { length: 64 },\n-    (_, index): ObjectStreamFixture => ({\n-      objectNumber: divisor + index,\n-      extendsRef: { objectNumber: baseObjectNumber + index },\n-      objects: index === 0 ? [{ objectNumber: 5, body: \"true\" }] : [],\n-    }),\n+    (_, index): ObjectStreamFixture => {\n+      const streamObjectNumber = firstStreamObjectNumber + index;\n+      return {\n+        objectNumber: streamObjectNumber,\n+        extendsRef: { objectNumber: streamObjectNumber + 1 },\n+        objects: index === 0 ? [{ objectNumber, body: \"true\" }] : [],\n+      };\n+    },\n   );\n   const storeResult = ObjectStore.create(makeCollectionSource(streams));\n   assert(storeResult.ok);",
+          "patchLines": 27,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/xref/merger/max-depth/__tests__/max-depth.validation.test.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 8,
+          "patch": "@@ -1,9 +1,9 @@\n import { assert, expect, test } from \"vitest\";\n import { MaxDepth } from \"../index\";\n \n-const fractionAboveOne = 42;\n-const fractionAboveOne2 = 100;\n-const caseInvalid = 1.5;\n+const customDepth = 42;\n+const expectedDefaultDepth = 100;\n+const fractionalDepth = 1.5;\n \n test(\"MaxDepth.create(undefined) は MaxDepth.DEFAULT を含む Ok を返す\", () => {\n   // 未指定経路: undefined を渡すと default 100 が採用される\n@@ -15,8 +15,8 @@ test(\"MaxDepth.create(undefined) は MaxDepth.DEFAULT を含む Ok を返す\", (\n \n test.each([\n   1,\n-  fractionAboveOne,\n-  fractionAboveOne2,\n+  customDepth,\n+  expectedDefaultDepth,\n   Number.MAX_SAFE_INTEGER,\n ])(\"正の safe integer %s は同値を Brand 化した Ok を返す\", (n) => {\n   // 正常系: 有効な正整数は Brand 化されて返る\n@@ -29,7 +29,7 @@ test.each([\n test.each([\n   0,\n   -1,\n-  caseInvalid,\n+  fractionalDepth,\n   Infinity,\n   -Infinity,\n   Number.MAX_SAFE_INTEGER + 1,\n@@ -58,8 +58,6 @@ test(\"XREF_MAX_DEPTH_INVALID の message に invalid 値が含まれる\", () =>\n });\n \n test(\"MaxDepth.DEFAULT は 100 に等しい\", () => {\n-  const expectedDefaultDepth = 100;\n-\n   // 定数値の契約: DEFAULT は 100（既存 mergeXRefChain の default 動作と同値）\n   expect(MaxDepth.DEFAULT as number).toBe(expectedDefaultDepth);\n });",
+          "patchLines": 42,
           "truncated": false
         }
       ]

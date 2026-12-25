@@ -2,7 +2,7 @@
   "version": 1,
   "pr": 819,
   "issue": 802,
-  "sha": "3d8777ecfe0e1668700850414c3f7a304bb2a808",
+  "sha": "525a39bff8b9a9096232611791bb047648e79f76",
   "commitStories": [
     {
       "sha": "65ac309a63879116947992ab03a67f924b384d4a",
@@ -10276,11 +10276,124 @@
           "text": "終了コードに加え、目的のルールでエラーになったパスを6件の期待値と比較する。ほかのエラーによる失敗を取り違えない。"
         }
       ]
+    },
+    {
+      "sha": "f766ca6185bc885b4390e312dd3484f884d93b4a",
+      "phase": "revise",
+      "role": "通常ファイルの実コメントに検査を絞る",
+      "why": "リンク切れで検査が止まり、JSX が画面に表示する文字まで抑制と誤認していた。",
+      "review": [
+        "リンク切れでも次のファイルまで調べることと、JSX の中かっこの有無で検出結果が変わることを確認する。"
+      ],
+      "notes": [
+        {
+          "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+          "start": 5,
+          "end": 10,
+          "side": "new",
+          "text": "lstatSync はリンク自体の種類を調べる。テストでは symlinkSync で参照先のないリンクを作り、読み込み前に除外できるか確かめる。"
+        },
+        {
+          "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+          "start": 45,
+          "end": 49,
+          "side": "new",
+          "text": "構文木の親と子が同じ位置から始まることがある。親では子へ進み、文字の並びを表す最小単位のトークンでだけコメントを調べる。"
+        },
+        {
+          "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+          "start": 50,
+          "end": 52,
+          "side": "new",
+          "text": "JSX のタグの間に書いた文字は表示用なので読み飛ばす。中かっこ内の式は別のトークンとして引き続き調べる。"
+        },
+        {
+          "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+          "start": 79,
+          "end": 85,
+          "side": "new",
+          "text": "1行目の記号は画面に出る文字、2行目は式の中のコメント。同じ文言を使い、2行目だけを報告できることを検証する。"
+        },
+        {
+          "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+          "start": 87,
+          "end": 90,
+          "side": "new",
+          "text": "対象の拡張子か確認した後、通常ファイルだけを読み込みへ渡す。リンクは参照先を開かずに除くため、リンクが切れていても次のファイルを調べられる。"
+        },
+        {
+          "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+          "start": 98,
+          "end": 107,
+          "side": "new",
+          "text": "存在しないファイルへのリンクを先に渡し、続く通常ファイルの1行目だけを報告するか試す。終了時に作業用のフォルダを片付ける。"
+        },
+        {
+          "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+          "start": 109,
+          "end": 114,
+          "side": "new",
+          "text": "Git が返すパスを同じ検査に渡し、追跡中のコードに禁止された抑制が一つもないことを確認する。"
+        }
+      ]
+    },
+    {
+      "sha": "525a39bff8b9a9096232611791bb047648e79f76",
+      "phase": "revise",
+      "role": "テストの数値をストリームの位置と探索の深さで読み分ける",
+      "why": "10 は連鎖の起点であり、42 と 100 は有効な整数の深さ。数値がテストで担う役割が変数名から分かるようにする。",
+      "review": [
+        "ストリームの番号と参照先の差は常に1。深さの入力と期待結果は以前と同じ。"
+      ],
+      "notes": [
+        {
+          "path": "packages/core/src/objects/object-store/__tests__/object-store.extends-boundary.test.ts",
+          "start": 69,
+          "end": 70,
+          "side": "new",
+          "text": "最初のストリームのオブジェクト番号を10に固定し、取り出したいオブジェクトの番号5と区別する。"
+        },
+        {
+          "path": "packages/core/src/objects/object-store/__tests__/object-store.extends-boundary.test.ts",
+          "start": 74,
+          "end": 81,
+          "side": "new",
+          "text": "先頭番号に添字を加え、親の番号はそこから1進める。最初の子だけに目的の値を置き、値が見つかっても上限を検査する条件を保つ。"
+        },
+        {
+          "path": "packages/core/src/xref/merger/max-depth/__tests__/max-depth.validation.test.ts",
+          "start": 4,
+          "end": 6,
+          "side": "new",
+          "text": "任意の正整数42、既定値100、整数の条件に反する小数1.5を、それぞれ用途に合わせて名付ける。"
+        },
+        {
+          "path": "packages/core/src/xref/merger/max-depth/__tests__/max-depth.validation.test.ts",
+          "start": 18,
+          "end": 19,
+          "side": "new",
+          "text": "42 と 100 を正しい入力の表に渡し、深さを指定したときに数値がそのまま返ることを試す。"
+        },
+        {
+          "path": "packages/core/src/xref/merger/max-depth/__tests__/max-depth.validation.test.ts",
+          "start": 32,
+          "end": 32,
+          "side": "new",
+          "text": "1.5 は正でも整数ではない。入力が小数ならエラーを返すことを確かめる。"
+        },
+        {
+          "path": "packages/core/src/xref/merger/max-depth/__tests__/max-depth.validation.test.ts",
+          "start": 61,
+          "end": 62,
+          "side": "old",
+          "text": "既定値の期待値100をテスト表と共有する。実装の定数とは独立した値を保ち、既定値の変更を検出できるようにする。"
+        }
+      ]
     }
   ],
   "overview": {
     "title": "テストでも、数値が何を表すかを追えるようにする",
-    "lead": "例えば 16 は、暗号のブロック長にも16進数の基数にもなる。用途が異なる値にそれぞれ名前を付け、規格表は行と列から検算できる形に整えた。検査の仕組みは最後のコミット、暗号定数は最初のコミットで確認できる。",
+    "lead": "例えば 16 は、暗号のブロック長にも16進数の基数にもなる。用途が異なる値にそれぞれ名前を付け、規格表は行と列から検算できる形に整えた。レビュー後の2コミットでは、検査が読み込むファイルとコメントの範囲を絞り、ストリームの開始番号と探索の深さの名前を見直した。",
     "before": [
       {
         "text": "実装で数値を直接書いても警告で終わり、5種類のテストでは検査が外れていた。"
@@ -10404,8 +10517,8 @@
       "commit": "3d8777ecfe0e1668700850414c3f7a304bb2a808",
       "excerpt": {
         "path": "harness/lint/__tests__/magic-numbers.test.mjs",
-        "start": 52,
-        "end": 67,
+        "start": 62,
+        "end": 77,
         "text": "test(\"個別指定・一括指定・行末・次行の抑制を検出し、文字列や別ルールを区別する\", () => {\n  const sample = [\n    \"/* oxlint-disable no-console, no-magic-numbers -- 理由 */\",\n    \"const a = 0; // eslint-disable-line\",\n    \"// oxlint-disable-next-line -- 理由\",\n    \"const b = '/* eslint-disable */';\",\n    \"/* eslint-disable no-console */\",\n    \"/*eslint-disable*/\",\n    \"const c = 1; /* oxlint-disable-line eslint/no-magic-numbers */\",\n  ].join(\"\\n\");\n  const expected = { block: 1, end: 2, next: 3, all: 6, qualified: 7 };\n  assert.deepEqual(\n    findSuppressions(\"sample.ts\", sample),\n    new Set(Object.values(expected)),\n  );\n});"
       }
     },
@@ -10423,9 +10536,9 @@
       "commit": "3d8777ecfe0e1668700850414c3f7a304bb2a808",
       "excerpt": {
         "path": "harness/lint/__tests__/magic-numbers.test.mjs",
-        "start": 69,
-        "end": 81,
-        "text": "test(\"追跡中の実装とテストでは no-magic-numbers を抑制しない\", () => {\n  const paths = execFileSync(\"git\", [\"ls-files\", \"-z\"], {\n    encoding: \"utf8\",\n  }).split(\"\\0\");\n  const violations = paths\n    .filter((path) => /\\.(?:[cm]?[jt]sx?|vue|svelte|astro)$/.test(path))\n    .flatMap((path) =>\n      [...findSuppressions(path, readFileSync(path, \"utf8\"))].map(\n        (line) => `${path}:${line}`,\n      ),\n    );\n  assert.deepEqual(violations, []);\n});"
+        "start": 109,
+        "end": 114,
+        "text": "test(\"追跡中の実装とテストでは no-magic-numbers を抑制しない\", () => {\n  const paths = execFileSync(\"git\", [\"ls-files\", \"-z\"], {\n    encoding: \"utf8\",\n  }).split(\"\\0\");\n  assert.deepEqual(findViolations(paths), []);\n});"
       }
     },
     {
@@ -10443,9 +10556,49 @@
       "commit": "3d8777ecfe0e1668700850414c3f7a304bb2a808",
       "excerpt": {
         "path": "harness/lint/__tests__/magic-numbers.test.mjs",
-        "start": 83,
-        "end": 118,
+        "start": 116,
+        "end": 151,
         "text": "test(\"実装・テスト・型テストの数値リテラルは Oxlint のエラーになる\", (t) => {\n  const cwd = mkdtempSync(join(tmpdir(), \"pdfmod-magic-\"));\n  t.after(() => rmSync(cwd, { recursive: true, force: true }));\n  const paths = [\n    \"packages/core/src/pdf/index.ts\",\n    \"packages/core/src/pdf/__tests__/example.test.ts\",\n    \"packages/core/src/pdf/__tests__/example.test-d.ts\",\n    \"packages/react/src/view.spec.tsx\",\n    \"packages/react/src/view.test.tsx\",\n    \"packages/react/src/view.spec.ts\",\n  ];\n  for (const file of [\".oxlintrc.json\", \"harness/lint/dependencies.mjs\"]) {\n    mkdirSync(dirname(join(cwd, file)), { recursive: true });\n    copyFileSync(file, join(cwd, file));\n  }\n  for (const file of paths) {\n    mkdirSync(dirname(join(cwd, file)), { recursive: true });\n    writeFileSync(\n      join(cwd, file),\n      \"export const area = (width: number): number => width * 37;\",\n    );\n  }\n  const cli = join(process.cwd(), \"node_modules/oxlint/bin/oxlint\");\n  const result = spawnSync(process.execPath, [cli, \"--format\", \"json\", \".\"], {\n    cwd,\n    encoding: \"utf8\",\n  });\n  assert.equal(result.status, 1, result.stderr || result.stdout);\n  const errors = JSON.parse(result.stdout).diagnostics.filter(\n    (d) => d.code === \"eslint(no-magic-numbers)\" && d.severity === \"error\",\n  );\n  assert.deepEqual(\n    errors.map((d) => d.filename.split(sep).join(\"/\")).sort(),\n    paths.sort(),\n  );\n});"
+      }
+    },
+    {
+      "id": "jsx",
+      "suite": "lint",
+      "name": "JSX の表示文字列は無視し、式の中の抑制コメントだけを検出する",
+      "techniques": [
+        "regression",
+        "equivalence"
+      ],
+      "why": "見た目が同じ記号でも JSX での意味は異なる。",
+      "given": "表示文字列と式内の抑制コメントを1行ずつ書く。",
+      "when": "TSX として解析し、抑制の行を集める。",
+      "then": "実コメントのある2行目だけを報告する。",
+      "commit": "f766ca6185bc885b4390e312dd3484f884d93b4a",
+      "excerpt": {
+        "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+        "start": 79,
+        "end": 85,
+        "text": "test(\"JSX の表示文字列は無視し、式の中の抑制コメントだけを検出する\", () => {\n  const sample = [\n    \"const text = <div>/* oxlint-disable */</div>;\",\n    \"const comment = <div>{/* oxlint-disable */}</div>;\",\n  ].join(\"\\n\");\n  assert.deepEqual(findSuppressions(\"sample.tsx\", sample), new Set([2]));\n});"
+      }
+    },
+    {
+      "id": "links",
+      "suite": "lint",
+      "name": "リンク切れのソースは読み込まず、通常ファイルの抑制を報告する",
+      "techniques": [
+        "regression",
+        "equivalence"
+      ],
+      "why": "リンク切れで他のファイルの検査が止まるのを防ぐ。",
+      "given": "リンク切れと、抑制のある通常ファイルを用意する。",
+      "when": "リンクを先にして検査する。",
+      "then": "通常ファイルの1行目だけを報告する。",
+      "commit": "f766ca6185bc885b4390e312dd3484f884d93b4a",
+      "excerpt": {
+        "path": "harness/lint/__tests__/magic-numbers.test.mjs",
+        "start": 98,
+        "end": 107,
+        "text": "test(\"リンク切れのソースは読み込まず、通常ファイルの抑制を報告する\", (t) => {\n  const cwd = mkdtempSync(join(tmpdir(), \"pdfmod-links-\"));\n  t.after(() => rmSync(cwd, { recursive: true, force: true }));\n  const link = join(cwd, \"link.ts\");\n  const file = join(cwd, \"source.ts\");\n  symlinkSync(\"missing.ts\", link);\n  writeFileSync(file, \"/* oxlint-disable */\");\n\n  assert.deepEqual(findViolations([link, file]), [`${file}:1`]);\n});"
       }
     }
   ],
@@ -10464,6 +10617,9 @@
         },
         {
           "text": "検査を止めるコメントで診断を消しても、独立したチェックが該当行を報告する。"
+        },
+        {
+          "text": "検査は通常ファイルだけを読み込み、JSX の表示文字列と式内のコメントを区別する。"
         }
       ]
     },
@@ -10521,8 +10677,8 @@
           "kind": "excerpt",
           "excerpt": {
             "path": "harness/lint/__tests__/magic-numbers.test.mjs",
-            "start": 83,
-            "end": 118,
+            "start": 116,
+            "end": 151,
             "text": "test(\"実装・テスト・型テストの数値リテラルは Oxlint のエラーになる\", (t) => {\n  const cwd = mkdtempSync(join(tmpdir(), \"pdfmod-magic-\"));\n  t.after(() => rmSync(cwd, { recursive: true, force: true }));\n  const paths = [\n    \"packages/core/src/pdf/index.ts\",\n    \"packages/core/src/pdf/__tests__/example.test.ts\",\n    \"packages/core/src/pdf/__tests__/example.test-d.ts\",\n    \"packages/react/src/view.spec.tsx\",\n    \"packages/react/src/view.test.tsx\",\n    \"packages/react/src/view.spec.ts\",\n  ];\n  for (const file of [\".oxlintrc.json\", \"harness/lint/dependencies.mjs\"]) {\n    mkdirSync(dirname(join(cwd, file)), { recursive: true });\n    copyFileSync(file, join(cwd, file));\n  }\n  for (const file of paths) {\n    mkdirSync(dirname(join(cwd, file)), { recursive: true });\n    writeFileSync(\n      join(cwd, file),\n      \"export const area = (width: number): number => width * 37;\",\n    );\n  }\n  const cli = join(process.cwd(), \"node_modules/oxlint/bin/oxlint\");\n  const result = spawnSync(process.execPath, [cli, \"--format\", \"json\", \".\"], {\n    cwd,\n    encoding: \"utf8\",\n  });\n  assert.equal(result.status, 1, result.stderr || result.stdout);\n  const errors = JSON.parse(result.stdout).diagnostics.filter(\n    (d) => d.code === \"eslint(no-magic-numbers)\" && d.severity === \"error\",\n  );\n  assert.deepEqual(\n    errors.map((d) => d.filename.split(sep).join(\"/\")).sort(),\n    paths.sort(),\n  );\n});"
           }
         },
