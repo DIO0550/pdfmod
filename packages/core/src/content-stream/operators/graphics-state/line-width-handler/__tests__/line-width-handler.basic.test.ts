@@ -20,23 +20,27 @@ const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
 };
 
 test("integer operand 5 で current lineWidth が 5 に更新される", () => {
+  const expectedLineWidth = 5;
+
   const ctx = buildContext([{ type: "integer", value: 5 }]);
 
   const result = lineWidthHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.lineWidth).toBe(5);
+  expect(current.lineWidth).toBe(expectedLineWidth);
 });
 
 test("real operand 2.5 で current lineWidth が 2.5 に更新される", () => {
+  const expectedLineWidth = 2.5;
+
   const ctx = buildContext([{ type: "real", value: 2.5 }]);
 
   const result = lineWidthHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.lineWidth).toBe(2.5);
+  expect(current.lineWidth).toBe(expectedLineWidth);
 });
 
 test.each([

@@ -375,6 +375,8 @@ test("/Encrypt の objectNumber が MAX_SAFE_INTEGER の場合は Ok を返す",
 });
 
 test("/Encrypt の generationNumber が 65535 の場合は Ok を返す", () => {
+  const objectNumber = 3;
+
   // 境界値: 暗号化辞書参照の generation 上限ちょうど（許容側）
   const result = trailerDictBuilder()
     .root(validRoot)
@@ -388,7 +390,7 @@ test("/Encrypt の generationNumber が 65535 の場合は Ok を返す", () => 
 
   assert(result.ok);
   expect(result.value.encrypt).toEqual({
-    objectNumber: ObjectNumber.of(3),
+    objectNumber: ObjectNumber.of(objectNumber),
     generationNumber: GenerationNumber.of(MAX_GENERATION_NUMBER),
   });
 });

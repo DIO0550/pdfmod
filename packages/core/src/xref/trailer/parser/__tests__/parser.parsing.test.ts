@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import { ByteOffset } from "../../../../pdf/types/byte-offset/index";
 import { GenerationNumber } from "../../../../pdf/types/generation-number/index";
 import { ObjectNumber } from "../../../../pdf/types/object-number/index";
@@ -35,12 +36,14 @@ test("必須キーのみの最小トレーラ辞書をパースする", () => {
 });
 
 test("/Prevを含む辞書からprevが数値として抽出される", () => {
+  const expectedPrev = 1234;
+
   const { data, offset } = trailerAt(
     "trailer << /Root 1 0 R /Size 10 /Prev 1234 >>",
   );
   const result = parseTrailer(data, offset);
   assert(result.ok);
-  expect(result.value.prev).toBe(1234);
+  expect(result.value.prev).toBe(expectedPrev);
 });
 
 test("/Prevがない辞書でprevがundefinedである", () => {
@@ -51,12 +54,14 @@ test("/Prevがない辞書でprevがundefinedである", () => {
 });
 
 test("/XRefStmを含む辞書からxrefStmが数値として抽出される（ハイブリッド参照ファイル, ISO 32000-1 §7.5.8.4）", () => {
+  const expectedXrefStm = 5000;
+
   const { data, offset } = trailerAt(
     "trailer << /Root 1 0 R /Size 10 /XRefStm 5000 >>",
   );
   const result = parseTrailer(data, offset);
   assert(result.ok);
-  expect(result.value.xrefStm).toBe(5000);
+  expect(result.value.xrefStm).toBe(expectedXrefStm);
 });
 
 test("/XRefStmがない辞書でxrefStmがundefinedである", () => {
@@ -67,13 +72,15 @@ test("/XRefStmがない辞書でxrefStmがundefinedである", () => {
 });
 
 test("/Infoを含む辞書からinfoが間接参照として抽出される", () => {
+  const objectNumber = 5;
+
   const { data, offset } = trailerAt(
     "trailer << /Root 1 0 R /Size 10 /Info 5 0 R >>",
   );
   const result = parseTrailer(data, offset);
   assert(result.ok);
   expect(result.value.info).toEqual({
-    objectNumber: ObjectNumber.of(5),
+    objectNumber: ObjectNumber.of(objectNumber),
     generationNumber: GenerationNumber.of(0),
   });
 });
@@ -85,8 +92,8 @@ test("/IDのhex stringペアが[Uint8Array, Uint8Array]に変換される", () =
   const result = parseTrailer(data, offset);
   assert(result.ok);
   assert(result.value.id);
-  expect(result.value.id[0]).toEqual(new Uint8Array([0xab, 0xc1, 0x23]));
-  expect(result.value.id[1]).toEqual(new Uint8Array([0xde, 0xf4, 0x56]));
+  expect(result.value.id[0]).toEqual(readHexFixture("abc123"));
+  expect(result.value.id[1]).toEqual(readHexFixture("def456"));
 });
 
 test("/IDのLiteralStringが正しくUint8Arrayに変換される", () => {
@@ -96,8 +103,8 @@ test("/IDのLiteralStringが正しくUint8Arrayに変換される", () => {
   const result = parseTrailer(data, offset);
   assert(result.ok);
   assert(result.value.id);
-  expect(result.value.id[0]).toEqual(new Uint8Array([0x61, 0x62, 0x63]));
-  expect(result.value.id[1]).toEqual(new Uint8Array([0x64, 0x65, 0x66]));
+  expect(result.value.id[0]).toEqual(new TextEncoder().encode("abc"));
+  expect(result.value.id[1]).toEqual(new TextEncoder().encode("def"));
 });
 
 test("/IDの8進エスケープの上位オーバーフローを無視する", () => {
@@ -108,7 +115,7 @@ test("/IDの8進エスケープの上位オーバーフローを無視する", (
   assert(result.ok);
   assert(result.value.id);
   expect(result.value.id[0]).toEqual(new Uint8Array([0x00]));
-  expect(result.value.id[1]).toEqual(new Uint8Array([0xff]));
+  expect(result.value.id[1]).toEqual(readHexFixture("ff"));
 });
 
 test.each([
@@ -117,30 +124,36 @@ test.each([
   { label: "CRLF", ws: "\r\n" },
   { label: "複数スペース", ws: "   " },
 ])("trailerと<<の間に$labelがある場合に正しくパースされる", ({ ws }) => {
+  const expectedSize = 10;
+
   const content = `trailer${ws}<< /Root 1 0 R /Size 10 >>`;
   const { data, offset } = trailerAt(content);
   const result = parseTrailer(data, offset);
   assert(result.ok);
-  expect(result.value.size).toBe(10);
+  expect(result.value.size).toBe(expectedSize);
 });
 
 test("未サポートキー(単一トークン値)を含む辞書が正常にパースされる", () => {
+  const expectedSize = 10;
+
   const { data, offset } = trailerAt(
     "trailer << /Root 1 0 R /Size 10 /Unsupported 3 0 R >>",
   );
   const result = parseTrailer(data, offset);
   assert(result.ok);
-  expect(result.value.size).toBe(10);
+  expect(result.value.size).toBe(expectedSize);
 });
 
 test("/Encryptを含む辞書からencryptが間接参照として抽出される", () => {
+  const objectNumber = 3;
+
   const { data, offset } = trailerAt(
     "trailer << /Root 1 0 R /Size 10 /Encrypt 3 0 R >>",
   );
   const result = parseTrailer(data, offset);
   assert(result.ok);
   expect(result.value.encrypt).toEqual({
-    objectNumber: ObjectNumber.of(3),
+    objectNumber: ObjectNumber.of(objectNumber),
     generationNumber: GenerationNumber.of(0),
   });
 });
@@ -186,33 +199,42 @@ test("/Encryptがない辞書でencryptがundefinedである", () => {
 });
 
 test("未知キーの値がネストされた辞書の場合に正しく読み飛ばされる", () => {
+  const expectedSize = 10;
+
   const { data, offset } = trailerAt(
     "trailer << /Root 1 0 R /Size 10 /Unknown << /A 1 /B << /C 2 >> >> >>",
   );
   const result = parseTrailer(data, offset);
   assert(result.ok);
-  expect(result.value.size).toBe(10);
+  expect(result.value.size).toBe(expectedSize);
 });
 
 test("未知キーの値がネストされた配列の場合に正しく読み飛ばされる", () => {
+  const expectedSize = 10;
+
   const { data, offset } = trailerAt(
     "trailer << /Root 1 0 R /Size 10 /Unknown [1 [2 3] 4] >>",
   );
   const result = parseTrailer(data, offset);
   assert(result.ok);
-  expect(result.value.size).toBe(10);
+  expect(result.value.size).toBe(expectedSize);
 });
 
 test("未知キーの値が間接参照の場合に3トークンとも正しく読み飛ばされる", () => {
+  const expectedSize = 10;
+
   const { data, offset } = trailerAt(
     "trailer << /Unknown 1 0 R /Root 1 0 R /Size 10 >>",
   );
   const result = parseTrailer(data, offset);
   assert(result.ok);
-  expect(result.value.size).toBe(10);
+  expect(result.value.size).toBe(expectedSize);
 });
 
 test("全キーを含むトレーラ辞書が正しくパースされる", () => {
+  const tokenOffset = 9876;
+  const objectNumber = 5;
+
   const { data, offset } = trailerAt(
     "trailer << /Size 42 /Root 1 0 R /Prev 9876 /Info 5 0 R /ID [<aabb> <ccdd>] >>",
   );
@@ -224,12 +246,12 @@ test("全キーを含むトレーラ辞書が正しくパースされる", () =>
       generationNumber: GenerationNumber.of(0),
     },
     size: 42,
-    prev: ByteOffset.of(9876),
+    prev: ByteOffset.of(tokenOffset),
     info: {
-      objectNumber: ObjectNumber.of(5),
+      objectNumber: ObjectNumber.of(objectNumber),
       generationNumber: GenerationNumber.of(0),
     },
-    id: [new Uint8Array([0xaa, 0xbb]), new Uint8Array([0xcc, 0xdd])],
+    id: [readHexFixture("aabb"), readHexFixture("ccdd")],
   });
 });
 

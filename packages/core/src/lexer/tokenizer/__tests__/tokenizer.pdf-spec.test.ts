@@ -23,15 +23,27 @@ test("非0世代の間接参照 5 3 R をトークナイズする", () => {
 });
 
 test("オブジェクト定義の完全なトークン列を処理する", () => {
+  const fourthToken = 3;
+  const fifthToken = 4;
+  const sixthToken = 5;
+  const seventhToken = 6;
+  const eighthToken = 7;
+
   const tokens = tokenize("1 0 obj\n<< /Type /Page >>\nendobj");
   expect(tokens[0]).toMatchObject({ type: TokenType.Integer, value: 1 });
   expect(tokens[1]).toMatchObject({ type: TokenType.Integer, value: 0 });
   expect(tokens[2]).toMatchObject({ type: TokenType.Keyword, value: "obj" });
-  expect(tokens[3]).toMatchObject({ type: TokenType.DictBegin });
-  expect(tokens[4]).toMatchObject({ type: TokenType.Name, value: "Type" });
-  expect(tokens[5]).toMatchObject({ type: TokenType.Name, value: "Page" });
-  expect(tokens[6]).toMatchObject({ type: TokenType.DictEnd });
-  expect(tokens[7]).toMatchObject({
+  expect(tokens[fourthToken]).toMatchObject({ type: TokenType.DictBegin });
+  expect(tokens[fifthToken]).toMatchObject({
+    type: TokenType.Name,
+    value: "Type",
+  });
+  expect(tokens[sixthToken]).toMatchObject({
+    type: TokenType.Name,
+    value: "Page",
+  });
+  expect(tokens[seventhToken]).toMatchObject({ type: TokenType.DictEnd });
+  expect(tokens[eighthToken]).toMatchObject({
     type: TokenType.Keyword,
     value: "endobj",
   });
@@ -111,24 +123,47 @@ test("リテラル文字列末尾で行継続直後にEOFとなる場合、そ�
 });
 
 test("配列内の複数間接参照をトークナイズする", () => {
+  const fourthToken = 3;
+  const fifthToken = 4;
+  const sixthToken = 5;
+  const seventhToken = 6;
+  const eighthToken = 7;
+
   const tokens = tokenize("[1 0 R 2 0 R]");
   expect(tokens[0]).toMatchObject({ type: TokenType.ArrayBegin });
   expect(tokens[1]).toMatchObject({ type: TokenType.Integer, value: 1 });
   expect(tokens[2]).toMatchObject({ type: TokenType.Integer, value: 0 });
-  expect(tokens[3]).toMatchObject({ type: TokenType.Keyword, value: "R" });
-  expect(tokens[4]).toMatchObject({ type: TokenType.Integer, value: 2 });
-  expect(tokens[5]).toMatchObject({ type: TokenType.Integer, value: 0 });
-  expect(tokens[6]).toMatchObject({ type: TokenType.Keyword, value: "R" });
-  expect(tokens[7]).toMatchObject({ type: TokenType.ArrayEnd });
+  expect(tokens[fourthToken]).toMatchObject({
+    type: TokenType.Keyword,
+    value: "R",
+  });
+  expect(tokens[fifthToken]).toMatchObject({
+    type: TokenType.Integer,
+    value: 2,
+  });
+  expect(tokens[sixthToken]).toMatchObject({
+    type: TokenType.Integer,
+    value: 0,
+  });
+  expect(tokens[seventhToken]).toMatchObject({
+    type: TokenType.Keyword,
+    value: "R",
+  });
+  expect(tokens[eighthToken]).toMatchObject({ type: TokenType.ArrayEnd });
 });
 
 test("高位バイト(0xFF, 0x00)を含むバイト列をトークナイズする", () => {
+  const openParen = 0x28;
+  const maxByte = 0xff;
+  const capitalA = 0x41;
+  const closeParen = 0x29;
+
   const bytes = new Uint8Array([
-    0x28,
-    0xff,
+    openParen,
+    maxByte,
     0x00,
-    0x41,
-    0x29, // (0xFF 0x00 A)
+    capitalA,
+    closeParen, // (0xFF 0x00 A)
   ]);
   const tokenizer = new Tokenizer(bytes);
   const token = tokenizer.nextToken();

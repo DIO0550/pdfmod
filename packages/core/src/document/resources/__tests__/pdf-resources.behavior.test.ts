@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { readHexFixture } from "../../../__tests__/fixtures/index";
 import type { PdfError } from "../../../pdf/errors/index";
 import type {
   IndirectRef,
@@ -97,9 +98,11 @@ test("間接参照カテゴリ辞書の解決", async () => {
 });
 
 test("間接参照エントリ（フォント辞書）の解決", async () => {
+  const objectNumber = 3;
+
   const fontDict = makeDict([["Type", { type: "name", value: "Font" }]]);
   const resources = PdfResources.from(
-    makeDict([["Font", makeDict([["F1", indirectRefValue(3, 0)]])]]),
+    makeDict([["Font", makeDict([["F1", indirectRefValue(objectNumber, 0)]])]]),
   );
   const resolver = createStubResolver(new Map([["3-0", fontDict]]));
 
@@ -112,15 +115,19 @@ test("間接参照エントリ（フォント辞書）の解決", async () => {
 });
 
 test("間接参照エントリ（XObjectストリーム）の解決", async () => {
+  const objectNumber = 4;
+
   const xobjectStream = makeStream(
     makeDict([
       ["Type", { type: "name", value: "XObject" }],
       ["Subtype", { type: "name", value: "Image" }],
     ]),
-    new Uint8Array([1, 2, 3]),
+    readHexFixture("010203"),
   );
   const resources = PdfResources.from(
-    makeDict([["XObject", makeDict([["Im1", indirectRefValue(4, 0)]])]]),
+    makeDict([
+      ["XObject", makeDict([["Im1", indirectRefValue(objectNumber, 0)]])],
+    ]),
   );
   const resolver = createStubResolver(new Map([["4-0", xobjectStream]]));
 
@@ -138,9 +145,13 @@ test("間接参照エントリ（XObjectストリーム）の解決", async () =
 });
 
 test("未知カテゴリ辞書・エントリの保持と解決 (/CustomCat)", async () => {
+  const objectNumber = 5;
+
   const customDict = makeDict([["Data", { type: "integer", value: 123 }]]);
   const resources = PdfResources.from(
-    makeDict([["CustomCat", makeDict([["Item1", indirectRefValue(5, 0)]])]]),
+    makeDict([
+      ["CustomCat", makeDict([["Item1", indirectRefValue(objectNumber, 0)]])],
+    ]),
   );
   const resolver = createStubResolver(new Map([["5-0", customDict]]));
 
@@ -246,8 +257,10 @@ test("hasCategory による存在判定（/ProcSet は常に false）", () => {
 });
 
 test("無効な間接参照（存在しないオブジェクト番号）のエラー伝播", async () => {
+  const objectNumber = 999;
+
   const resources = PdfResources.from(
-    makeDict([["Font", indirectRefValue(999, 0)]]),
+    makeDict([["Font", indirectRefValue(objectNumber, 0)]]),
   );
   const resolver = createStubResolver(new Map());
 
@@ -257,8 +270,10 @@ test("無効な間接参照（存在しないオブジェクト番号）のエ�
 });
 
 test("循環間接参照の検出エラー伝播 (CIRCULAR_REFERENCE)", async () => {
+  const objectNumber = 10;
+
   const resources = PdfResources.from(
-    makeDict([["Font", indirectRefValue(10, 0)]]),
+    makeDict([["Font", indirectRefValue(objectNumber, 0)]]),
   );
   const circularError: PdfError = {
     code: "CIRCULAR_REFERENCE" as const,
@@ -285,8 +300,10 @@ test("カテゴリ値が非辞書（整数・配列等）の場合の安全な�
 });
 
 test("カテゴリとエントリの2段階間接参照の同時解決", async () => {
+  const objectNumber = 3;
+
   const fontDict = makeDict([["Type", { type: "name", value: "Font" }]]);
-  const catDict = makeDict([["F1", indirectRefValue(3, 0)]]);
+  const catDict = makeDict([["F1", indirectRefValue(objectNumber, 0)]]);
   const resources = PdfResources.from(
     makeDict([["Font", indirectRefValue(2, 0)]]),
   );
@@ -306,6 +323,8 @@ test("カテゴリとエントリの2段階間接参照の同時解決", async (
 });
 
 test("未アクセスエントリの参照解決スキップ（オンデマンド解決の検証）", async () => {
+  const objectNumber = 999;
+
   const font1 = makeDict([["Type", { type: "name", value: "Font" }]]);
   const resolvedRefs: string[] = [];
   const resources = PdfResources.from(
@@ -314,7 +333,7 @@ test("未アクセスエントリの参照解決スキップ（オンデマン�
         "Font",
         makeDict([
           ["F1", indirectRefValue(1, 0)],
-          ["F2", indirectRefValue(999, 0)],
+          ["F2", indirectRefValue(objectNumber, 0)],
         ]),
       ],
     ]),
@@ -343,6 +362,8 @@ test("カテゴリ間接参照の解決先が非辞書型の場合のフォー�
 });
 
 test("同一リソースに対する並行 lookup の競合安全性 (Promise.all)", async () => {
+  const objectNumber = 3;
+
   const font1 = makeDict([["Name", { type: "name", value: "F1" }]]);
   const font2 = makeDict([["Name", { type: "name", value: "F2" }]]);
   const imageStream = makeStream(
@@ -358,7 +379,7 @@ test("同一リソースに対する並行 lookup の競合安全性 (Promise.al
           ["F2", indirectRefValue(2, 0)],
         ]),
       ],
-      ["XObject", makeDict([["Im1", indirectRefValue(3, 0)]])],
+      ["XObject", makeDict([["Im1", indirectRefValue(objectNumber, 0)]])],
     ]),
   );
 
@@ -418,12 +439,20 @@ test("標準カテゴリ /ExtGState（グラフィックス状態辞書）の解
 });
 
 test("標準カテゴリ /ColorSpace（色空間辞書・配列）の解決", async () => {
+  const objectNumber = 7;
+  const objectNumber2 = 6;
+
   const colorSpaceArray: PdfValue = {
     type: "array",
-    elements: [{ type: "name", value: "ICCBased" }, indirectRefValue(7, 0)],
+    elements: [
+      { type: "name", value: "ICCBased" },
+      indirectRefValue(objectNumber, 0),
+    ],
   };
   const resources = PdfResources.from(
-    makeDict([["ColorSpace", makeDict([["CS1", indirectRefValue(6, 0)]])]]),
+    makeDict([
+      ["ColorSpace", makeDict([["CS1", indirectRefValue(objectNumber2, 0)]])],
+    ]),
   );
   const resolver = createStubResolver(new Map([["6-0", colorSpaceArray]]));
 
@@ -441,6 +470,8 @@ test("標準カテゴリ /ColorSpace（色空間辞書・配列）の解決", as
 });
 
 test("標準カテゴリ /Pattern（タイリングパターンストリーム）の解決", async () => {
+  const objectNumber = 8;
+
   const patternStream = makeStream(
     makeDict([
       ["Type", { type: "name", value: "Pattern" }],
@@ -448,7 +479,9 @@ test("標準カテゴリ /Pattern（タイリングパターンストリーム�
     ]),
   );
   const resources = PdfResources.from(
-    makeDict([["Pattern", makeDict([["P1", indirectRefValue(8, 0)]])]]),
+    makeDict([
+      ["Pattern", makeDict([["P1", indirectRefValue(objectNumber, 0)]])],
+    ]),
   );
   const resolver = createStubResolver(new Map([["8-0", patternStream]]));
 
@@ -488,14 +521,22 @@ test("標準カテゴリ /Shading（シェーディング辞書）の解決", as
 });
 
 test("標準カテゴリ /Properties（マークされたコンテンツのプロパティ）の解決", async () => {
+  const objectNumber = 9;
+
   const propDict = makeDict([
     [
       "Title",
-      { type: "string", value: new Uint8Array([72]), encoding: "literal" },
+      {
+        type: "string",
+        value: new TextEncoder().encode("H"),
+        encoding: "literal",
+      },
     ],
   ]);
   const resources = PdfResources.from(
-    makeDict([["Properties", makeDict([["Prop1", indirectRefValue(9, 0)]])]]),
+    makeDict([
+      ["Properties", makeDict([["Prop1", indirectRefValue(objectNumber, 0)]])],
+    ]),
   );
   const resolver = createStubResolver(new Map([["9-0", propDict]]));
 
@@ -604,9 +645,11 @@ test("リソース名に特殊文字・エスケープが含まれる場合の l
 });
 
 test("エントリ間接参照の先が null オブジェクトの場合の返却", async () => {
+  const objectNumber = 10;
+
   const nullObj: PdfObject = { type: "null" };
   const resources = PdfResources.from(
-    makeDict([["Font", makeDict([["F1", indirectRefValue(10, 0)]])]]),
+    makeDict([["Font", makeDict([["F1", indirectRefValue(objectNumber, 0)]])]]),
   );
   const resolver = createStubResolver(new Map([["10-0", nullObj]]));
 
@@ -619,7 +662,9 @@ test("エントリ間接参照の先が null オブジェクトの場合の返�
 });
 
 test("エントリレベルでの間接参照先不在エラーの伝播", async () => {
-  const catDict = makeDict([["F1", indirectRefValue(999, 0)]]);
+  const objectNumber = 999;
+
+  const catDict = makeDict([["F1", indirectRefValue(objectNumber, 0)]]);
   const resources = PdfResources.from(
     makeDict([["Font", indirectRefValue(2, 0)]]),
   );
@@ -631,12 +676,16 @@ test("エントリレベルでの間接参照先不在エラーの伝播", async
 });
 
 test("大規模リソース辞書（100+エントリ）でのオンデマンド lookup の性能・安全確認", async () => {
+  const iterationCount = 100;
+
   const largeEntries: [string, PdfValue][] = [];
   const store = new Map<string, PdfObject>();
-  for (let i = 1; i <= 100; i++) {
-    largeEntries.push([`F${i}`, indirectRefValue(100 + i, 0)]);
+  for (let i = 1; i <= iterationCount; i++) {
+    const iterationCount = 100;
+
+    largeEntries.push([`F${i}`, indirectRefValue(iterationCount + i, 0)]);
     store.set(
-      `${100 + i}-0`,
+      `${iterationCount + i}-0`,
       makeDict([["ID", { type: "integer", value: i }]]),
     );
   }

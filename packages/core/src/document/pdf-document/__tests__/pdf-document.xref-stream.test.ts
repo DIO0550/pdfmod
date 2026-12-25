@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { boxCoordinates } from "../../../__tests__/geometry/index";
 import { PdfDocument } from "../../pdf-document";
 import {
   buildHybridReferencePdfWithXRefStm,
@@ -15,7 +16,7 @@ test("xrefストリームのみを持つPDFをloadでき、ページが解決さ
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("テキストxref(旧)とxrefストリーム(新)の/Prevチェーンを辿り最新Rootのページ構造を観測する", async () => {
@@ -27,7 +28,7 @@ test("テキストxref(旧)とxrefストリーム(新)の/Prevチェーンを辿
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 200, 300]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 200, y2: 300 }));
 });
 
 test("xrefストリームのtype=2エントリ経由でObjStm内のCatalog/Pages/Pageが解決される", async () => {
@@ -37,7 +38,7 @@ test("xrefストリームのtype=2エントリ経由でObjStm内のCatalog/Pages
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("Extends付きObjStmを実際の格納先とindexで参照するPDFを読み込める", async () => {
@@ -48,7 +49,7 @@ test("Extends付きObjStmを実際の格納先とindexで参照するPDFを読�
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 300, 400]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 300, y2: 400 }));
 });
 
 test("ハイブリッド参照ファイル(/XRefStm)経由でObjStm内のみに存在するPageが解決される", async () => {
@@ -58,7 +59,7 @@ test("ハイブリッド参照ファイル(/XRefStm)経由でObjStm内のみに�
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("補助ストリーム自体に/Rootが無いハイブリッド参照ファイルでもObjStm内のPageが解決される", async () => {
@@ -70,5 +71,5 @@ test("補助ストリーム自体に/Rootが無いハイブリッド参照ファ
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });

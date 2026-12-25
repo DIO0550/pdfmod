@@ -2,20 +2,26 @@ import { assert, expect, test } from "vitest";
 import { ColorSpace, GraphicsStateStack } from "../../graphics-state/index";
 import { executeColorSpace } from "./setup-color-space";
 
+const rgbComponents = 3;
+const cmykComponents = 4;
+
 test.each([
   ["/DeviceGray", 1],
-  ["/DeviceRGB", 3],
-  ["/DeviceCMYK", 4],
+  ["/DeviceRGB", rgbComponents],
+  ["/DeviceCMYK", cmykComponents],
   ["[/CalGray << /WhitePoint [1 1 1] >>]", 1],
-  ["[/CalRGB << /WhitePoint [1 1 1] >>]", 3],
-  ["[/Lab << /WhitePoint [1 1 1] >>]", 3],
+  ["[/CalRGB << /WhitePoint [1 1 1] >>]", rgbComponents],
+  ["[/Lab << /WhitePoint [1 1 1] >>]", rgbComponents],
   ["[/Indexed /DeviceRGB 1 <000000FFFFFF>]", 1],
   ["[/Separation /Spot /DeviceCMYK << /FunctionType 2 >>]", 1],
   ["[/DeviceN [/Cyan /Magenta] /DeviceCMYK << /FunctionType 2 >>]", 2],
 ] as const)("%s の数値成分数は %i", async (definition, count) => {
-  const values = Array.from({ length: count }, (_, i) => (i + 1) / 10).join(
-    " ",
-  );
+  const divisor = 10;
+
+  const values = Array.from(
+    { length: count },
+    (_, i) => (i + 1) / divisor,
+  ).join(" ");
   const result = await executeColorSpace({
     resources: `<< /ColorSpace << /CS1 ${definition} >> >>`,
     content: `/CS1 cs ${values} sc`,
@@ -33,7 +39,9 @@ test.each([
 });
 
 test.each([
-  1, 3, 4,
+  1,
+  rgbComponents,
+  cmykComponents,
 ])("ICCBased はプロファイルの間接参照 /N=%i を使う", async (count) => {
   const result = await executeColorSpace({
     resources: "<< /ColorSpace 1 0 R >>",

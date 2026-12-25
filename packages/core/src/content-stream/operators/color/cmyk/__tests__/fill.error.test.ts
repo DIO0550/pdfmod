@@ -6,6 +6,11 @@ import { OperandStack } from "../../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../../operator-registry/index";
 import { kHandler } from "../fill";
 
+const operandCyan = 0.1;
+const operandMagenta = 0.2;
+const operandYellow = 0.3;
+const operandBlack = 0.4;
+
 // 入力配列は push 順 = content stream 出現順 (c, m, y, k)。
 // pop は LIFO なので handler 内では k, y, m, c の順で取り出される。
 const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
@@ -25,13 +30,18 @@ const real = (value: number): PdfObject => ({ type: "real", value });
 
 test.each([
   { operands: [] as PdfObject[], actual: 0 },
-  { operands: [real(0.1)], actual: 1 },
-  { operands: [real(0.1), real(0.2)], actual: 2 },
-  { operands: [real(0.1), real(0.2), real(0.3)], actual: 3 },
+  { operands: [real(operandCyan)], actual: 1 },
+  { operands: [real(operandCyan), real(operandMagenta)], actual: 2 },
+  {
+    operands: [real(operandCyan), real(operandMagenta), real(operandYellow)],
+    actual: 3,
+  },
 ])("operand $actual 個のとき OPERATOR_OPERAND_MISSING を返し actual = $actual", ({
   operands,
   actual,
 }) => {
+  const requiredOperands = 4;
+
   const ctx = buildContext(operands);
 
   const result = kHandler(ctx);
@@ -39,7 +49,7 @@ test.each([
   assert(!result.ok);
   assert(result.error.code === "OPERATOR_OPERAND_MISSING");
   expect(result.error.operatorName).toBe("k");
-  expect(result.error.required).toBe(4);
+  expect(result.error.required).toBe(requiredOperands);
   expect(result.error.actual).toBe(actual);
   expect(result.error.message).toBe(
     `Operator 'k' requires 4 operand(s), got ${actual}`,
@@ -53,7 +63,7 @@ const nonNumericOperands: Array<{ label: string; operand: PdfObject }> = [
     label: "string",
     operand: {
       type: "string",
-      value: new Uint8Array([0x61]),
+      value: new TextEncoder().encode("a"),
       encoding: "literal",
     },
   },
@@ -80,7 +90,12 @@ test.each(
   label,
   operand,
 }) => {
-  const ctx = buildContext([real(0.1), real(0.2), real(0.3), operand]);
+  const ctx = buildContext([
+    real(operandCyan),
+    real(operandMagenta),
+    real(operandYellow),
+    operand,
+  ]);
 
   const result = kHandler(ctx);
 
@@ -99,20 +114,20 @@ test.each([
     position: "y",
     label: "name",
     operands: [
-      real(0.1),
-      real(0.2),
+      real(operandCyan),
+      real(operandMagenta),
       { type: "name", value: "Foo" } as PdfObject,
-      real(0.4),
+      real(operandBlack),
     ],
   },
   {
     position: "m",
     label: "boolean",
     operands: [
-      real(0.1),
+      real(operandCyan),
       { type: "boolean", value: true } as PdfObject,
-      real(0.3),
-      real(0.4),
+      real(operandYellow),
+      real(operandBlack),
     ],
   },
   {
@@ -121,12 +136,12 @@ test.each([
     operands: [
       {
         type: "string",
-        value: new Uint8Array([0x61]),
+        value: new TextEncoder().encode("a"),
         encoding: "literal",
       } as PdfObject,
-      real(0.2),
-      real(0.3),
-      real(0.4),
+      real(operandMagenta),
+      real(operandYellow),
+      real(operandBlack),
     ],
   },
 ])("$position 位置に $label が来たら TYPE_MISMATCH を返し actual=$label", ({
@@ -144,9 +159,12 @@ test.each([
 });
 
 test.each([
-  { operands: [real(0.1)], actual: 1 },
-  { operands: [real(0.1), real(0.2)], actual: 2 },
-  { operands: [real(0.1), real(0.2), real(0.3)], actual: 3 },
+  { operands: [real(operandCyan)], actual: 1 },
+  { operands: [real(operandCyan), real(operandMagenta)], actual: 2 },
+  {
+    operands: [real(operandCyan), real(operandMagenta), real(operandYellow)],
+    actual: 3,
+  },
 ])("MISSING 時 ($actual 個入り) に pop 済み operand は復元しない (depth=0)", ({
   operands,
   actual,
@@ -164,10 +182,13 @@ test.each([
 });
 
 test("TYPE_MISMATCH (k 位置 = name) のとき depth は 4 → 3 (1 個 pop 済み)", () => {
+  const expectedBeforeDepth = 4;
+  const expectedDepth = 3;
+
   const ctx = buildContext([
-    real(0.1),
-    real(0.2),
-    real(0.3),
+    real(operandCyan),
+    real(operandMagenta),
+    real(operandYellow),
     { type: "name", value: "Foo" },
   ]);
   const beforeDepth = OperandStack.depth(ctx.operandStack);
@@ -176,16 +197,18 @@ test("TYPE_MISMATCH (k 位置 = name) のとき depth は 4 → 3 (1 個 pop 済
 
   assert(!result.ok);
   assert(result.error.code === "OPERATOR_OPERAND_TYPE_MISMATCH");
-  expect(beforeDepth).toBe(4);
-  expect(OperandStack.depth(ctx.operandStack)).toBe(3);
+  expect(beforeDepth).toBe(expectedBeforeDepth);
+  expect(OperandStack.depth(ctx.operandStack)).toBe(expectedDepth);
 });
 
 test("TYPE_MISMATCH (c 位置 = name) のとき depth は 4 → 0 (4 個全 pop 済み)", () => {
+  const expectedBeforeDepth = 4;
+
   const ctx = buildContext([
     { type: "name", value: "Foo" },
-    real(0.2),
-    real(0.3),
-    real(0.4),
+    real(operandMagenta),
+    real(operandYellow),
+    real(operandBlack),
   ]);
   const beforeDepth = OperandStack.depth(ctx.operandStack);
 
@@ -193,6 +216,6 @@ test("TYPE_MISMATCH (c 位置 = name) のとき depth は 4 → 0 (4 個全 pop 
 
   assert(!result.ok);
   assert(result.error.code === "OPERATOR_OPERAND_TYPE_MISMATCH");
-  expect(beforeDepth).toBe(4);
+  expect(beforeDepth).toBe(expectedBeforeDepth);
   expect(OperandStack.depth(ctx.operandStack)).toBe(0);
 });

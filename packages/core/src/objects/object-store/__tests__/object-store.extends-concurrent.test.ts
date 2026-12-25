@@ -4,12 +4,15 @@ import { makeSharedParentSource } from "./object-store.extends.test.helpers";
 import { makeRef } from "./object-store.test.helpers";
 
 test("並行取得する子が共有する親からそれぞれの番号を解決する", async () => {
+  const objectNumber = 5;
+  const objectNumber2 = 6;
+
   const storeResult = ObjectStore.create(makeSharedParentSource());
   assert(storeResult.ok);
   const [first, second, repeated] = await Promise.all([
-    storeResult.value.get(makeRef(5)),
-    storeResult.value.get(makeRef(6)),
-    storeResult.value.get(makeRef(5)),
+    storeResult.value.get(makeRef(objectNumber)),
+    storeResult.value.get(makeRef(objectNumber2)),
+    storeResult.value.get(makeRef(objectNumber)),
   ]);
   assert(first.ok);
   assert(second.ok);
@@ -41,13 +44,16 @@ test.each([
 });
 
 test("同時取得で共有する親の先が欠損していれば全取得がエラーになる", async () => {
+  const objectNumber = 5;
+  const objectNumber2 = 6;
+
   const storeResult = ObjectStore.create(
     makeSharedParentSource({ parentExtends: 99 }),
   );
   assert(storeResult.ok);
   const [first, second] = await Promise.all([
-    storeResult.value.get(makeRef(5)),
-    storeResult.value.get(makeRef(6)),
+    storeResult.value.get(makeRef(objectNumber)),
+    storeResult.value.get(makeRef(objectNumber2)),
   ]);
   assert(!first.ok);
   assert(!second.ok);

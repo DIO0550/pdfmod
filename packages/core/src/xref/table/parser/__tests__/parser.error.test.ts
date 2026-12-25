@@ -60,8 +60,10 @@ test("xref がトークン境界なしで連結されている場合 Err を返�
 });
 
 test("xref の前方にトークン境界がない場合 Err を返す", () => {
+  const byteOffset = 3;
+
   const data = encode("ABCxref\n0 1\n0000000100 00000 n\r\ntrailer");
-  const result = parseXRefTable(data, ByteOffset.of(3));
+  const result = parseXRefTable(data, ByteOffset.of(byteOffset));
   assert(!result.ok);
   expect(result.error.code).toBe("XREF_TABLE_INVALID");
 });

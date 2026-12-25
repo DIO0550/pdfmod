@@ -1,8 +1,11 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import type { PdfValue } from "../../../../pdf/types/index";
 import { buildXRefStreamTrailerDict } from "../index";
 
 test("/Rootと/Sizeのみの最小辞書からTrailerDictを構築する", () => {
+  const expectedSize = 10;
+
   const dict = new Map<string, PdfValue>([
     ["Root", { type: "indirect-ref", objectNumber: 1, generationNumber: 0 }],
     ["Size", { type: "integer", value: 10 }],
@@ -11,13 +14,16 @@ test("/Rootと/Sizeのみの最小辞書からTrailerDictを構築する", () =>
   assert(result.ok);
   expect(result.value.root.objectNumber).toBe(1);
   expect(result.value.root.generationNumber).toBe(0);
-  expect(result.value.size).toBe(10);
+  expect(result.value.size).toBe(expectedSize);
   expect(result.value.prev).toBeUndefined();
   expect(result.value.info).toBeUndefined();
   expect(result.value.id).toBeUndefined();
 });
 
 test("/Root, /Size, /Prev, /Info, /IDすべてを含む辞書からTrailerDictを構築する", () => {
+  const expectedSize = 100;
+  const expectedPrev = 512;
+
   const dict = new Map<string, PdfValue>([
     ["Root", { type: "indirect-ref", objectNumber: 1, generationNumber: 0 }],
     ["Size", { type: "integer", value: 100 }],
@@ -35,7 +41,7 @@ test("/Root, /Size, /Prev, /Info, /IDすべてを含む辞書からTrailerDict�
           },
           {
             type: "string",
-            value: new Uint8Array([0x03, 0x04]),
+            value: readHexFixture("0304"),
             encoding: "hex" as const,
           },
         ],
@@ -45,11 +51,11 @@ test("/Root, /Size, /Prev, /Info, /IDすべてを含む辞書からTrailerDict�
   const result = buildXRefStreamTrailerDict(dict);
   assert(result.ok);
   expect(result.value.root.objectNumber).toBe(1);
-  expect(result.value.size).toBe(100);
-  expect(result.value.prev).toBe(512);
+  expect(result.value.size).toBe(expectedSize);
+  expect(result.value.prev).toBe(expectedPrev);
   expect(result.value.info?.objectNumber).toBe(2);
   expect(result.value.id?.[0]).toEqual(new Uint8Array([0x01, 0x02]));
-  expect(result.value.id?.[1]).toEqual(new Uint8Array([0x03, 0x04]));
+  expect(result.value.id?.[1]).toEqual(readHexFixture("0304"));
 });
 
 test("/Encryptを含む辞書からencryptが間接参照として抽出される", () => {

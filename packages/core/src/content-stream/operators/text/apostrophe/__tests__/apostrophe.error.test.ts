@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import {
   GraphicsState,
@@ -54,7 +55,9 @@ const buildInactiveContext = (
 
 // inactive かつ非 identity の matrix / 非 default の leading を持つ context。
 // ガードを通らず translateLine が誤って呼ばれた場合に matrix が変化することを検出するための fixture。
-const NON_IDENTITY_MATRIX = Matrix.create(2, 0, 0, 2, 10, 20);
+const NON_IDENTITY_MATRIX = Matrix.create(
+  ...matrixElements({ a: 2, d: 2, tx: 10, ty: 20 }),
+);
 const buildInactiveNonIdentityContext = (): OperatorHandlerContext => {
   const operandStack = OperandStack.create();
   const inactiveNonIdentity = {
@@ -84,8 +87,10 @@ const literalString = (bytes: number[]): PdfObject => ({
 });
 
 test("inactive な state で ' を実行すると OPERATOR_ILLEGAL_STATE を返す", () => {
+  const capitalH = 0x48;
+
   // BT/ET の外（textObject 非 active）で ' が出現したとき illegal state として失敗すること
-  const context = buildInactiveContext([literalString([0x48])]);
+  const context = buildInactiveContext([literalString([capitalH])]);
 
   const result = apostropheHandler(context);
 
@@ -94,8 +99,10 @@ test("inactive な state で ' を実行すると OPERATOR_ILLEGAL_STATE を返�
 });
 
 test("inactive で ' を実行したときエラーの operatorName が ' である", () => {
+  const capitalH = 0x48;
+
   // エラーに反映される operator 名が PDF 表記の "'" であること
-  const context = buildInactiveContext([literalString([0x48])]);
+  const context = buildInactiveContext([literalString([capitalH])]);
 
   const result = apostropheHandler(context);
 
@@ -105,8 +112,10 @@ test("inactive で ' を実行したときエラーの operatorName が ' であ
 });
 
 test("inactive で ' を実行したときエラーの message が BT/ET 外を示す", () => {
+  const capitalH = 0x48;
+
   // ユーザー向けに BT/ET 外であることを説明する固定メッセージを返すこと
-  const context = buildInactiveContext([literalString([0x48])]);
+  const context = buildInactiveContext([literalString([capitalH])]);
 
   const result = apostropheHandler(context);
 
@@ -117,8 +126,10 @@ test("inactive で ' を実行したときエラーの message が BT/ET 外を�
 });
 
 test("illegal state 時、operand stack は pop されず内容が保持される", () => {
+  const capitalH = 0x48;
+
   // active 検査は pop の前に置くため operand stack が一切触られないこと
-  const expected = literalString([0x48]);
+  const expected = literalString([capitalH]);
   const context = buildInactiveContext([expected]);
 
   const result = apostropheHandler(context);
@@ -131,6 +142,8 @@ test("illegal state 時、operand stack は pop されず内容が保持され�
 });
 
 test("illegal state 時、graphics state stack は差し替えられず current が変更されない", () => {
+  const expectedLeading = 14;
+
   // ガードの early-return により replaceCurrent が呼ばれず、非 identity の matrix と
   // 非 default の textState（leading=14）がそのまま保持されること
   const context = buildInactiveNonIdentityContext();
@@ -143,13 +156,15 @@ test("illegal state 時、graphics state stack は差し替えられず current 
   const current = GraphicsStateStack.current(context.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(NON_IDENTITY_MATRIX);
   expect(current.textObject.textLineMatrix).toEqual(NON_IDENTITY_MATRIX);
-  expect(current.textState.leading).toBe(14);
+  expect(current.textState.leading).toBe(expectedLeading);
   expect(TextObject.isActive(current.textObject)).toBe(false);
 });
 
 test("active かつ operand が 0 個のとき OPERATOR_OPERAND_MISSING を返す", () => {
+  const leading = 14;
+
   // active 検査を通過した後の pop で空が検出されエラーになること
-  const context = buildActiveContext([], 14);
+  const context = buildActiveContext([], leading);
 
   const result = apostropheHandler(context);
 
@@ -164,8 +179,10 @@ test("active かつ operand が 0 個のとき OPERATOR_OPERAND_MISSING を返�
 });
 
 test("OPERAND_MISSING 時、graphics state stack の current は変化しない", () => {
+  const leading = 14;
+
   // pop 失敗で early-return するため replaceCurrent が呼ばれず current 内部参照が維持されること
-  const context = buildActiveContext([], 14);
+  const context = buildActiveContext([], leading);
   const currentBefore = GraphicsStateStack.current(context.graphicsStateStack);
 
   const result = apostropheHandler(context);
@@ -197,7 +214,9 @@ test.each<[string, PdfObject]>([
     },
   ],
 ])("active state で operand が %s のとき OPERATOR_OPERAND_TYPE_MISMATCH を返す", (typeName, operand) => {
-  const context = buildActiveContext([operand], 14);
+  const leading = 14;
+
+  const context = buildActiveContext([operand], leading);
 
   const result = apostropheHandler(context);
 
@@ -212,6 +231,8 @@ test.each<[string, PdfObject]>([
 });
 
 test("型不一致時、pop 済み operand は復元されない（余剰 operand のみ残る）", () => {
+  const leading = 14;
+
   // 既存ハンドラ規約: 部分消費した operand stack は復元しない。
   // 余剰として積んだ integer は残り、検査対象として pop された name は失われる。
   const context = buildActiveContext(
@@ -219,7 +240,7 @@ test("型不一致時、pop 済み operand は復元されない（余剰 operan
       { type: "integer", value: 99 },
       { type: "name", value: "F1" },
     ],
-    14,
+    leading,
   );
 
   const result = apostropheHandler(context);
@@ -233,8 +254,10 @@ test("型不一致時、pop 済み operand は復元されない（余剰 operan
 });
 
 test("OPERAND_TYPE_MISMATCH 時、graphics state stack の current は変化しない", () => {
+  const leading = 14;
+
   // 型検査失敗で early-return するため replaceCurrent が呼ばれず current 内部参照が維持されること
-  const context = buildActiveContext([{ type: "integer", value: 1 }], 14);
+  const context = buildActiveContext([{ type: "integer", value: 1 }], leading);
   const currentBefore = GraphicsStateStack.current(context.graphicsStateStack);
 
   const result = apostropheHandler(context);

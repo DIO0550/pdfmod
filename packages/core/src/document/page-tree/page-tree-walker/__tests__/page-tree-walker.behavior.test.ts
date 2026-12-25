@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { boxCoordinates } from "../../../../__tests__/geometry/index";
 import type {
   IndirectRef,
   PdfDictionary,
@@ -31,30 +32,42 @@ const addTo = (
 
 test("単一 /Page ノードから ResolvedPage 1 件が生成される", async () => {
   const pageRef = makeRef(2, 0);
-  const page = makePageDict({ mediaBox: [0, 0, 612, 792] });
+  const page = makePageDict({ mediaBox: boxCoordinates({ x2: 612, y2: 792 }) });
   const objects = new Map<string, PdfObject>();
   addTo(objects, pageRef, page);
   const result = await PageTreeWalker.walk(pageRef, makeResolverMap(objects));
   const outcome = unwrapOk(result);
   expect(outcome.pages.length).toBe(1);
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 612, 792]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 612, y2: 792 }),
+  );
 });
 
 test("2階層の /Pages → /Kids で末端 /Page を再帰収集する", async () => {
+  const objectNumber = 3;
+
   const rootPages = makeRef(1, 0);
   const leaf1 = makeRef(2, 0);
-  const leaf2 = makeRef(3, 0);
+  const leaf2 = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     rootPages,
     makePagesDict({
       kids: [leaf1, leaf2],
-      mediaBox: [0, 0, 100, 100],
+      mediaBox: boxCoordinates({ x2: 100, y2: 100 }),
     }),
   );
-  addTo(objects, leaf1, makePageDict({ mediaBox: [0, 0, 612, 792] }));
-  addTo(objects, leaf2, makePageDict({ mediaBox: [0, 0, 612, 792] }));
+  addTo(
+    objects,
+    leaf1,
+    makePageDict({ mediaBox: boxCoordinates({ x2: 612, y2: 792 }) }),
+  );
+  addTo(
+    objects,
+    leaf2,
+    makePageDict({ mediaBox: boxCoordinates({ x2: 612, y2: 792 }) }),
+  );
   const outcome = unwrapOk(
     await PageTreeWalker.walk(rootPages, makeResolverMap(objects)),
   );
@@ -62,14 +75,19 @@ test("2階層の /Pages → /Kids で末端 /Page を再帰収集する", async 
 });
 
 test("3階層の /Pages → /Pages → /Page でも収集できる", async () => {
+  const objectNumber = 3;
+
   const root = makeRef(1, 0);
   const mid = makeRef(2, 0);
-  const leaf = makeRef(3, 0);
+  const leaf = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     root,
-    makePagesDict({ kids: [mid], mediaBox: [0, 0, 100, 100] }),
+    makePagesDict({
+      kids: [mid],
+      mediaBox: boxCoordinates({ x2: 100, y2: 100 }),
+    }),
   );
   addTo(objects, mid, makePagesDict({ kids: [leaf] }));
   addTo(objects, leaf, makePageDict({}));
@@ -86,13 +104,18 @@ test("継承-MediaBox: 親 /Pages の /MediaBox が子 /Page に継承される"
   addTo(
     objects,
     root,
-    makePagesDict({ kids: [leaf], mediaBox: [0, 0, 500, 500] }),
+    makePagesDict({
+      kids: [leaf],
+      mediaBox: boxCoordinates({ x2: 500, y2: 500 }),
+    }),
   );
   addTo(objects, leaf, makePageDict({}));
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 500, 500]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 500, y2: 500 }),
+  );
 });
 
 test("正規化-MediaBox 継承: 親 /Pages の /MediaBox が対角逆順でも子 /Page では正規化済み", async () => {
@@ -102,13 +125,18 @@ test("正規化-MediaBox 継承: 親 /Pages の /MediaBox が対角逆順でも�
   addTo(
     objects,
     root,
-    makePagesDict({ kids: [leaf], mediaBox: [500, 500, 0, 0] }),
+    makePagesDict({
+      kids: [leaf],
+      mediaBox: boxCoordinates({ x1: 500, y1: 500, x2: 0, y2: 0 }),
+    }),
   );
   addTo(objects, leaf, makePageDict({}));
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 500, 500]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 500, y2: 500 }),
+  );
   expect(outcome.warnings).toEqual([]);
 });
 
@@ -119,14 +147,27 @@ test("正規化-CropBox 直属: 子 /Page の /CropBox が対角逆順でも正�
   addTo(
     objects,
     root,
-    makePagesDict({ kids: [leaf], mediaBox: [0, 0, 612, 792] }),
+    makePagesDict({
+      kids: [leaf],
+      mediaBox: boxCoordinates({ x2: 612, y2: 792 }),
+    }),
   );
-  addTo(objects, leaf, makePageDict({ cropBox: [600, 700, 10, 20] }));
+  addTo(
+    objects,
+    leaf,
+    makePageDict({
+      cropBox: boxCoordinates({ x1: 600, y1: 700, x2: 10, y2: 20 }),
+    }),
+  );
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 612, 792]);
-  expect(outcome.pages[0].cropBox).toEqual([10, 20, 600, 700]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 612, y2: 792 }),
+  );
+  expect(outcome.pages[0].cropBox).toEqual(
+    boxCoordinates({ x1: 10, y1: 20, x2: 600, y2: 700 }),
+  );
   expect(outcome.warnings).toEqual([]);
 });
 
@@ -142,7 +183,7 @@ test("継承-Resources: 親 /Pages の /Resources が子 /Page に継承され�
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
       resources: parentResources,
     }),
   );
@@ -168,7 +209,7 @@ test("継承-Resources シャドウ: 子 /Page の /Resources は親を置き換
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
       resources: parentResources,
     }),
   );
@@ -188,18 +229,22 @@ test("継承-CropBox: 親 /Pages に /CropBox があり子 /Page にない場合
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 100, 100],
-      cropBox: [5, 5, 95, 95],
+      mediaBox: boxCoordinates({ x2: 100, y2: 100 }),
+      cropBox: boxCoordinates({ x1: 5, y1: 5, x2: 95, y2: 95 }),
     }),
   );
   addTo(objects, leaf, makePageDict({}));
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].cropBox).toEqual([5, 5, 95, 95]);
+  expect(outcome.pages[0].cropBox).toEqual(
+    boxCoordinates({ x1: 5, y1: 5, x2: 95, y2: 95 }),
+  );
 });
 
 test("継承-Rotate: 親 /Pages に /Rotate があり子 /Page にない場合、継承される", async () => {
+  const expectedRotate = 90;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
   const objects = new Map<string, PdfObject>();
@@ -208,7 +253,7 @@ test("継承-Rotate: 親 /Pages に /Rotate があり子 /Page にない場合�
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
       rotate: { type: "integer", value: 90 },
     }),
   );
@@ -216,46 +261,56 @@ test("継承-Rotate: 親 /Pages に /Rotate があり子 /Page にない場合�
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].rotate).toBe(90);
+  expect(outcome.pages[0].rotate).toBe(expectedRotate);
 });
 
 test("継承-3階層シャドウ CropBox: 中間ノードの CropBox が採用される", async () => {
+  const objectNumber = 3;
+
   const root = makeRef(1, 0);
   const mid = makeRef(2, 0);
-  const leaf = makeRef(3, 0);
+  const leaf = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     root,
     makePagesDict({
       kids: [mid],
-      mediaBox: [0, 0, 200, 200],
-      cropBox: [0, 0, 200, 200],
+      mediaBox: boxCoordinates({ x2: 200, y2: 200 }),
+      cropBox: boxCoordinates({ x2: 200, y2: 200 }),
     }),
   );
   addTo(
     objects,
     mid,
-    makePagesDict({ kids: [leaf], cropBox: [10, 10, 190, 190] }),
+    makePagesDict({
+      kids: [leaf],
+      cropBox: boxCoordinates({ x1: 10, y1: 10, x2: 190, y2: 190 }),
+    }),
   );
   addTo(objects, leaf, makePageDict({}));
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].cropBox).toEqual([10, 10, 190, 190]);
+  expect(outcome.pages[0].cropBox).toEqual(
+    boxCoordinates({ x1: 10, y1: 10, x2: 190, y2: 190 }),
+  );
 });
 
 test("継承-3階層シャドウ Rotate: 中間ノードの Rotate が採用される", async () => {
+  const objectNumber = 3;
+  const expectedRotate = 180;
+
   const root = makeRef(1, 0);
   const mid = makeRef(2, 0);
-  const leaf = makeRef(3, 0);
+  const leaf = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     root,
     makePagesDict({
       kids: [mid],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
       rotate: { type: "integer", value: 90 },
     }),
   );
@@ -268,10 +323,12 @@ test("継承-3階層シャドウ Rotate: 中間ノードの Rotate が採用さ�
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].rotate).toBe(180);
+  expect(outcome.pages[0].rotate).toBe(expectedRotate);
 });
 
 test("ページ /Rotate が文字列、親 /Rotate=90 → 継承 90 + INVALID_ROTATE（無効な局所値は無視）", async () => {
+  const expectedRotate = 90;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
   const objects = new Map<string, PdfObject>();
@@ -280,7 +337,7 @@ test("ページ /Rotate が文字列、親 /Rotate=90 → 継承 90 + INVALID_RO
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
       rotate: { type: "integer", value: 90 },
     }),
   );
@@ -298,12 +355,14 @@ test("ページ /Rotate が文字列、親 /Rotate=90 → 継承 90 + INVALID_RO
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].rotate).toBe(90);
+  expect(outcome.pages[0].rotate).toBe(expectedRotate);
   expect(outcome.warnings.some((w) => w.code === "INVALID_ROTATE")).toBe(true);
 });
 
 test("/Type が /Font のノードはスキップされ UNKNOWN_PAGE_TYPE 警告", async () => {
-  const fontRef = makeRef(9, 0);
+  const objectNumber = 9;
+
+  const fontRef = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
@@ -322,7 +381,9 @@ test("/Type が /Font のノードはスキップされ UNKNOWN_PAGE_TYPE 警告
 });
 
 test("/Type 欠損のノードも UNKNOWN_PAGE_TYPE 警告でスキップ", async () => {
-  const ref = makeRef(9, 0);
+  const objectNumber = 9;
+
+  const ref = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(objects, ref, okDict(new Map<string, PdfValue>()));
   const outcome = unwrapOk(
@@ -335,7 +396,9 @@ test("/Type 欠損のノードも UNKNOWN_PAGE_TYPE 警告でスキップ", asyn
 });
 
 test("解決結果が辞書でない場合も UNKNOWN_PAGE_TYPE 警告でスキップ", async () => {
-  const ref = makeRef(9, 0);
+  const objectNumber = 9;
+
+  const ref = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(objects, ref, { type: "integer", value: 42 });
   const outcome = unwrapOk(
@@ -348,15 +411,17 @@ test("解決結果が辞書でない場合も UNKNOWN_PAGE_TYPE 警告でスキ�
 });
 
 test("同一 /Page を 2 度参照する /Kids は 2 回目を PAGE_TREE_CYCLE でスキップ", async () => {
+  const objectNumber = 3;
+
   const root = makeRef(1, 0);
-  const leaf = makeRef(3, 0);
+  const leaf = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     root,
     makePagesDict({
       kids: [leaf, leaf],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
     }),
   );
   addTo(objects, leaf, makePageDict({}));
@@ -370,7 +435,7 @@ test("同一 /Page を 2 度参照する /Kids は 2 回目を PAGE_TREE_CYCLE �
 test("/Pages の /Kids が非配列なら MISSING_KIDS 警告（不正型メッセージ）で空結果", async () => {
   const root = makeRef(1, 0);
   const objects = new Map<string, PdfObject>();
-  const dict = makePagesDict({ mediaBox: [0, 0, 10, 10] });
+  const dict = makePagesDict({ mediaBox: boxCoordinates({ x2: 10, y2: 10 }) });
   dict.entries.set("Kids", { type: "integer", value: 42 });
   addTo(objects, root, dict);
   const outcome = unwrapOk(
@@ -390,7 +455,7 @@ test("/Pages の /Kids 配列内の非 indirect-ref 要素は UNKNOWN_PAGE_TYPE 
   const objects = new Map<string, PdfObject>();
   const dict = makePagesDict({
     kids: [leaf],
-    mediaBox: [0, 0, 10, 10],
+    mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
   });
   dict.entries.set("Kids", {
     type: "array",
@@ -414,7 +479,11 @@ test("/Pages の /Kids 配列内の非 indirect-ref 要素は UNKNOWN_PAGE_TYPE 
 test("/Pages に /Kids がない場合、MISSING_KIDS 警告で空結果", async () => {
   const root = makeRef(1, 0);
   const objects = new Map<string, PdfObject>();
-  addTo(objects, root, makePagesDict({ mediaBox: [0, 0, 10, 10] }));
+  addTo(
+    objects,
+    root,
+    makePagesDict({ mediaBox: boxCoordinates({ x2: 10, y2: 10 }) }),
+  );
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
@@ -432,7 +501,7 @@ test("/Count と実ページ数が食い違うと COUNT_MISMATCH 警告（実数
     makePagesDict({
       kids: [leaf],
       count: 99,
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
     }),
   );
   addTo(objects, leaf, makePageDict({}));
@@ -454,7 +523,10 @@ test("深度 51 の /Pages チェーンで PAGE_TREE_TOO_DEEP 警告 + 走査停
     addTo(
       objects,
       refs[i],
-      makePagesDict({ kids: [refs[i + 1]], mediaBox: [0, 0, 10, 10] }),
+      makePagesDict({
+        kids: [refs[i + 1]],
+        mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
+      }),
     );
   }
   addTo(objects, refs[depth - 1], makePageDict({}));
@@ -468,16 +540,18 @@ test("深度 51 の /Pages チェーンで PAGE_TREE_TOO_DEEP 警告 + 走査停
 });
 
 test("/Pages 側 /Resources indirect-ref で resolver Err → RESOURCES_RESOLVE_FAILED + 走査継続", async () => {
+  const objectNumber = 9;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
-  const resourcesRef = makeRef(9, 0);
+  const resourcesRef = makeRef(objectNumber, 0);
   const successMap = new Map<string, PdfObject>();
   addTo(
     successMap,
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
       resourcesRef,
     }),
   );
@@ -500,13 +574,18 @@ test("/Pages 側 /Resources indirect-ref で resolver Err → RESOURCES_RESOLVE_
 });
 
 test("/Page 側 /Resources indirect-ref で resolver Err → RESOURCES_RESOLVE_FAILED + 空辞書継承", async () => {
+  const objectNumber = 9;
+
   const pageRef = makeRef(2, 0);
-  const resourcesRef = makeRef(9, 0);
+  const resourcesRef = makeRef(objectNumber, 0);
   const successMap = new Map<string, PdfObject>();
   addTo(
     successMap,
     pageRef,
-    makePageDict({ mediaBox: [0, 0, 10, 10], resourcesRef }),
+    makePageDict({
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
+      resourcesRef,
+    }),
   );
   const resolver = makeFailingResolver(
     "9-0",
@@ -528,7 +607,7 @@ test("/Page 側 /Resources indirect-ref で resolver Err → RESOURCES_RESOLVE_F
 test("/Resources が直接配置の非辞書（integer 等）でも RESOURCES_RESOLVE_FAILED 警告 + 走査継続", async () => {
   const pageRef = makeRef(2, 0);
   const objects = new Map<string, PdfObject>();
-  const dict = makePageDict({ mediaBox: [0, 0, 10, 10] });
+  const dict = makePageDict({ mediaBox: boxCoordinates({ x2: 10, y2: 10 }) });
   dict.entries.set("Resources", { type: "integer", value: 7 });
   addTo(objects, pageRef, dict);
   const outcome = unwrapOk(
@@ -546,13 +625,18 @@ test("/Resources が直接配置の非辞書（integer 等）でも RESOURCES_RE
 });
 
 test("/Resources 解決結果が dictionary でない場合も RESOURCES_RESOLVE_FAILED + 走査継続", async () => {
+  const objectNumber = 9;
+
   const pageRef = makeRef(2, 0);
-  const resourcesRef = makeRef(9, 0);
+  const resourcesRef = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     pageRef,
-    makePageDict({ mediaBox: [0, 0, 10, 10], resourcesRef }),
+    makePageDict({
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
+      resourcesRef,
+    }),
   );
   addTo(objects, resourcesRef, { type: "integer", value: 42 });
   const outcome = unwrapOk(
@@ -566,9 +650,11 @@ test("/Resources 解決結果が dictionary でない場合も RESOURCES_RESOLVE
 });
 
 test("ページ /Resources が invalid（解決失敗）なら親の /Resources を継承する", async () => {
+  const objectNumber = 10;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
-  const childResourcesRef = makeRef(10, 0);
+  const childResourcesRef = makeRef(objectNumber, 0);
   const parentResources: PdfDictionary = okDict(
     new Map<string, PdfValue>([["Font", { type: "name", value: "Parent" }]]),
   );
@@ -578,7 +664,7 @@ test("ページ /Resources が invalid（解決失敗）なら親の /Resources 
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
       resources: parentResources,
     }),
   );
@@ -601,9 +687,11 @@ test("ページ /Resources が invalid（解決失敗）なら親の /Resources 
 });
 
 test("ページ /Resources が indirect-ref でも親を完全シャドウイングする", async () => {
+  const objectNumber = 10;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
-  const childResourcesRef = makeRef(10, 0);
+  const childResourcesRef = makeRef(objectNumber, 0);
   const childResources: PdfDictionary = okDict(
     new Map<string, PdfValue>([["Font", { type: "name", value: "Child" }]]),
   );
@@ -616,7 +704,7 @@ test("ページ /Resources が indirect-ref でも親を完全シャドウイン
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
       resources: parentResources,
     }),
   );
@@ -662,7 +750,7 @@ test("warnings-順序: 発生順に蓄積される", async () => {
     makePagesDict({
       kids: [leaf, leaf],
       count: 99,
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
     }),
   );
   addTo(objects, leaf, makePageDict({}));
@@ -685,7 +773,7 @@ test("空 /Kids 配列ならページ 0 件で Ok", async () => {
     root,
     makePagesDict({
       kids: [],
-      mediaBox: [0, 0, 10, 10],
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
     }),
   );
   const outcome = unwrapOk(
@@ -696,14 +784,16 @@ test("空 /Kids 配列ならページ 0 件で Ok", async () => {
 });
 
 test("/Contents が indirect-ref の /Page で正しく読み取られる", async () => {
+  const objectNumber = 7;
+
   const pageRef = makeRef(2, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     pageRef,
     makePageDict({
-      mediaBox: [0, 0, 10, 10],
-      contents: indirectRefValue(7, 0),
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
+      contents: indirectRefValue(objectNumber, 0),
     }),
   );
   const outcome = unwrapOk(
@@ -713,34 +803,44 @@ test("/Contents が indirect-ref の /Page で正しく読み取られる", asyn
 });
 
 test("間接参照-MediaBox: /Page の /MediaBox が間接参照でも解決される", async () => {
+  const objectNumber = 10;
+
   const pageRef = makeRef(2, 0);
-  const boxRef = makeRef(10, 0);
+  const boxRef = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(objects, pageRef, makePageDict({ mediaBoxRef: boxRef }));
-  addTo(objects, boxRef, makeNumberArray([0, 0, 612, 792]));
+  addTo(objects, boxRef, makeNumberArray(boxCoordinates({ x2: 612, y2: 792 })));
   const outcome = unwrapOk(
     await PageTreeWalker.walk(pageRef, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 612, 792]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 612, y2: 792 }),
+  );
   expect(outcome.warnings).toEqual([]);
 });
 
 test("間接参照-MediaBox 継承: /Pages の /MediaBox が間接参照でも子へ継承される", async () => {
+  const objectNumber = 10;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
-  const boxRef = makeRef(10, 0);
+  const boxRef = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(objects, root, makePagesDict({ kids: [leaf], mediaBoxRef: boxRef }));
   addTo(objects, leaf, makePageDict({}));
-  addTo(objects, boxRef, makeNumberArray([0, 0, 500, 500]));
+  addTo(objects, boxRef, makeNumberArray(boxCoordinates({ x2: 500, y2: 500 })));
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 500, 500]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 500, y2: 500 }),
+  );
   expect(outcome.warnings).toEqual([]);
 });
 
 test("間接参照-MediaBox 要素: 配列要素が間接参照でも解決される", async () => {
+  const objectNumber = 10;
+
   const pageRef = makeRef(2, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
@@ -752,68 +852,91 @@ test("間接参照-MediaBox 要素: 配列要素が間接参照でも解決さ�
         elements: [
           { type: "integer", value: 0 },
           { type: "integer", value: 0 },
-          indirectRefValue(10, 0),
+          indirectRefValue(objectNumber, 0),
           { type: "integer", value: 792 },
         ],
       },
     }),
   );
-  addTo(objects, makeRef(10, 0), { type: "integer", value: 612 });
+  addTo(objects, makeRef(objectNumber, 0), { type: "integer", value: 612 });
   const outcome = unwrapOk(
     await PageTreeWalker.walk(pageRef, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 612, 792]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 612, y2: 792 }),
+  );
   expect(outcome.warnings).toEqual([]);
 });
 
 test("間接参照-CropBox: /CropBox が間接参照でも解決される", async () => {
+  const objectNumber = 11;
+
   const pageRef = makeRef(2, 0);
-  const cropRef = makeRef(11, 0);
+  const cropRef = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     pageRef,
-    makePageDict({ mediaBox: [0, 0, 100, 100], cropBoxRef: cropRef }),
+    makePageDict({
+      mediaBox: boxCoordinates({ x2: 100, y2: 100 }),
+      cropBoxRef: cropRef,
+    }),
   );
-  addTo(objects, cropRef, makeNumberArray([5, 5, 95, 95]));
+  addTo(
+    objects,
+    cropRef,
+    makeNumberArray(boxCoordinates({ x1: 5, y1: 5, x2: 95, y2: 95 })),
+  );
   const outcome = unwrapOk(
     await PageTreeWalker.walk(pageRef, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].cropBox).toEqual([5, 5, 95, 95]);
+  expect(outcome.pages[0].cropBox).toEqual(
+    boxCoordinates({ x1: 5, y1: 5, x2: 95, y2: 95 }),
+  );
   expect(outcome.warnings).toEqual([]);
 });
 
 test("間接参照-Rotate: /Rotate が間接参照でも解決される", async () => {
+  const objectNumber = 11;
+  const expectedRotate = 90;
+
   const pageRef = makeRef(2, 0);
-  const rotateRef = makeRef(11, 0);
+  const rotateRef = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     pageRef,
-    makePageDict({ mediaBox: [0, 0, 10, 10], rotateRef }),
+    makePageDict({ mediaBox: boxCoordinates({ x2: 10, y2: 10 }), rotateRef }),
   );
   addTo(objects, rotateRef, { type: "integer", value: 90 });
   const outcome = unwrapOk(
     await PageTreeWalker.walk(pageRef, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].rotate).toBe(90);
+  expect(outcome.pages[0].rotate).toBe(expectedRotate);
   expect(outcome.warnings).toEqual([]);
 });
 
 test("解決失敗-MediaBox: 参照が解決できないと PAGE_ATTR_RESOLVE_FAILED + 祖先の値を採用", async () => {
+  const objectNumber = 99;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     root,
-    makePagesDict({ kids: [leaf], mediaBox: [0, 0, 500, 500] }),
+    makePagesDict({
+      kids: [leaf],
+      mediaBox: boxCoordinates({ x2: 500, y2: 500 }),
+    }),
   );
-  addTo(objects, leaf, makePageDict({ mediaBoxRef: makeRef(99, 0) }));
+  addTo(objects, leaf, makePageDict({ mediaBoxRef: makeRef(objectNumber, 0) }));
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 500, 500]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 500, y2: 500 }),
+  );
   expect(
     outcome.warnings.filter((w) => w.code === "PAGE_ATTR_RESOLVE_FAILED")
       .length,
@@ -827,7 +950,10 @@ test("malformed-MediaBox: 局所値が非配列なら INVALID_MEDIABOX + 祖先�
   addTo(
     objects,
     root,
-    makePagesDict({ kids: [leaf], mediaBox: [0, 0, 500, 500] }),
+    makePagesDict({
+      kids: [leaf],
+      mediaBox: boxCoordinates({ x2: 500, y2: 500 }),
+    }),
   );
   addTo(
     objects,
@@ -843,7 +969,9 @@ test("malformed-MediaBox: 局所値が非配列なら INVALID_MEDIABOX + 祖先�
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 500, 500]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 500, y2: 500 }),
+  );
   expect(
     outcome.warnings.filter((w) => w.code === "INVALID_MEDIABOX").length,
   ).toBe(1);
@@ -872,21 +1000,28 @@ test("malformed-MediaBox: 祖先にも有効な /MediaBox が無ければ MEDIAB
 });
 
 test("解放済みオブジェクト-MediaBox: null に解決されると INVALID_MEDIABOX + 継承値", async () => {
+  const objectNumber = 10;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
-  const boxRef = makeRef(10, 0);
+  const boxRef = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     root,
-    makePagesDict({ kids: [leaf], mediaBox: [0, 0, 500, 500] }),
+    makePagesDict({
+      kids: [leaf],
+      mediaBox: boxCoordinates({ x2: 500, y2: 500 }),
+    }),
   );
   addTo(objects, leaf, makePageDict({ mediaBoxRef: boxRef }));
   addTo(objects, boxRef, { type: "null" });
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 500, 500]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 500, y2: 500 }),
+  );
   expect(outcome.warnings.some((w) => w.code === "INVALID_MEDIABOX")).toBe(
     true,
   );
@@ -901,8 +1036,8 @@ test("malformed-CropBox: 局所値が無効なら INVALID_CROPBOX + 祖先の Cr
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 100, 100],
-      cropBox: [10, 10, 90, 90],
+      mediaBox: boxCoordinates({ x2: 100, y2: 100 }),
+      cropBox: boxCoordinates({ x1: 10, y1: 10, x2: 90, y2: 90 }),
     }),
   );
   addTo(
@@ -913,20 +1048,27 @@ test("malformed-CropBox: 局所値が無効なら INVALID_CROPBOX + 祖先の Cr
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].cropBox).toEqual([10, 10, 90, 90]);
+  expect(outcome.pages[0].cropBox).toEqual(
+    boxCoordinates({ x1: 10, y1: 10, x2: 90, y2: 90 }),
+  );
   expect(
     outcome.warnings.filter((w) => w.code === "INVALID_CROPBOX").length,
   ).toBe(1);
 });
 
 test("要素だけ解決失敗-MediaBox: PAGE_ATTR_RESOLVE_FAILED + INVALID_MEDIABOX を各 1 件積み継承値を採用", async () => {
+  const objectNumber = 99;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     root,
-    makePagesDict({ kids: [leaf], mediaBox: [0, 0, 500, 500] }),
+    makePagesDict({
+      kids: [leaf],
+      mediaBox: boxCoordinates({ x2: 500, y2: 500 }),
+    }),
   );
   addTo(
     objects,
@@ -937,7 +1079,7 @@ test("要素だけ解決失敗-MediaBox: PAGE_ATTR_RESOLVE_FAILED + INVALID_MEDI
         elements: [
           { type: "integer", value: 0 },
           { type: "integer", value: 0 },
-          indirectRefValue(99, 0),
+          indirectRefValue(objectNumber, 0),
           { type: "integer", value: 792 },
         ],
       },
@@ -946,7 +1088,9 @@ test("要素だけ解決失敗-MediaBox: PAGE_ATTR_RESOLVE_FAILED + INVALID_MEDI
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].mediaBox).toEqual([0, 0, 500, 500]);
+  expect(outcome.pages[0].mediaBox).toEqual(
+    boxCoordinates({ x2: 500, y2: 500 }),
+  );
   expect(
     outcome.warnings.filter((w) => w.code === "PAGE_ATTR_RESOLVE_FAILED")
       .length,
@@ -957,6 +1101,10 @@ test("要素だけ解決失敗-MediaBox: PAGE_ATTR_RESOLVE_FAILED + INVALID_MEDI
 });
 
 test("解決失敗-CropBox/Rotate: どちらも解決できなくても継承値へ落ちる", async () => {
+  const objectNumber = 98;
+  const objectNumber2 = 97;
+  const expectedRotate = 90;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
   const objects = new Map<string, PdfObject>();
@@ -965,21 +1113,26 @@ test("解決失敗-CropBox/Rotate: どちらも解決できなくても継承値
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 100, 100],
-      cropBox: [10, 10, 90, 90],
+      mediaBox: boxCoordinates({ x2: 100, y2: 100 }),
+      cropBox: boxCoordinates({ x1: 10, y1: 10, x2: 90, y2: 90 }),
       rotate: { type: "integer", value: 90 },
     }),
   );
   addTo(
     objects,
     leaf,
-    makePageDict({ cropBoxRef: makeRef(98, 0), rotateRef: makeRef(97, 0) }),
+    makePageDict({
+      cropBoxRef: makeRef(objectNumber, 0),
+      rotateRef: makeRef(objectNumber2, 0),
+    }),
   );
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
   );
-  expect(outcome.pages[0].cropBox).toEqual([10, 10, 90, 90]);
-  expect(outcome.pages[0].rotate).toBe(90);
+  expect(outcome.pages[0].cropBox).toEqual(
+    boxCoordinates({ x1: 10, y1: 10, x2: 90, y2: 90 }),
+  );
+  expect(outcome.pages[0].rotate).toBe(expectedRotate);
   expect(
     outcome.warnings.filter((w) => w.code === "PAGE_ATTR_RESOLVE_FAILED")
       .length,
@@ -987,11 +1140,17 @@ test("解決失敗-CropBox/Rotate: どちらも解決できなくても継承値
 });
 
 test("間接参照-Kids: /Kids 自体が間接参照でも子ページを収集する", async () => {
+  const objectNumber = 20;
+
   const root = makeRef(1, 0);
   const leaf = makeRef(2, 0);
-  const kidsRef = makeRef(20, 0);
+  const kidsRef = makeRef(objectNumber, 0);
   const objects = new Map<string, PdfObject>();
-  addTo(objects, root, makePagesDict({ kidsRef, mediaBox: [0, 0, 10, 10] }));
+  addTo(
+    objects,
+    root,
+    makePagesDict({ kidsRef, mediaBox: boxCoordinates({ x2: 10, y2: 10 }) }),
+  );
   addTo(objects, kidsRef, {
     type: "array",
     elements: [indirectRefValue(2, 0)],
@@ -1005,12 +1164,17 @@ test("間接参照-Kids: /Kids 自体が間接参照でも子ページを収集�
 });
 
 test("解決失敗-Kids: /Kids 参照が解決できないと PAGE_ATTR_RESOLVE_FAILED + MISSING_KIDS", async () => {
+  const objectNumber = 20;
+
   const root = makeRef(1, 0);
   const objects = new Map<string, PdfObject>();
   addTo(
     objects,
     root,
-    makePagesDict({ kidsRef: makeRef(20, 0), mediaBox: [0, 0, 10, 10] }),
+    makePagesDict({
+      kidsRef: makeRef(objectNumber, 0),
+      mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
+    }),
   );
   const outcome = unwrapOk(
     await PageTreeWalker.walk(root, makeResolverMap(objects)),
@@ -1033,7 +1197,10 @@ test("深度ちょうど 50 の /Pages チェーンは警告なしで走査で�
     addTo(
       objects,
       refs[i],
-      makePagesDict({ kids: [refs[i + 1]], mediaBox: [0, 0, 10, 10] }),
+      makePagesDict({
+        kids: [refs[i + 1]],
+        mediaBox: boxCoordinates({ x2: 10, y2: 10 }),
+      }),
     );
   }
   addTo(objects, refs[nodeCount - 1], makePageDict({}));
@@ -1055,8 +1222,8 @@ test("直値のみの辞書では属性解決のための resolveRef が発生�
     root,
     makePagesDict({
       kids: [leaf],
-      mediaBox: [0, 0, 100, 100],
-      cropBox: [5, 5, 95, 95],
+      mediaBox: boxCoordinates({ x2: 100, y2: 100 }),
+      cropBox: boxCoordinates({ x1: 5, y1: 5, x2: 95, y2: 95 }),
       rotate: { type: "integer", value: 90 },
     }),
   );

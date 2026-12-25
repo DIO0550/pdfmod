@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../__tests__/geometry/index";
 import { setupResources } from "../../../document/resources/__tests__/setup-resources";
 import {
   ContentStreamInterpreter,
@@ -11,13 +12,15 @@ import {
   Result,
 } from "../../../index";
 
+const defaultWidth = 3;
+
 const encode = (value: string): Uint8Array => new TextEncoder().encode(value);
 
 function form(content: string, attributes = ""): string {
   return `<< /Type /XObject /Subtype /Form /BBox [0 0 40 20] /Length ${encode(content).length} ${attributes} >>\nstream\n${content}\nendstream`;
 }
 
-function image(width = 3): string {
+function image(width = defaultWidth): string {
   const data = "0 w".padEnd(width, " ");
   return `<< /Type /XObject /Subtype /Image /Width ${width} /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length ${data.length} >>\nstream\n${data}\nendstream`;
 }
@@ -61,6 +64,10 @@ test("Form の描画命令を実行し、画像のバイト列を描画対象と
 });
 
 test("入れ子の Form はそれぞれの辞書で同名リソースを解決する", async () => {
+  const imageWidth = 3;
+  const imageWidth2 = 4;
+  const imageWidth3 = 5;
+
   const result = await execute(
     {
       resources: "<< /XObject << /Logo 1 0 R /Im0 4 0 R >> >>",
@@ -70,9 +77,9 @@ test("入れ子の Form はそれぞれの辞書で同名リソースを解決�
           "/Resources << /XObject << /Inner 2 0 R /Im0 3 0 R >> >>",
         ),
         form("/Im0 Do", "/Resources 6 0 R"),
-        image(3),
-        image(4),
-        image(5),
+        image(imageWidth),
+        image(imageWidth2),
+        image(imageWidth3),
         "<< /XObject << /Im0 5 0 R >> >>",
       ],
     },
@@ -89,6 +96,9 @@ test("入れ子の Form はそれぞれの辞書で同名リソースを解決�
 });
 
 test("リソースを省略した Form は直近の呼び出し元の辞書を使う", async () => {
+  const imageWidth = 3;
+  const imageWidth2 = 4;
+
   const result = await execute(
     {
       resources: "<< /XObject << /Logo 1 0 R /Im0 4 0 R >> >>",
@@ -98,8 +108,8 @@ test("リソースを省略した Form は直近の呼び出し元の辞書を�
           "/Resources << /XObject << /Inner 2 0 R /Im0 3 0 R >> >>",
         ),
         form("/Im0 Do"),
-        image(3),
-        image(4),
+        image(imageWidth),
+        image(imageWidth2),
       ],
     },
     "/Logo Do",
@@ -145,13 +155,15 @@ test("Form の行列を CTM に連結し、BBox と既存のクリップを交�
 
   assert(result.ok);
   const [inner, outer] = result.value.images;
-  expect(inner?.graphicsState.ctm).toEqual([0, 3, -2, 0, 119, 218]);
+  expect(inner?.graphicsState.ctm).toEqual(
+    matrixElements({ a: 0, b: 3, c: -2, d: 0, tx: 119, ty: 218 }),
+  );
   expect(inner?.graphicsState.clippingPath).toEqual({
     some: true,
     value: {
       path: { segments: [{ kind: "rect", x: 0, y: 0, width: 40, height: 20 }] },
       rule: "nonzero",
-      ctm: [0, 3, -2, 0, 121, 215],
+      ctm: matrixElements({ a: 0, b: 3, c: -2, d: 0, tx: 121, ty: 215 }),
       previous: outer?.graphicsState.clippingPath,
     },
   });
@@ -162,6 +174,10 @@ test("Form の行列を CTM に連結し、BBox と既存のクリップを交�
 });
 
 test("Form 内の余分な Q と未復元の q を呼び出し元から隔離する", async () => {
+  const expectedLineWidth = 5;
+  const expectedLineWidth2 = 8;
+  const expectedLineWidth3 = 4;
+
   const result = await execute(
     {
       resources: "<< /XObject << /Logo 1 0 R /Im0 2 0 R >> >>",
@@ -173,11 +189,18 @@ test("Form 内の余分な Q と未復元の q を呼び出し元から隔離す
   assert(result.ok);
   expect(
     result.value.images.map(({ graphicsState }) => graphicsState.lineWidth),
-  ).toEqual([5, 8, 5, 4]);
+  ).toEqual([
+    expectedLineWidth,
+    expectedLineWidth2,
+    expectedLineWidth,
+    expectedLineWidth3,
+  ]);
   expect(result.value.context.graphicsStateStack.saved).toHaveLength(0);
 });
 
 test("Form のオペランドとマーク付きコンテンツを独立したストリームとして扱う", async () => {
+  const expectedLineWidth = 4;
+
   const result = await execute(
     {
       resources: "<< /XObject << /Logo 1 0 R /Im0 2 0 R >> >>",
@@ -190,7 +213,7 @@ test("Form のオペランドとマーク付きコンテンツを独立したス
   expect(
     GraphicsStateStack.current(result.value.context.graphicsStateStack)
       .lineWidth,
-  ).toBe(4);
+  ).toBe(expectedLineWidth);
   expect(OperandStack.depth(result.value.context.operandStack)).toBe(0);
   expect(result.value.images.map(({ name }) => name)).toEqual(["Im0"]);
 });
@@ -234,6 +257,8 @@ test("同じレジストリで Form 内のカスタム命令を実行する", as
 });
 
 test("FlateDecode の Form は実行前に命令列を復号する", async () => {
+  const expectedLineWidth = 6;
+
   const input = new Blob(["6 w /Im0 Do"]);
   const compressed = await new Response(
     input.stream().pipeThrough(new CompressionStream("deflate")),
@@ -254,11 +279,14 @@ test("FlateDecode の Form は実行前に命令列を復号する", async () =>
   assert(result.ok);
   expect(
     result.value.images.map(({ graphicsState }) => graphicsState.lineWidth),
-  ).toEqual([6]);
+  ).toEqual([expectedLineWidth]);
   expect(result.value.warnings).toEqual([]);
 });
 
 test("別名の自己参照を打ち切り、同じ Form の次の呼び出しは実行する", async () => {
+  const cycleOffset = 6;
+  const cycleOffset2 = 15;
+
   const result = await execute(
     {
       resources: "<< /XObject << /Logo 1 0 R /Alias 1 0 R /Im0 2 0 R >> >>",
@@ -271,8 +299,8 @@ test("別名の自己参照を打ち切り、同じ Form の次の呼び出し�
   expect(
     result.value.warnings.map(({ code, offset }) => [code, offset]),
   ).toEqual([
-    ["FORM_XOBJECT_CYCLE", 6],
-    ["FORM_XOBJECT_CYCLE", 15],
+    ["FORM_XOBJECT_CYCLE", cycleOffset],
+    ["FORM_XOBJECT_CYCLE", cycleOffset2],
   ]);
   expect(result.value.images.map(({ name }) => name)).toEqual(["Im0", "Im0"]);
 });

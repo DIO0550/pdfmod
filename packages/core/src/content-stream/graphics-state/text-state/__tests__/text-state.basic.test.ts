@@ -57,9 +57,11 @@ test.each([
 });
 
 test("updateはundefinedの明示指定で既存フィールドを壊さない", () => {
+  const expectedCharSpace = 7;
+
   const state = TextState.update(TextState.create(), { charSpace: 7 });
   const updated = TextState.update(state, { charSpace: undefined });
-  expect(updated.charSpace).toBe(7);
+  expect(updated.charSpace).toBe(expectedCharSpace);
 });
 
 test("名前の更新は単一のフォント選択を置き換え、他の値を保持する", () => {

@@ -39,7 +39,11 @@ test.each<[string, PdfObject]>([
   ["null", { type: "null" }],
   [
     "string",
-    { type: "string", value: new Uint8Array([0x61]), encoding: "literal" },
+    {
+      type: "string",
+      value: new TextEncoder().encode("a"),
+      encoding: "literal",
+    },
   ],
   ["array", { type: "array", elements: [] }],
 ])("operand が %s のとき OPERATOR_OPERAND_TYPE_MISMATCH を返す", (typeName, operand) => {

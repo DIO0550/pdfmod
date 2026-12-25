@@ -2,6 +2,12 @@ import { expect, test } from "vitest";
 import { encryptionReader } from "../../__tests__/encryption.test.helpers";
 import { KeyLength, KeyLengths } from "../index";
 
+const belowMinimumBits = 32;
+const unalignedBits = 44;
+const aboveMaximumBits = 132;
+const aes256Bits = 256;
+const negativeBits = -8;
+
 test.each(
   Object.values(KeyLengths),
 )("暗号化辞書の鍵長%iビットを受理する", (bits) => {
@@ -23,7 +29,12 @@ test("暗号化辞書の鍵長を省略すると40ビットになる", () => {
 });
 
 test.each([
-  0, 32, 44, 132, 256, -8,
+  0,
+  belowMinimumBits,
+  unalignedBits,
+  aboveMaximumBits,
+  aes256Bits,
+  negativeBits,
 ])("暗号化辞書の不正な鍵長%iを位置付きで拒否する", (bits) => {
   const reader = encryptionReader(`/Length ${bits}`);
 

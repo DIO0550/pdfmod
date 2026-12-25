@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import { Predictor } from "../index";
 
 test("DecodeParms未指定はデフォルト値（Predictor=1,Colors=1,BitsPerComponent=8,Columns=1）を返す", () => {
@@ -47,7 +48,7 @@ test("DecodeParmsに一部キーのみ指定した場合は未指定分がデフ
 });
 
 test("未サポートのPredictor値（3〜9）はXREF_STREAM_INVALIDエラーになる", () => {
-  const data = new Uint8Array([0, 1, 2, 3]);
+  const data = readHexFixture("00010203");
   const result = Predictor.apply(data, {
     predictor: 5,
     colors: 1,
@@ -73,7 +74,7 @@ test("PNG予測子でデータ長がレコードサイズの倍数でない場�
 });
 
 test("PNG予測子で未知のタグバイトが現れた場合はXREF_STREAM_INVALIDエラーになる", () => {
-  const data = new Uint8Array([9, 1, 1, 1, 1]);
+  const data = readHexFixture("0901010101");
   const result = Predictor.apply(data, {
     predictor: 12,
     colors: 1,
@@ -86,7 +87,7 @@ test("PNG予測子で未知のタグバイトが現れた場合はXREF_STREAM_IN
 });
 
 test("TIFF予測子（Predictor=2）でBitsPerComponentが8以外の場合はXREF_STREAM_INVALIDエラーになる", () => {
-  const data = new Uint8Array([1, 2, 3, 4]);
+  const data = readHexFixture("01020304");
   const result = Predictor.apply(data, {
     predictor: 2,
     colors: 1,
@@ -99,7 +100,7 @@ test("TIFF予測子（Predictor=2）でBitsPerComponentが8以外の場合はXRE
 });
 
 test("TIFF予測子でデータ長が行バイト数の倍数でない場合はXREF_STREAM_INVALIDエラーになる", () => {
-  const data = new Uint8Array([1, 2, 3]);
+  const data = readHexFixture("010203");
   const result = Predictor.apply(data, {
     predictor: 2,
     colors: 1,

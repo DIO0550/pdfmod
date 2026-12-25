@@ -70,7 +70,9 @@ test("operand stack が空でも BT は成功し、空・同一参照のまま�
 });
 
 test("operand stack に余剰要素があっても BT は pop しない（depth 不変・同一参照）", () => {
-  const ctx = buildContext([real(1), real(2), real(3)]);
+  const numericOperand = 3;
+
+  const ctx = buildContext([real(1), real(2), real(numericOperand)]);
   const depthBefore = OperandStack.depth(ctx.operandStack);
 
   const result = btHandler(ctx);

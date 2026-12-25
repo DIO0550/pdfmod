@@ -24,21 +24,25 @@ const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
 };
 
 test("正値 '3 Ts' で rise が 3 に更新される", () => {
+  const expectedRise = 3;
+
   const context = buildContext([{ type: "integer", value: 3 }]);
   const result = tsHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.textState.rise).toBe(3);
+  expect(current.textState.rise).toBe(expectedRise);
 });
 
 test("負値 '-2 Ts' で rise が -2 に更新される", () => {
+  const expectedRise = -2;
+
   const context = buildContext([{ type: "integer", value: -2 }]);
   const result = tsHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.textState.rise).toBe(-2);
+  expect(current.textState.rise).toBe(expectedRise);
 });
 
 test("非0 の rise に '0 Ts' を適用すると 0 にリセットされる", () => {
@@ -57,12 +61,14 @@ test("非0 の rise に '0 Ts' を適用すると 0 にリセットされる", (
 });
 
 test("小数 '1.5 Ts'（real）で rise が 1.5 に更新される", () => {
+  const expectedRise = 1.5;
+
   const context = buildContext([{ type: "real", value: 1.5 }]);
   const result = tsHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.textState.rise).toBe(1.5);
+  expect(current.textState.rise).toBe(expectedRise);
 });
 
 test.each<[string, PdfObject, number]>([
@@ -82,6 +88,11 @@ test.each<[string, PdfObject, number]>([
 });
 
 test("rise 更新時、非デフォルト値の他フィールドは保持される", () => {
+  const expectedRise = 3;
+  const expectedCharSpace = 4;
+  const expectedWordSpace = 5;
+  const expectedLeading = 7;
+
   const seeded = GraphicsStateStack.create();
   const current = GraphicsStateStack.current(seeded);
   const seededTextState = TextState.update(current.textState, {
@@ -103,10 +114,10 @@ test("rise 更新時、非デフォルト値の他フィールドは保持され
   const after = GraphicsStateStack.current(
     result.value.graphicsStateStack,
   ).textState;
-  expect(after.rise).toBe(3);
-  expect(after.charSpace).toBe(4);
-  expect(after.wordSpace).toBe(5);
-  expect(after.leading).toBe(7);
+  expect(after.rise).toBe(expectedRise);
+  expect(after.charSpace).toBe(expectedCharSpace);
+  expect(after.wordSpace).toBe(expectedWordSpace);
+  expect(after.leading).toBe(expectedLeading);
 });
 
 test("成功時に operand が消費され depth が 0 になる", () => {

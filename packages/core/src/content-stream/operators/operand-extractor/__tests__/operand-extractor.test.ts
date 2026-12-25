@@ -6,11 +6,13 @@ import { OperandExtractor } from "../index";
 describe("OperandExtractor", () => {
   describe("popNumber", () => {
     it("integer または real の数値を pop して ok(数値) を返す", () => {
+      const expectedValue = 42;
+
       const stack = OperandStack.create();
       OperandStack.push(stack, { type: "integer", value: 42 });
       const result = OperandExtractor.popNumber(stack, "w");
       assert(result.ok);
-      expect(result.value).toBe(42);
+      expect(result.value).toBe(expectedValue);
       expect(OperandStack.depth(stack)).toBe(0);
     });
 
@@ -38,13 +40,18 @@ describe("OperandExtractor", () => {
 
   describe("popNumbers", () => {
     it("複数数値を pop して RPN 順序（逆順）に復元して返す", () => {
+      const operandCount = 3;
+      const firstOperand = 10;
+      const secondOperand = 20.5;
+      const thirdOperand = 30;
+
       const stack = OperandStack.create();
       OperandStack.push(stack, { type: "integer", value: 10 });
       OperandStack.push(stack, { type: "real", value: 20.5 });
       OperandStack.push(stack, { type: "integer", value: 30 });
-      const result = OperandExtractor.popNumbers(stack, "rg", 3);
+      const result = OperandExtractor.popNumbers(stack, "rg", operandCount);
       assert(result.ok);
-      expect(result.value).toEqual([10, 20.5, 30]);
+      expect(result.value).toEqual([firstOperand, secondOperand, thirdOperand]);
       expect(OperandStack.depth(stack)).toBe(0);
     });
 
@@ -58,12 +65,15 @@ describe("OperandExtractor", () => {
     });
 
     it("オペランド不足時は pop 成功数を actual に記録し部分消費のまま返す", () => {
+      const operandCount = 3;
+      const requiredOperands = 3;
+
       const stack = OperandStack.create();
       OperandStack.push(stack, { type: "integer", value: 1 });
-      const result = OperandExtractor.popNumbers(stack, "rg", 3);
+      const result = OperandExtractor.popNumbers(stack, "rg", operandCount);
       assert(!result.ok);
       assert(result.error.code === "OPERATOR_OPERAND_MISSING");
-      expect(result.error.required).toBe(3);
+      expect(result.error.required).toBe(requiredOperands);
       expect(result.error.actual).toBe(1);
       expect(OperandStack.depth(stack)).toBe(0);
     });
@@ -96,7 +106,7 @@ describe("OperandExtractor", () => {
       const stack = OperandStack.create();
       const strObj: PdfObject = {
         type: "string",
-        value: new Uint8Array([65, 66]),
+        value: new TextEncoder().encode("AB"),
         encoding: "literal",
       };
       OperandStack.push(stack, strObj);

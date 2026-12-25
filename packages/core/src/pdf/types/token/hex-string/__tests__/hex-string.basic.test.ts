@@ -14,7 +14,7 @@ test("偶数桁 hex を decode して PdfString(encoding:'hex') を返す", () =
   assert(result.value.some);
   expect(result.value.value).toEqual({
     type: "string",
-    value: new Uint8Array([0x48, 0x65, 0x6c, 0x6c, 0x6f]),
+    value: new TextEncoder().encode("Hello"),
     encoding: "hex",
   });
 });
@@ -30,7 +30,7 @@ test("奇数桁 hex は末尾 0 補完で decode される", () => {
   assert(result.value.some);
   expect(result.value.value).toEqual({
     type: "string",
-    value: new Uint8Array([0x41, 0x40]),
+    value: new TextEncoder().encode("A@"),
     encoding: "hex",
   });
 });
@@ -52,14 +52,17 @@ test("空文字列を空のバイト列として decode する", () => {
 });
 
 test("非 hex 文字を含むと OBJECT_PARSE_UNEXPECTED_TOKEN と decoded.error を返す", () => {
+  const hexStringOffset = 5;
+  const expectedOffset = 5;
+
   const token: TokenHexString = {
     type: TokenType.HexString,
     value: "ZZ",
-    offset: ByteOffset.of(5),
+    offset: ByteOffset.of(hexStringOffset),
   };
   const result = TokenHexString.toPdfValue(token);
   assert(!result.ok);
   assert(result.error.code === "OBJECT_PARSE_UNEXPECTED_TOKEN");
   expect(result.error.message).toBe('Invalid hex digits in hex string: "ZZ"');
-  expect(result.error.offset).toBe(5);
+  expect(result.error.offset).toBe(expectedOffset);
 });

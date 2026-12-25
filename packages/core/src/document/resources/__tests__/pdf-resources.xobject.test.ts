@@ -1,4 +1,8 @@
 import { assert, expect, test } from "vitest";
+import {
+  boxCoordinates,
+  matrixElements,
+} from "../../../__tests__/geometry/index";
 import { ContentStreamTokenizer } from "../../../content-stream/tokenizer/index";
 import { TokenType } from "../../../pdf/types/index";
 import { none, some } from "../../../utils/option/index";
@@ -23,6 +27,9 @@ function setupXObject(
 }
 
 test("Do の名前から画像の属性と未復号バイトを取得する", async () => {
+  const presentValue = 12;
+  const presentValue2 = 8;
+
   const { resources, resolveRef } = setupXObject(
     "/Subtype /Image /Width 3 0 R /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter [/ASCII85Decode /DCTDecode] /SMask 4 0 R /Mask [0 0 0 0 0 0]",
     ["12", stream("/Subtype /Image")],
@@ -45,9 +52,9 @@ test("Do の名前から画像の属性と未復号バイトを取得する", as
   assert(result.ok && result.value.some);
   const image = result.value.value;
   assert(image.subtype === "Image");
-  expect(image.width).toEqual(some(12));
+  expect(image.width).toEqual(some(presentValue));
   expect(image.height).toEqual(some(2));
-  expect(image.bitsPerComponent).toEqual(some(8));
+  expect(image.bitsPerComponent).toEqual(some(presentValue2));
   expect(image.colorSpace).toEqual(some({ type: "name", value: "DeviceRGB" }));
   expect(image.filter).toMatchObject({
     some: true,
@@ -84,8 +91,8 @@ test("Form は境界・変換・固有のリソース辞書を持つ", async () 
   assert(result.ok && result.value.some);
   const form = result.value.value;
   assert(form.subtype === "Form");
-  expect(form.bbox).toEqual(some([-1, 0, 8, 9]));
-  expect(form.matrix).toEqual([1, 0, 0, 2, 3.5, 4]);
+  expect(form.bbox).toEqual(some(boxCoordinates({ x1: -1, x2: 8, y2: 9 })));
+  expect(form.matrix).toEqual(matrixElements({ d: 2, tx: 3.5, ty: 4 }));
   assert(form.resources.some);
   expect(form.resources.value.entries.has("Font")).toBe(true);
 });
@@ -170,10 +177,12 @@ test.each([
   const form = result.value.value;
   assert(form.subtype === "Form");
   expect(form.matrix).toEqual([1, 0, 0, 1, 0, 0]);
-  expect(form.bbox).toEqual(some([0, 0, 40, 20]));
+  expect(form.bbox).toEqual(some(boxCoordinates({ x2: 40, y2: 20 })));
 });
 
 test("先行オブジェクトに日本語があっても xref から画像に到達する", async () => {
+  const presentValue = 12;
+
   const { resources, resolveRef } = setupResources({
     resources: "<< /XObject 2 0 R >>",
     objects: [
@@ -188,5 +197,5 @@ test("先行オブジェクトに日本語があっても xref から画像に�
   assert(result.ok && result.value.some);
   const image = result.value.value;
   assert(image.subtype === "Image");
-  expect(image.width).toEqual(some(12));
+  expect(image.width).toEqual(some(presentValue));
 });

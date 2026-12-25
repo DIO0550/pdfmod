@@ -27,18 +27,22 @@ test.each([
   parent,
   expected,
 }) => {
+  const objectNumber = 5;
+
   const source = makeCollectionSource([
     { objectNumber: 10, extendsRef: { objectNumber: 20 }, objects: child },
     { objectNumber: 20, objects: parent },
   ]);
   const storeResult = ObjectStore.create(source);
   assert(storeResult.ok);
-  const result = await storeResult.value.get(makeRef(5));
+  const result = await storeResult.value.get(makeRef(objectNumber));
   assert(result.ok);
   expect(result.value).toEqual({ type: "boolean", value: expected });
 });
 
 test("複数の親を辿って祖父ObjStmの対象番号を解決する", async () => {
+  const objectNumber = 5;
+
   const source = makeCollectionSource([
     { objectNumber: 10, extendsRef: { objectNumber: 20 } },
     { objectNumber: 20, extendsRef: { objectNumber: 30 } },
@@ -46,12 +50,14 @@ test("複数の親を辿って祖父ObjStmの対象番号を解決する", async
   ]);
   const storeResult = ObjectStore.create(source);
   assert(storeResult.ok);
-  const result = await storeResult.value.get(makeRef(5));
+  const result = await storeResult.value.get(makeRef(objectNumber));
   assert(result.ok);
   expect(result.value).toEqual({ type: "integer", value: 42 });
 });
 
 test("親同士で対象番号が重複すれば子に近い親の値を解決する", async () => {
+  const objectNumber = 5;
+
   const source = makeCollectionSource([
     { objectNumber: 10, extendsRef: { objectNumber: 20 } },
     {
@@ -63,12 +69,14 @@ test("親同士で対象番号が重複すれば子に近い親の値を解決�
   ]);
   const storeResult = ObjectStore.create(source);
   assert(storeResult.ok);
-  const result = await storeResult.value.get(makeRef(5));
+  const result = await storeResult.value.get(makeRef(objectNumber));
   assert(result.ok);
   expect(result.value).toEqual({ type: "boolean", value: true });
 });
 
 test("Extendsの親参照はxrefと一致する非ゼロ世代も解決する", async () => {
+  const objectNumber = 5;
+
   const source = makeCollectionSource([
     { objectNumber: 10, extendsRef: { objectNumber: 20, generationNumber: 7 } },
     {
@@ -79,19 +87,21 @@ test("Extendsの親参照はxrefと一致する非ゼロ世代も解決する", 
   ]);
   const storeResult = ObjectStore.create(source);
   assert(storeResult.ok);
-  const result = await storeResult.value.get(makeRef(5));
+  const result = await storeResult.value.get(makeRef(objectNumber));
   assert(result.ok);
   expect(result.value).toEqual({ type: "boolean", value: false });
 });
 
 test("全チェーンに対象番号がなければオブジェクト解決はエラーになる", async () => {
+  const objectNumber = 5;
+
   const source = makeCollectionSource([
     { objectNumber: 10, extendsRef: { objectNumber: 20 } },
     { objectNumber: 20, objects: [{ objectNumber: 7, body: "true" }] },
   ]);
   const storeResult = ObjectStore.create(source);
   assert(storeResult.ok);
-  const result = await storeResult.value.get(makeRef(5));
+  const result = await storeResult.value.get(makeRef(objectNumber));
   assert(!result.ok);
   expect(result.error.code).toBe("OBJECT_STREAM_INVALID");
   expect(result.error.message).toContain("does not contain object 5");

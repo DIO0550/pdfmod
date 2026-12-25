@@ -11,6 +11,8 @@ const indirectLen: StreamLength = {
 };
 
 test("kind='direct' は resolver を呼ばず値を返す", async () => {
+  const expectedValue = 42;
+
   let called = false;
   const resolver: ResolveRef = () => {
     called = true;
@@ -24,11 +26,13 @@ test("kind='direct' は resolver を呼ばず値を返す", async () => {
     resolver,
   );
   assert(result.ok);
-  expect(result.value).toBe(42);
+  expect(result.value).toBe(expectedValue);
   expect(called).toBe(false);
 });
 
 test("kind='indirect' で resolver が integer を返すときその値を返す", async () => {
+  const expectedValue = 77;
+
   const resolver: ResolveRef = () =>
     Promise.resolve(ok({ type: "integer", value: 77 }));
   const result = await StreamObject.resolveLength(
@@ -38,7 +42,7 @@ test("kind='indirect' で resolver が integer を返すときその値を返す
     resolver,
   );
   assert(result.ok);
-  expect(result.value).toBe(77);
+  expect(result.value).toBe(expectedValue);
 });
 
 test("kind='indirect' で resolver 未提供のときエラー", async () => {

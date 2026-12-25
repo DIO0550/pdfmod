@@ -10,6 +10,9 @@ import { OperandStack } from "../../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../../operator-registry/index";
 import { tlHandler } from "../index";
 
+const fractionalLeading = 1.5;
+const negativeLeading = -2.5;
+
 const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
   const operandStack = OperandStack.create();
   for (const operand of operands) {
@@ -24,12 +27,14 @@ const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
 };
 
 test("'14 TL' で leading が 14 に更新される", () => {
+  const expectedLeading = 14;
+
   const context = buildContext([{ type: "integer", value: 14 }]);
   const result = tlHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.textState.leading).toBe(14);
+  expect(current.textState.leading).toBe(expectedLeading);
 });
 
 test("非0 の leading に '0 TL' を適用すると 0 にリセットされる", () => {
@@ -48,8 +53,8 @@ test("非0 の leading に '0 TL' を適用すると 0 にリセットされる"
 });
 
 test.each<[string, PdfObject, number]>([
-  ["小数", { type: "real", value: 1.5 }, 1.5],
-  ["負値", { type: "real", value: -2.5 }, -2.5],
+  ["小数", { type: "real", value: 1.5 }, fractionalLeading],
+  ["負値", { type: "real", value: -2.5 }, negativeLeading],
   ["NaN", { type: "real", value: Number.NaN }, Number.NaN],
   [
     "Infinity",
@@ -66,6 +71,10 @@ test.each<[string, PdfObject, number]>([
 });
 
 test("leading 更新時、非デフォルト値の他フィールドは保持される", () => {
+  const expectedLeading = 3;
+  const expectedCharSpace = 5;
+  const expectedWordSpace = 7;
+
   const seeded = GraphicsStateStack.create();
   const current = GraphicsStateStack.current(seeded);
   const seededTextState = TextState.update(current.textState, {
@@ -86,9 +95,9 @@ test("leading 更新時、非デフォルト値の他フィールドは保持さ
   const after = GraphicsStateStack.current(
     result.value.graphicsStateStack,
   ).textState;
-  expect(after.leading).toBe(3);
-  expect(after.charSpace).toBe(5);
-  expect(after.wordSpace).toBe(7);
+  expect(after.leading).toBe(expectedLeading);
+  expect(after.charSpace).toBe(expectedCharSpace);
+  expect(after.wordSpace).toBe(expectedWordSpace);
 });
 
 test("成功時に operand が消費され depth が 0 になる", () => {

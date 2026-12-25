@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import {
   GraphicsState,
   GraphicsStateStack,
@@ -23,7 +24,9 @@ const buildContext = (): OperatorHandlerContext => {
 
 // inactive (active=false) かつ matrix が非 identity の textObject を持つ context。
 // ガードを通らず end() が誤って呼ばれた場合に matrix が identity へ潰れることを検出するための fixture。
-const NON_IDENTITY_MATRIX = Matrix.create(2, 0, 0, 2, 10, 20);
+const NON_IDENTITY_MATRIX = Matrix.create(
+  ...matrixElements({ a: 2, d: 2, tx: 10, ty: 20 }),
+);
 const buildInactiveNonIdentityContext = (): OperatorHandlerContext => {
   const operandStack = OperandStack.create();
   const inactiveNonIdentity = {

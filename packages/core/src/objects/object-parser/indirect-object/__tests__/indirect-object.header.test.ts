@@ -9,9 +9,11 @@ const btOf = (s: string): BufferedTokenizer =>
   new BufferedTokenizer(new Tokenizer(enc(s)));
 
 test("正常な N G obj ヘッダから objectNumber と generationNumber が返る", () => {
+  const expectedObjectNumber = 10;
+
   const result = IndirectObject.parseHeader(btOf("10 0 obj"), ByteOffset.of(0));
   assert(result.ok);
-  expect(result.value.objectNumber).toBe(10);
+  expect(result.value.objectNumber).toBe(expectedObjectNumber);
   expect(result.value.generationNumber).toBe(0);
 });
 

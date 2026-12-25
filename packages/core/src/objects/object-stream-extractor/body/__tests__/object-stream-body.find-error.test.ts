@@ -60,11 +60,14 @@ test.each([
   code,
   message,
 }) => {
+  const objectNumber = 15;
+  const objectNumber2 = 10;
+
   const stream = makeRawObjStm({ header, body, n });
   const result = await ObjectStreamBody.find({
     stream,
-    streamObjNum: ObjectNumber.of(15),
-    targetObjNum: ObjectNumber.of(10),
+    streamObjNum: ObjectNumber.of(objectNumber),
+    targetObjNum: ObjectNumber.of(objectNumber2),
   });
   assert(!result.ok);
   expect(result.error.code).toBe(code);
@@ -72,6 +75,9 @@ test.each([
 });
 
 test("対象が不在でも全Nペアのヘッダが壊れていればエラーになる", async () => {
+  const objectNumber = 15;
+  const objectNumber2 = 12;
+
   const stream = makeRawObjStm({
     header: "10 0 11 x ",
     body: "true false",
@@ -79,8 +85,8 @@ test("対象が不在でも全Nペアのヘッダが壊れていればエラー�
   });
   const result = await ObjectStreamBody.find({
     stream,
-    streamObjNum: ObjectNumber.of(15),
-    targetObjNum: ObjectNumber.of(12),
+    streamObjNum: ObjectNumber.of(objectNumber),
+    targetObjNum: ObjectNumber.of(objectNumber2),
   });
   assert(!result.ok);
   expect(result.error.code).toBe("OBJECT_STREAM_HEADER_INVALID");
@@ -103,11 +109,14 @@ test.each([
   code,
   message,
 }) => {
+  const objectNumber = 15;
+  const objectNumber2 = 10;
+
   const stream = makeRawObjStm({ header: "10 0 ", body, n: 1 });
   const result = await ObjectStreamBody.find({
     stream,
-    streamObjNum: ObjectNumber.of(15),
-    targetObjNum: ObjectNumber.of(10),
+    streamObjNum: ObjectNumber.of(objectNumber),
+    targetObjNum: ObjectNumber.of(objectNumber2),
   });
   assert(!result.ok);
   expect(result.error.code).toBe(code);

@@ -1,5 +1,5 @@
 import { assert, expect, test } from "vitest";
-import { readHexFixture } from "../../../__tests__/fixtures/index";
+import { readHexFixture } from "../../../../../../__tests__/fixtures/index";
 import { AesKeySchedule } from "../../key-schedule/index";
 import { AesBlock } from "../index";
 

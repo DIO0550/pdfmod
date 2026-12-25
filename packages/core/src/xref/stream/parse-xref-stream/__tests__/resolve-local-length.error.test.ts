@@ -8,11 +8,13 @@ function encode(s: string): Uint8Array {
 }
 
 test("参照先オブジェクトがデータ内に存在しない場合にエラーを返す", async () => {
+  const objectNumber = 99;
+
   const data = encode("1 0 obj\n42\nendobj\n");
 
   const result = await resolveLocalLength(
     data,
-    ObjectNumber.of(99),
+    ObjectNumber.of(objectNumber),
     GenerationNumber.of(0),
   );
 
@@ -23,11 +25,13 @@ test("参照先オブジェクトがデータ内に存在しない場合にエ�
 });
 
 test("参照先オブジェクトのパースに失敗する場合にエラーを返す", async () => {
+  const objectNumber = 10;
+
   const data = encode("10 0 obj\n<<<\nendobj\n");
 
   const result = await resolveLocalLength(
     data,
-    ObjectNumber.of(10),
+    ObjectNumber.of(objectNumber),
     GenerationNumber.of(0),
   );
 
@@ -52,11 +56,13 @@ test("空の Uint8Array でスキャンした場合にエラーを返す", async
 });
 
 test("類似パターンがあるが token boundary で区切られていない場合にマッチしない", async () => {
+  const objectNumber = 50;
+
   const data = encode("150 0 obj\n42\nendobj\n");
 
   const result = await resolveLocalLength(
     data,
-    ObjectNumber.of(50),
+    ObjectNumber.of(objectNumber),
     GenerationNumber.of(0),
   );
 
@@ -65,11 +71,13 @@ test("類似パターンがあるが token boundary で区切られていない�
 });
 
 test("コメント内の N G obj パターンにマッチしない", async () => {
+  const objectNumber = 5;
+
   const data = encode("% 5 0 obj\n");
 
   const result = await resolveLocalLength(
     data,
-    ObjectNumber.of(5),
+    ObjectNumber.of(objectNumber),
     GenerationNumber.of(0),
   );
 

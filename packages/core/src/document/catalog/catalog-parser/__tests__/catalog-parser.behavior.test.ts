@@ -16,6 +16,9 @@ import {
   pdfVersion,
 } from "./catalog-parser.test.helpers";
 
+const caseObjectNumber = 1.5;
+const caseGenerationNumber = 1.5;
+
 const validPagesRef: PdfValue = {
   type: "indirect-ref",
   objectNumber: 2,
@@ -90,7 +93,7 @@ test.each([
   -1,
   0,
   Number.NaN,
-  1.5,
+  caseObjectNumber,
 ])("/Pages.objectNumber が非正の safe int (%s) で PAGES_NOT_FOUND", async (objectNumber) => {
   const entries = makeCatalogEntries({
     type: validCatalogName,
@@ -110,7 +113,7 @@ test.each([
 test.each([
   -1,
   Number.NaN,
-  1.5,
+  caseGenerationNumber,
 ])("/Pages.generationNumber が非 safe int (%s) で PAGES_NOT_FOUND", async (generationNumber) => {
   const entries = makeCatalogEntries({
     type: validCatalogName,

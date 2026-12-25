@@ -6,6 +6,10 @@ import { ByteOffset } from "../../../../pdf/types/byte-offset/index";
 import type { PdfValue } from "../../../../pdf/types/index";
 import { trailerDictBuilder } from "../index";
 
+const rootOffsetBytes = 42;
+const sizeOffsetBytes = 77;
+const caseInvalid = 1.5;
+
 const validRoot: PdfValue = {
   type: "indirect-ref",
   objectNumber: 1,
@@ -13,8 +17,8 @@ const validRoot: PdfValue = {
 };
 const validSize: PdfValue = { type: "integer", value: 10 };
 
-const ROOT_OFFSET = ByteOffset.of(42);
-const SIZE_OFFSET = ByteOffset.of(77);
+const ROOT_OFFSET = ByteOffset.of(rootOffsetBytes);
+const SIZE_OFFSET = ByteOffset.of(sizeOffsetBytes);
 
 test("/Root 未設定の場合に ROOT_NOT_FOUND を offset なしで返す", () => {
   // 異常系: !_root 分岐。この err だけ offset フィールドを持たない非対称を固定する
@@ -69,7 +73,7 @@ test("/Root の objectNumber が NaN の場合に ROOT_NOT_FOUND と offset を�
 
 test.each([
   -1,
-  1.5,
+  caseInvalid,
   Infinity,
   -Infinity,
   Number.MAX_SAFE_INTEGER + 1,

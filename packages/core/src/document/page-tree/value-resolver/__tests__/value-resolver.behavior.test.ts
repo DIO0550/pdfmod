@@ -57,11 +57,13 @@ test("ValueResolver.value は直値をそのまま返し resolveRef を呼ばな
 });
 
 test("ValueResolver.value は値自体の間接参照を 1 段解決する", async () => {
+  const objectNumber = 10;
+
   const warnings: PdfWarning[] = [];
   const target: PdfValue = { type: "array", elements: LETTER_ELEMENTS };
   const resolver = okResolver(new Map<string, PdfObject>([["10-0", target]]));
   const got = await ValueResolver.value(
-    indirectRefValue(10, 0),
+    indirectRefValue(objectNumber, 0),
     makeCtx(warnings, resolver),
   );
   expect(got).toEqual({ some: true, value: target });
@@ -69,6 +71,8 @@ test("ValueResolver.value は値自体の間接参照を 1 段解決する", asy
 });
 
 test("ValueResolver.valueWithElements は配列要素の間接参照を解決する", async () => {
+  const objectNumber = 11;
+
   const warnings: PdfWarning[] = [];
   const resolver = okResolver(
     new Map<string, PdfObject>([["11-0", { type: "integer", value: 612 }]]),
@@ -78,7 +82,7 @@ test("ValueResolver.valueWithElements は配列要素の間接参照を解決す
     elements: [
       { type: "integer", value: 0 },
       { type: "integer", value: 0 },
-      indirectRefValue(11, 0),
+      indirectRefValue(objectNumber, 0),
       { type: "integer", value: 792 },
     ],
   };
@@ -94,11 +98,13 @@ test("ValueResolver.valueWithElements は配列要素の間接参照を解決す
 });
 
 test("ValueResolver.value は配列要素の間接参照を解決しない", async () => {
+  const objectNumber = 3;
+
   const warnings: PdfWarning[] = [];
   const resolver = okResolver(new Map());
   const value: PdfValue = {
     type: "array",
-    elements: [indirectRefValue(3, 0)],
+    elements: [indirectRefValue(objectNumber, 0)],
   };
   const got = await ValueResolver.value(
     value,
@@ -109,6 +115,9 @@ test("ValueResolver.value は配列要素の間接参照を解決しない", asy
 });
 
 test("ValueResolver.valueWithElements は値の参照を解決した先の配列要素も解決する", async () => {
+  const objectNumber = 11;
+  const objectNumber2 = 10;
+
   const warnings: PdfWarning[] = [];
   const resolver = okResolver(
     new Map<string, PdfObject>([
@@ -119,7 +128,7 @@ test("ValueResolver.valueWithElements は値の参照を解決した先の配列
           elements: [
             { type: "integer", value: 0 },
             { type: "integer", value: 0 },
-            indirectRefValue(11, 0),
+            indirectRefValue(objectNumber, 0),
             { type: "integer", value: 792 },
           ],
         },
@@ -128,7 +137,7 @@ test("ValueResolver.valueWithElements は値の参照を解決した先の配列
     ]),
   );
   const got = await ValueResolver.valueWithElements(
-    indirectRefValue(10, 0),
+    indirectRefValue(objectNumber2, 0),
     makeCtx(warnings, resolver),
   );
   expect(got).toEqual({
@@ -152,10 +161,12 @@ test("ValueResolver.valueWithElements は参照要素を含まない配列を再
 });
 
 test("ValueResolver.value は resolveRef が Err のとき None + cause 付き警告", async () => {
+  const objectNumber = 10;
+
   const warnings: PdfWarning[] = [];
   const resolver = okResolver(new Map());
   const got = await ValueResolver.value(
-    indirectRefValue(10, 0),
+    indirectRefValue(objectNumber, 0),
     makeCtx(warnings, resolver),
   );
   expect(got).toEqual({ some: false });
@@ -169,10 +180,12 @@ test("ValueResolver.value は resolveRef が Err のとき None + cause 付き�
 });
 
 test("ValueResolver.value は世代番号が不正な間接参照で None + 警告", async () => {
+  const objectNumber = 10;
+
   const warnings: PdfWarning[] = [];
   const resolver = okResolver(new Map());
   const got = await ValueResolver.value(
-    indirectRefValue(10, -1),
+    indirectRefValue(objectNumber, -1),
     makeCtx(warnings, resolver),
   );
   expect(got).toEqual({ some: false });
@@ -187,6 +200,8 @@ test("ValueResolver.value は世代番号が不正な間接参照で None + 警�
 });
 
 test("ValueResolver.value は解決先が stream のとき None + 警告", async () => {
+  const objectNumber = 10;
+
   const warnings: PdfWarning[] = [];
   const resolver = okResolver(
     new Map<string, PdfObject>([
@@ -201,7 +216,7 @@ test("ValueResolver.value は解決先が stream のとき None + 警告", async
     ]),
   );
   const got = await ValueResolver.value(
-    indirectRefValue(10, 0),
+    indirectRefValue(objectNumber, 0),
     makeCtx(warnings, resolver),
   );
   expect(got).toEqual({ some: false });
@@ -215,9 +230,11 @@ test("ValueResolver.value は解決先が stream のとき None + 警告", async
 });
 
 test("ValueResolver.valueWithElements は解決できない要素を元の参照のまま残し警告を 1 件積む", async () => {
+  const objectNumber = 99;
+
   const warnings: PdfWarning[] = [];
   const resolver = okResolver(new Map());
-  const failing = indirectRefValue(99, 0);
+  const failing = indirectRefValue(objectNumber, 0);
   const value: PdfValue = {
     type: "array",
     elements: [
@@ -248,11 +265,14 @@ test("ValueResolver.valueWithElements は解決できない要素を元の参照
 });
 
 test("ValueResolver.value は解決先がさらに間接参照でも 1 段しか解決しない", async () => {
+  const objectNumber = 11;
+  const objectNumber2 = 10;
+
   const warnings: PdfWarning[] = [];
-  const inner = indirectRefValue(11, 0);
+  const inner = indirectRefValue(objectNumber, 0);
   const resolver = okResolver(new Map<string, PdfObject>([["10-0", inner]]));
   const got = await ValueResolver.value(
-    indirectRefValue(10, 0),
+    indirectRefValue(objectNumber2, 0),
     makeCtx(warnings, resolver),
   );
   expect(got).toEqual({ some: true, value: inner });
@@ -260,10 +280,12 @@ test("ValueResolver.value は解決先がさらに間接参照でも 1 段しか
 });
 
 test("ValueResolver は文脈で指定された警告コードで警告を積む", async () => {
+  const objectNumber = 10;
+
   const warnings: PdfWarning[] = [];
   const resolver = okResolver(new Map());
   await ValueResolver.value(
-    indirectRefValue(10, 0),
+    indirectRefValue(objectNumber, 0),
     makeCtx(warnings, resolver, "Resources", "RESOURCES_RESOLVE_FAILED"),
   );
   expect(warnings).toEqual([

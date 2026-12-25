@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import { flatMap } from "../../../../../utils/result/index";
 import {
   GraphicsStateStack,
@@ -43,6 +44,9 @@ const execute = (
 };
 
 test("TJ: barrel が TJ を登録し stream 内の配列リテラル `[...]` を tjArrayHandler が消費し textMatrix を水平移動する", () => {
+  const expectedF = 720;
+  const expectedE = 71.52;
+
   // シナリオ 1: stream に配列リテラル `[(H) 40 (ello)]` を直接含める。
   // interpreter が `[ ... ]` を PdfArray として組み立てるため、
   // initialContext で operand を事前 push する必要はない。
@@ -73,11 +77,13 @@ test("TJ: barrel が TJ を登録し stream 内の配列リテラル `[...]` を
   expect(b).toBe(0);
   expect(c).toBe(0);
   expect(d).toBe(1);
-  expect(f).toBe(720);
-  expect(e).toBeCloseTo(71.52);
+  expect(f).toBe(expectedF);
+  expect(e).toBeCloseTo(expectedE);
 });
 
 test("': BT 14 TL (Hi) ' で改行 (leading=14) が発生する", () => {
+  const expectedLeading = 14;
+
   // シナリオ 2: ' は (Hi) の描画 + T* 相当の改行を発生させる。
   // ET なし → textLineMatrix の最終状態を観測する。
   const executed = execute("BT 14 TL (Hi) '");
@@ -90,15 +96,17 @@ test("': BT 14 TL (Hi) ' で改行 (leading=14) が発生する", () => {
   // textMatrix も同じ位置（' の Tj は文字列描画のみで matrix を動かさず、
   // 続く T* 相当処理が textMatrix = textLineMatrix とする既存仕様）。
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
-  expect(current.textState.leading).toBe(14);
+  expect(current.textState.leading).toBe(expectedLeading);
 });
 
 test('": BT 14 TL 2 1 (Hi) " で wordSpace=2 / charSpace=1 を設定し改行する', () => {
+  const expectedLeading = 14;
+
   // シナリオ 3: " は aw=2, ac=1, string の 3 operand で wordSpace / charSpace を更新し
   // ' 相当の (Hi) + 改行を発生させる。ET なしで最終 textState / textLineMatrix を観測。
   const executed = execute('BT 14 TL 2 1 (Hi) "');
@@ -109,10 +117,10 @@ test('": BT 14 TL 2 1 (Hi) " で wordSpace=2 / charSpace=1 を設定し改行す
   );
   expect(current.textState.wordSpace).toBe(2);
   expect(current.textState.charSpace).toBe(1);
-  expect(current.textState.leading).toBe(14);
+  expect(current.textState.leading).toBe(expectedLeading);
   // " の改行 (T* 相当) で textLineMatrix.f = -14。
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
 });
 

@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import {
   DashPattern,
   GraphicsState,
@@ -24,7 +25,9 @@ test("barrel 経由で `1 0 0 1 100 200 cm 2 w` を実行すると CTM と lineW
   const current = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(current.ctm).toEqual(Matrix.create(1, 0, 0, 1, 100, 200));
+  expect(current.ctm).toEqual(
+    Matrix.create(...matrixElements({ tx: 100, ty: 200 })),
+  );
   expect(current.lineWidth).toBe(2);
 });
 
@@ -61,6 +64,9 @@ test("3 段ネスト `q 2 w q 3 w q 4 w Q Q Q` で初期状態に復帰する", 
 });
 
 test("barrel 経由で `[3 2] 11 d` を実行すると dashPattern が更新される", () => {
+  const dashLength = 3;
+  const phase = 11;
+
   const registered = registerGraphicsStateOperators(OperatorRegistry.create());
   assert(registered.ok);
 
@@ -73,7 +79,9 @@ test("barrel 経由で `[3 2] 11 d` を実行すると dashPattern が更新さ�
   const current = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(current.dashPattern).toEqual(DashPattern.create([3, 2], 11));
+  expect(current.dashPattern).toEqual(
+    DashPattern.create([dashLength, 2], phase),
+  );
 });
 
 test("unbalanced Q を interpreter 経由で実行しても ok で継続する", () => {
@@ -93,6 +101,8 @@ test("unbalanced Q を interpreter 経由で実行しても ok で継続する",
 });
 
 test("barrel 経由で `/AbsoluteColorimetric ri 0.5 i` を実行すると renderingIntent と flatness が更新される", () => {
+  const expectedFlatness = 0.5;
+
   const registered = registerGraphicsStateOperators(OperatorRegistry.create());
   assert(registered.ok);
 
@@ -106,5 +116,5 @@ test("barrel 経由で `/AbsoluteColorimetric ri 0.5 i` を実行すると rende
     result.value.context.graphicsStateStack,
   );
   expect(current.renderingIntent).toBe("AbsoluteColorimetric");
-  expect(current.flatness).toBe(0.5);
+  expect(current.flatness).toBe(expectedFlatness);
 });

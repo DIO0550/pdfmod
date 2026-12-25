@@ -3,9 +3,17 @@
 // 必須フィールドの異常系は validation、境界値は boundary を参照。
 
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import { ByteOffset } from "../../../../pdf/types/byte-offset/index";
 import type { PdfValue } from "../../../../pdf/types/index";
 import { trailerDictBuilder } from "../index";
+
+const prevOffsetBytes = 55;
+const xrefStmOffsetBytes = 66;
+const infoOffsetBytes = 77;
+const idOffsetBytes = 88;
+const encryptOffsetBytes = 99;
+const caseInvalid = 1.5;
 
 const validRoot: PdfValue = {
   type: "indirect-ref",
@@ -15,11 +23,11 @@ const validRoot: PdfValue = {
 const validSize: PdfValue = { type: "integer", value: 10 };
 
 // フィールドごとに別の offset を渡し、どのフィールドの offset が伝播したかを識別する
-const PREV_OFFSET = ByteOffset.of(55);
-const XREF_STM_OFFSET = ByteOffset.of(66);
-const INFO_OFFSET = ByteOffset.of(77);
-const ID_OFFSET = ByteOffset.of(88);
-const ENCRYPT_OFFSET = ByteOffset.of(99);
+const PREV_OFFSET = ByteOffset.of(prevOffsetBytes);
+const XREF_STM_OFFSET = ByteOffset.of(xrefStmOffsetBytes);
+const INFO_OFFSET = ByteOffset.of(infoOffsetBytes);
+const ID_OFFSET = ByteOffset.of(idOffsetBytes);
+const ENCRYPT_OFFSET = ByteOffset.of(encryptOffsetBytes);
 
 test("/Prev が real 型で値が非負 safe integer（10）の場合に TRAILER_DICT_INVALID と offset を返す", () => {
   // 異常系: `/Prev 10.0`。短絡評価の第 1 項 `_prev.type !== "integer"` を単独で踏む
@@ -163,7 +171,7 @@ test("/Info の objectNumber が NaN の場合に TRAILER_DICT_INVALID と offse
 
 test.each([
   -1,
-  1.5,
+  caseInvalid,
   Infinity,
   -Infinity,
   Number.MAX_SAFE_INTEGER + 1,
@@ -248,7 +256,7 @@ test("/ID の要素数が 3 の場合に TRAILER_DICT_INVALID と offset を返�
         elements: [
           { type: "string", value: new Uint8Array([0x01]), encoding: "hex" },
           { type: "string", value: new Uint8Array([0x02]), encoding: "hex" },
-          { type: "string", value: new Uint8Array([0x03]), encoding: "hex" },
+          { type: "string", value: readHexFixture("03"), encoding: "hex" },
         ],
       },
       ID_OFFSET,
@@ -361,7 +369,7 @@ test("/Encrypt の objectNumber が NaN の場合に TRAILER_DICT_INVALID と of
 
 test.each([
   -1,
-  1.5,
+  caseInvalid,
   Infinity,
   -Infinity,
   Number.MAX_SAFE_INTEGER + 1,

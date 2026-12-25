@@ -1,9 +1,12 @@
 import { assert, expect, test } from "vitest";
+import { boxCoordinates } from "../../../__tests__/geometry/index";
 import { PdfDocument } from "../../pdf-document";
 import {
   buildMinimalSinglePagePdf,
   withLeadingJunk,
 } from "./pdf-document.test.helpers";
+
+const fractionalIndex = 1.5;
 
 test.each([
   { label: "負のインデックス", getIndex: () => -1 },
@@ -11,7 +14,7 @@ test.each([
     label: "ページ数以上のインデックス",
     getIndex: (document: PdfDocument) => document.pageCount,
   },
-  { label: "整数でないインデックス", getIndex: () => 1.5 },
+  { label: "整数でないインデックス", getIndex: () => fractionalIndex },
   { label: "NaN", getIndex: () => Number.NaN },
 ])("getPage($label) は None を返す", async ({ getIndex }) => {
   const result = await PdfDocument.load(buildMinimalSinglePagePdf());
@@ -58,17 +61,19 @@ test("最小の前置ゴミ（1バイト）が付加されたPDFが正常に読�
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("走査上限直前（1019バイト: %PDF- が1019バイト目）の前置ゴミが付加されたPDFが正常に読み込めること", async () => {
+  const prefixLength = 1019;
+
   const pdf = buildMinimalSinglePagePdf();
-  const withJunk = withLeadingJunk(1019, pdf);
+  const withJunk = withLeadingJunk(prefixLength, pdf);
   const result = await PdfDocument.load(withJunk);
 
   assert(result.ok);
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });

@@ -209,27 +209,35 @@ test("Filter entry に DictBegin / DictEnd token が含まれても再帰せず�
 });
 
 test("ColorSpace entry value 先頭 (idx=0) で置換された Name の offset が元 token から継承される", () => {
+  const nameOffset = 17;
+  const byteOffset = 17;
+
   // 置換後 TokenName.offset は元 Name token の offset
-  const dict = [makeEntry("ColorSpace", [nameToken("RGB", 17)])];
+  const dict = [makeEntry("ColorSpace", [nameToken("RGB", nameOffset)])];
 
   const result = InlineImageDict.expandValueAbbrevs(dict);
 
-  expect(result[0]?.value[0]?.offset).toBe(ByteOffset.of(17));
+  expect(result[0]?.value[0]?.offset).toBe(ByteOffset.of(byteOffset));
 });
 
 test("Filter entry value idx=2 で置換された Name の offset が元 token から継承される", () => {
+  const nameOffset = 10;
+  const nameOffset2 = 20;
+  const nameOffset3 = 30;
+  const byteOffset = 30;
+
   // 配列内位置に依らず offset が伝播する
   const dict = [
     makeEntry("Filter", [
-      nameToken("ASCII85Decode", 10),
-      nameToken("LZWDecode", 20),
-      nameToken("Fl", 30),
+      nameToken("ASCII85Decode", nameOffset),
+      nameToken("LZWDecode", nameOffset2),
+      nameToken("Fl", nameOffset3),
     ]),
   ];
 
   const result = InlineImageDict.expandValueAbbrevs(dict);
 
-  expect(result[0]?.value[2]?.offset).toBe(ByteOffset.of(30));
+  expect(result[0]?.value[2]?.offset).toBe(ByteOffset.of(byteOffset));
 });
 
 test('key scoped: /Width entry の value 配列に Name("RGB") があっても展開せず entry 同一参照で素通しする', () => {

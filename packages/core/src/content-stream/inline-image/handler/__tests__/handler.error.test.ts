@@ -17,7 +17,9 @@ import type { OperatorHandlerContext } from "../../../operator-registry/index";
 import type { InlineImageDict } from "../../inline-image-dict/index";
 import { inlineImageHandler } from "../index";
 
-const TOKEN_OFFSET = ByteOffset.of(42);
+const tokenOffsetBytes = 42;
+
+const TOKEN_OFFSET = ByteOffset.of(tokenOffsetBytes);
 
 const buildEntry = (
   key: string,
@@ -53,11 +55,13 @@ const buildContext = (): OperatorHandlerContext => ({
 });
 
 test("Width 欠落で err.code/missingKey/offset/message を載せる（err 生成と offset 伝播の統合）", () => {
+  const integerValue = 8;
+
   // 必須キー欠落バリエーションの網羅は dict 側 required-keys.test.ts に移植済み。
   // ここでは handler 統合経路で err 生成・offset 伝播・message 整形が動くことを 1 件 pin down する。
   const token = buildToken([
     buildEntry("Height", integerToken(1)),
-    buildEntry("BitsPerComponent", integerToken(8)),
+    buildEntry("BitsPerComponent", integerToken(integerValue)),
     buildEntry("ColorSpace", nameToken("DeviceGray")),
   ]);
 
@@ -71,10 +75,12 @@ test("Width 欠落で err.code/missingKey/offset/message を載せる（err 生�
 });
 
 test("エラーは PdfInlineImageRequiredKeyMissingError として narrow できる", () => {
+  const integerValue = 8;
+
   // PdfError union から discriminant code で narrow できる構造を pin down
   const token = buildToken([
     buildEntry("Height", integerToken(1)),
-    buildEntry("BitsPerComponent", integerToken(8)),
+    buildEntry("BitsPerComponent", integerToken(integerValue)),
     buildEntry("ColorSpace", nameToken("DeviceGray")),
   ]);
 

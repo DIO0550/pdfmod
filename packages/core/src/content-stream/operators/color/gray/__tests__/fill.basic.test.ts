@@ -28,18 +28,24 @@ const real = (value: number): PdfObject => ({ type: "real", value });
 const int = (value: number): PdfObject => ({ type: "integer", value });
 
 test("`0.5 g` で fillColor が Color.gray(0.5) に更新される", () => {
-  const ctx = buildContext([real(0.5)]);
+  const operands = { gray: 0.5 } as const;
+  const grayLevel = 0.5;
+
+  const ctx = buildContext([real(operands.gray)]);
 
   const result = gHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.fillColor).toEqual(Color.gray(0.5));
+  expect(current.fillColor).toEqual(Color.gray(grayLevel));
 });
 
 test("初期 fillColorSpace=deviceRGB/fillColor=rgb の状態から `0.5 g` で deviceGray + gray(0.5) に切り替わる", () => {
+  const numericOperand = 0.5;
+  const grayLevel = 0.5;
+
   const operandStack = OperandStack.create();
-  OperandStack.push(operandStack, real(0.5));
+  OperandStack.push(operandStack, real(numericOperand));
   const baseStack = GraphicsStateStack.create();
   const base = GraphicsStateStack.current(baseStack);
   const rgbState = GraphicsState.update(base, {
@@ -59,7 +65,7 @@ test("初期 fillColorSpace=deviceRGB/fillColor=rgb の状態から `0.5 g` で 
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.fillColor).toEqual(Color.gray(0.5));
+  expect(current.fillColor).toEqual(Color.gray(grayLevel));
   expect(current.fillColorSpace).toEqual(ColorSpace.deviceGray());
 });
 
@@ -74,7 +80,9 @@ test("integer operand `1 g` でも Color.gray(1) になる", () => {
 });
 
 test("成功時 strokeColor / strokeColorSpace は不変", () => {
-  const ctx = buildContext([real(0.5)]);
+  const operands = { gray: 0.5 } as const;
+
+  const ctx = buildContext([real(operands.gray)]);
   const before = GraphicsStateStack.current(ctx.graphicsStateStack);
 
   const result = gHandler(ctx);
@@ -86,7 +94,9 @@ test("成功時 strokeColor / strokeColorSpace は不変", () => {
 });
 
 test("成功時 ctm / lineWidth / lineCap / lineJoin / miterLimit / currentPath は不変", () => {
-  const ctx = buildContext([real(0.5)]);
+  const operands = { gray: 0.5 } as const;
+
+  const ctx = buildContext([real(operands.gray)]);
   const before = GraphicsStateStack.current(ctx.graphicsStateStack);
 
   const result = gHandler(ctx);
@@ -102,7 +112,9 @@ test("成功時 ctm / lineWidth / lineCap / lineJoin / miterLimit / currentPath 
 });
 
 test("成功時 pop で operand stack が空になる (depth 0)", () => {
-  const ctx = buildContext([real(0.5)]);
+  const operands = { gray: 0.5 } as const;
+
+  const ctx = buildContext([real(operands.gray)]);
 
   const result = gHandler(ctx);
 
@@ -111,7 +123,9 @@ test("成功時 pop で operand stack が空になる (depth 0)", () => {
 });
 
 test("成功時 result.value.operandStack は context.operandStack と同一参照", () => {
-  const ctx = buildContext([real(0.5)]);
+  const operands = { gray: 0.5 } as const;
+
+  const ctx = buildContext([real(operands.gray)]);
 
   const result = gHandler(ctx);
 
@@ -120,14 +134,18 @@ test("成功時 result.value.operandStack は context.operandStack と同一参�
 });
 
 test("operand stack に余剰要素がある場合、末尾 1 個だけ pop し残りはそのまま", () => {
-  const head = int(99);
-  const ctx = buildContext([head, real(0.5)]);
+  const headValue = 99;
+  const operands = { gray: 0.5 } as const;
+  const grayLevel = 0.5;
+
+  const head = int(headValue);
+  const ctx = buildContext([head, real(operands.gray)]);
 
   const result = gHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.fillColor).toEqual(Color.gray(0.5));
+  expect(current.fillColor).toEqual(Color.gray(grayLevel));
   expect(OperandStack.depth(result.value.operandStack)).toBe(1);
   const top = OperandStack.peek(result.value.operandStack);
   assert(top.some);
@@ -156,7 +174,7 @@ test.each([
     label: "string",
     operand: {
       type: "string",
-      value: new Uint8Array([0x61]),
+      value: new TextEncoder().encode("a"),
       encoding: "literal",
     } as PdfObject,
   },
