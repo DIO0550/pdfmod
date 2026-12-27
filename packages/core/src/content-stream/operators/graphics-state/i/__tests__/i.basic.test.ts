@@ -20,23 +20,27 @@ const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
 };
 
 test("integer operand 5 で current flatness が 5 に更新される", () => {
+  const expectedFlatness = 5;
+
   const ctx = buildContext([{ type: "integer", value: 5 }]);
 
   const result = flatnessHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.flatness).toBe(5);
+  expect(current.flatness).toBe(expectedFlatness);
 });
 
 test("real operand 0.5 で current flatness が 0.5 に更新される", () => {
+  const expectedFlatness = 0.5;
+
   const ctx = buildContext([{ type: "real", value: 0.5 }]);
 
   const result = flatnessHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.flatness).toBe(0.5);
+  expect(current.flatness).toBe(expectedFlatness);
 });
 
 test.each([

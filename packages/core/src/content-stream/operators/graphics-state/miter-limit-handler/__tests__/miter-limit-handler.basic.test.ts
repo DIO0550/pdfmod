@@ -20,33 +20,39 @@ const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
 };
 
 test("integer operand 5 で current miterLimit が 5 に更新される", () => {
+  const expectedMiterLimit = 5;
+
   const ctx = buildContext([{ type: "integer", value: 5 }]);
 
   const result = miterLimitHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.miterLimit).toBe(5);
+  expect(current.miterLimit).toBe(expectedMiterLimit);
 });
 
 test("real operand 2.5 で current miterLimit が 2.5 に更新される", () => {
+  const expectedMiterLimit = 2.5;
+
   const ctx = buildContext([{ type: "real", value: 2.5 }]);
 
   const result = miterLimitHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.miterLimit).toBe(2.5);
+  expect(current.miterLimit).toBe(expectedMiterLimit);
 });
 
 test("real operand 10.0 (PDF default) で current miterLimit が 10.0 に更新される", () => {
+  const expectedMiterLimit = 10.0;
+
   const ctx = buildContext([{ type: "real", value: 10.0 }]);
 
   const result = miterLimitHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.miterLimit).toBe(10.0);
+  expect(current.miterLimit).toBe(expectedMiterLimit);
 });
 
 test.each([

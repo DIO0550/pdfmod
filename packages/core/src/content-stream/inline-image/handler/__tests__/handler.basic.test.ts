@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import type {
   LexicalToken,
   TokenInlineImage,
@@ -12,6 +13,8 @@ import { OperandStack } from "../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../operator-registry/index";
 import type { InlineImageDict } from "../../inline-image-dict/index";
 import { inlineImageHandler } from "../index";
+
+const inlineImageOffset = 42;
 
 const buildEntry = (
   key: string,
@@ -40,7 +43,7 @@ const buildInlineImageToken = (
   type: TokenType.InlineImage,
   dict: entries,
   data,
-  offset: ByteOffset.of(42),
+  offset: ByteOffset.of(inlineImageOffset),
 });
 
 const buildContext = (): OperatorHandlerContext => ({
@@ -50,11 +53,13 @@ const buildContext = (): OperatorHandlerContext => ({
 });
 
 test("完全名のみで揃った dict を受理する", () => {
+  const integerValue = 8;
+
   // Width / Height / BitsPerComponent / ColorSpace の 4 必須キーが完全名で揃っていれば成功する
   const token = buildInlineImageToken([
     buildEntry("Width", integerToken(1)),
     buildEntry("Height", integerToken(1)),
-    buildEntry("BitsPerComponent", integerToken(8)),
+    buildEntry("BitsPerComponent", integerToken(integerValue)),
     buildEntry("ColorSpace", nameToken("DeviceGray")),
   ]);
   const context = buildContext();
@@ -67,11 +72,13 @@ test("完全名のみで揃った dict を受理する", () => {
 });
 
 test("略号のみで揃った dict を受理する（W / H / BPC / CS）", () => {
+  const integerValue = 8;
+
   // PDF §8.9.5.1 Table 89 の略号も InlineImageDict.normalize が完全名へ展開して通る
   const token = buildInlineImageToken([
     buildEntry("W", integerToken(1)),
     buildEntry("H", integerToken(1)),
-    buildEntry("BPC", integerToken(8)),
+    buildEntry("BPC", integerToken(integerValue)),
     buildEntry("CS", nameToken("G")),
   ]);
   const context = buildContext();
@@ -83,12 +90,14 @@ test("略号のみで揃った dict を受理する（W / H / BPC / CS）", () =
 });
 
 test("data が空 Uint8Array でも成功する", () => {
+  const integerValue = 8;
+
   // 本フェーズは data の中身を見ないため、長さ 0 でも検査は通る
   const token = buildInlineImageToken(
     [
       buildEntry("Width", integerToken(1)),
       buildEntry("Height", integerToken(1)),
-      buildEntry("BitsPerComponent", integerToken(8)),
+      buildEntry("BitsPerComponent", integerToken(integerValue)),
       buildEntry("ColorSpace", nameToken("DeviceGray")),
     ],
     new Uint8Array([]),
@@ -101,15 +110,17 @@ test("data が空 Uint8Array でも成功する", () => {
 });
 
 test("data が非空 Uint8Array でも成功する（中身は読まない）", () => {
+  const integerValue = 8;
+
   // zlib magic header のようなバイト列を渡しても decode せず素通しする
   const token = buildInlineImageToken(
     [
       buildEntry("Width", integerToken(1)),
       buildEntry("Height", integerToken(1)),
-      buildEntry("BitsPerComponent", integerToken(8)),
+      buildEntry("BitsPerComponent", integerToken(integerValue)),
       buildEntry("ColorSpace", nameToken("DeviceGray")),
     ],
-    new Uint8Array([0x78, 0x9c, 0x00, 0x01, 0x02, 0x03]),
+    readHexFixture("789c00010203"),
   );
   const context = buildContext();
 
@@ -119,6 +130,8 @@ test("data が非空 Uint8Array でも成功する（中身は読まない）", 
 });
 
 test("成功時に operand stack と graphics state stack の参照を保持する", () => {
+  const integerValue = 8;
+
   // InlineImage は operand を取らず graphics state も更新しないため、
   // operand stack の depth と graphics state stack の current 参照がともに不変であることを 1 件で pin down
   const context = buildContext();
@@ -129,7 +142,7 @@ test("成功時に operand stack と graphics state stack の参照を保持す�
   const token = buildInlineImageToken([
     buildEntry("Width", integerToken(1)),
     buildEntry("Height", integerToken(1)),
-    buildEntry("BitsPerComponent", integerToken(8)),
+    buildEntry("BitsPerComponent", integerToken(integerValue)),
     buildEntry("ColorSpace", nameToken("DeviceGray")),
   ]);
   const result = inlineImageHandler(context, token);
@@ -142,6 +155,8 @@ test("成功時に operand stack と graphics state stack の参照を保持す�
 });
 
 test("Width キーが存在し value が空配列でも成功する（本フェーズはキー存在のみ検査）", () => {
+  const integerValue = 8;
+
   // 値配列の中身（型 / 値域）は後続フェーズの責務で、handler は空配列を許容する
   const token = buildInlineImageToken([
     {
@@ -149,7 +164,7 @@ test("Width キーが存在し value が空配列でも成功する（本フェ�
       value: [],
     },
     buildEntry("Height", integerToken(1)),
-    buildEntry("BitsPerComponent", integerToken(8)),
+    buildEntry("BitsPerComponent", integerToken(integerValue)),
     buildEntry("ColorSpace", nameToken("DeviceGray")),
   ]);
   const context = buildContext();

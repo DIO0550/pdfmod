@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import {
   CurrentPath,
@@ -54,10 +55,14 @@ const buildContextWithSegments = (
 };
 
 test("m l 済み path に b を実行すると currentPath が空になる", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 100 } as const;
+  const line2 = { x: 200, y: 200 } as const;
+
   const context = buildContextWithSegments([
-    PathSegment.moveTo(100, 100),
-    PathSegment.lineTo(200, 100),
-    PathSegment.lineTo(200, 200),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
+    PathSegment.lineTo(line2.x, line2.y),
   ]);
 
   const result = closeFillStrokeHandler(context);
@@ -71,10 +76,14 @@ test("m l 済み path に b を実行すると currentPath が空になる", () 
 });
 
 test("b は h + B と同値", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 100 } as const;
+  const line2 = { x: 200, y: 200 } as const;
+
   const context = buildContextWithSegments([
-    PathSegment.moveTo(100, 100),
-    PathSegment.lineTo(200, 100),
-    PathSegment.lineTo(200, 200),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
+    PathSegment.lineTo(line2.x, line2.y),
   ]);
 
   const closeFillStrokeResult = closeFillStrokeHandler(context);
@@ -92,8 +101,11 @@ test("b は h + B と同値", () => {
 });
 
 test("operand を pop しない", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 100 } as const;
+
   const context = buildContextWithSegments(
-    [PathSegment.moveTo(100, 100), PathSegment.lineTo(200, 100)],
+    [PathSegment.moveTo(start.x, start.y), PathSegment.lineTo(line.x, line.y)],
     [real(1), real(2)],
   );
   const depthBefore = OperandStack.depth(context.operandStack);
@@ -120,9 +132,12 @@ test("空 path への b は no-op で graphicsStateStack を同一参照に保�
 });
 
 test("入力 context の currentPath を mutate しない", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 100 } as const;
+
   const context = buildContextWithSegments([
-    PathSegment.moveTo(100, 100),
-    PathSegment.lineTo(200, 100),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
   ]);
   const beforePath = GraphicsStateStack.current(
     context.graphicsStateStack,
@@ -132,15 +147,15 @@ test("入力 context の currentPath を mutate しない", () => {
 
   assert(result.ok);
   expect(beforePath.segments).toEqual([
-    PathSegment.moveTo(100, 100),
-    PathSegment.lineTo(200, 100),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
   ]);
   expect(result.value.graphicsStateStack).not.toBe(context.graphicsStateStack);
 });
 
 test("q 済みの saved graphics state を保持する", () => {
   const savedState = GraphicsState.update(GraphicsState.create(), {
-    ctm: Matrix.create(2, 0, 0, 3, 10, 20),
+    ctm: Matrix.create(...matrixElements({ a: 2, d: 3, tx: 10, ty: 20 })),
     lineWidth: 5,
   });
   const savedStack = GraphicsStateStack.save(

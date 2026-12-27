@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import { FreeObjectNumber } from "../index";
 
+const fractionBelowOne = 0.5;
+
 test("FreeObjectNumber.create はリスト終端を表す 0 を受理する", () => {
   const result = FreeObjectNumber.create(0);
   expect(result).toStrictEqual({ ok: true, value: 0 });
@@ -21,7 +23,7 @@ test("FreeObjectNumber.create は safe integer の上限を受理する", () => 
 
 test.each([
   -1,
-  0.5,
+  fractionBelowOne,
   Number.NaN,
   Number.POSITIVE_INFINITY,
   Number.MAX_SAFE_INTEGER + 1,

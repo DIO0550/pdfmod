@@ -16,10 +16,12 @@ test("空配列 [] に対して空の elements を返す", () => {
 });
 
 test("要素あり配列は各要素をパースした elements を返す", () => {
+  const expectedLength = 3;
+
   const result = DirectObject.parse(btOf("[1 2 3]"), ByteOffset.of(0), 0);
   assert(result.ok);
   const arr = result.value as { type: "array"; elements: PdfValue[] };
-  expect(arr.elements).toHaveLength(3);
+  expect(arr.elements).toHaveLength(expectedLength);
 });
 
 test("ネスト配列は再帰的にパースされた elements を返す", () => {
@@ -30,7 +32,9 @@ test("ネスト配列は再帰的にパースされた elements を返す", () =
 });
 
 test("ネスト深度超過で NESTING_TOO_DEEP エラー", () => {
-  const input = "[".repeat(101) + "]".repeat(101);
+  const repeatCount = 101;
+
+  const input = "[".repeat(repeatCount) + "]".repeat(repeatCount);
   const result = DirectObject.parse(btOf(input), ByteOffset.of(0), 0);
   assert(!result.ok);
   expect(result.error.code).toBe("NESTING_TOO_DEEP");

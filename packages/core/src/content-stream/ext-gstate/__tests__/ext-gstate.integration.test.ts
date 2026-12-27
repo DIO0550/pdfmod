@@ -6,7 +6,14 @@ import { OperatorRegistry } from "../../operator-registry/index";
 import { ExtGStateResources } from "../index";
 import { executeExtGState } from "./setup-ext-gstate";
 
+const expectedLineWidth = 3;
+const expectedMiterLimit = 4;
+const gapLength = 4;
+const expectedFillAlpha = 0.75;
+
 test("間接参照の拡張状態を適用し、専用オペレータで上書きできる", async () => {
+  const gapLength = 3;
+
   const { resources, resolveRef } = setupResources({
     resources: "<< /ExtGState 1 0 R >>",
     objects: [
@@ -36,7 +43,7 @@ test("間接参照の拡張状態を適用し、専用オペレータで上書�
     lineCap: 1,
     lineJoin: 2,
     miterLimit: 8,
-    dashPattern: { array: [2, 3], phase: 1 },
+    dashPattern: { array: [2, gapLength], phase: 1 },
     strokeAlpha: 0.4,
     fillAlpha: 0.6,
     blendMode: "Multiply",
@@ -45,13 +52,13 @@ test("間接参照の拡張状態を適用し、専用オペレータで上書�
 });
 
 test.each([
-  ["/LW 3", "lineWidth", 3],
+  ["/LW 3", "lineWidth", expectedLineWidth],
   ["/LC 1", "lineCap", 1],
   ["/LJ 2", "lineJoin", 2],
-  ["/ML 4", "miterLimit", 4],
-  ["/D [[2 4] 1]", "dashPattern", { array: [2, 4], phase: 1 }],
+  ["/ML 4", "miterLimit", expectedMiterLimit],
+  ["/D [[2 4] 1]", "dashPattern", { array: [2, gapLength], phase: 1 }],
   ["/CA 0", "strokeAlpha", 0],
-  ["/ca .75", "fillAlpha", 0.75],
+  ["/ca .75", "fillAlpha", expectedFillAlpha],
   ["/BM /Screen", "blendMode", "Screen"],
 ] as const)("%s は既存状態の該当パラメータを変更する", async (entry, field, expected) => {
   const result = await executeExtGState({
@@ -68,6 +75,8 @@ test.each([
 });
 
 test("省略したパラメータは直前の状態を保持する", async () => {
+  const expectedLineWidth = 9;
+
   const result = await executeExtGState({
     resources: "<< /ExtGState << /GS << /ca .3 >> >> >>",
     content: "9 w 2 J /GS gs",
@@ -77,7 +86,7 @@ test("省略したパラメータは直前の状態を保持する", async () =>
     result.value.context.graphicsStateStack,
   );
 
-  expect(state.lineWidth).toBe(9);
+  expect(state.lineWidth).toBe(expectedLineWidth);
   expect(state.lineCap).toBe(2);
 });
 
@@ -139,6 +148,8 @@ test("ExtGState の Font はローカル名でなくフォント辞書とサイ�
 });
 
 test("gs の後の Tf は辞書指定を名前指定へ置き換える", async () => {
+  const expectedFontSize = 9;
+
   const result = await executeExtGState({
     resources: "<< /ExtGState << /GS << /Font [1 0 R 14] >> >> >>",
     objects: ["<< /Type /Font >>"],
@@ -154,5 +165,5 @@ test("gs の後の Tf は辞書指定を名前指定へ置き換える", async (
     value: { type: "name", name: "F2" },
   });
   expect(text.fontName).toEqual({ some: true, value: "F2" });
-  expect(text.fontSize).toBe(9);
+  expect(text.fontSize).toBe(expectedFontSize);
 });

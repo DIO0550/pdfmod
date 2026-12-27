@@ -3,6 +3,8 @@ import type { LexicalToken } from "../../../pdf/types/index";
 import { ByteOffset, TokenType } from "../../../pdf/types/index";
 import { Tokenizer } from "../index";
 
+const casePosition = 4;
+
 function tokenize(input: string): LexicalToken[] {
   const encoder = new TextEncoder();
   const tokenizer = new Tokenizer(encoder.encode(input));
@@ -23,9 +25,11 @@ test("空入力でEOFトークンを生成する", () => {
 });
 
 test("正しいオフセットを記録する", () => {
+  const expectedOffset = 6;
+
   const tokens = tokenize("/Name 42");
   expect(tokens[0].offset).toBe(0);
-  expect(tokens[1].offset).toBe(6);
+  expect(tokens[1].offset).toBe(expectedOffset);
 });
 
 test("小数境界 1. を Real としてトークナイズする", () => {
@@ -72,17 +76,20 @@ test.each([
 });
 
 test("seek後のnextTokenは移動先から読み取る", () => {
+  const seekOffset = 4;
+  const integerOffset = 4;
+
   const encoder = new TextEncoder();
   const tokenizer = new Tokenizer(encoder.encode("1 2 3"));
 
-  const seekError = tokenizer.seek(4);
+  const seekError = tokenizer.seek(seekOffset);
   const token = tokenizer.nextToken();
 
   expect(seekError.some).toBe(false);
   expect(token).toMatchObject({
     type: TokenType.Integer,
     value: 3,
-    offset: ByteOffset.of(4),
+    offset: ByteOffset.of(integerOffset),
   });
 });
 
@@ -104,7 +111,7 @@ test("seekは末尾positionを許可しEOFを返す", () => {
 
 test.each([
   ["負数", -1],
-  ["末尾を1超える", 4],
+  ["末尾を1超える", casePosition],
 ])("seekは%spositionを範囲外エラーとして返す", (_label, position) => {
   const encoder = new TextEncoder();
   const tokenizer = new Tokenizer(encoder.encode("1 2"));

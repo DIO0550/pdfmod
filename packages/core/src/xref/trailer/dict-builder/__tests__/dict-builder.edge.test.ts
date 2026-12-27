@@ -76,28 +76,32 @@ test("/XRefStm に null オブジェクトを渡すとキー不在として扱�
 });
 
 test("/Root に null オブジェクトを渡すと不在ではなく型不一致として offset 付きで失敗する", () => {
+  const byteOffset = 11;
+
   // 必須フィールドは isPresent() を通らないためオプションと非対称になる。
   // 未設定時（offset なし）ではなく「非 indirect-ref」分岐（offset あり）に落ちる
   const result = trailerDictBuilder()
-    .root(nullValue, ByteOffset.of(11))
+    .root(nullValue, ByteOffset.of(byteOffset))
     .size(validSize)
     .build();
 
   assert(!result.ok);
   expect(result.error.code).toBe("ROOT_NOT_FOUND");
-  expect(result.error.offset).toBe(ByteOffset.of(11));
+  expect(result.error.offset).toBe(ByteOffset.of(byteOffset));
 });
 
 test("/Size に null オブジェクトを渡すと不在ではなく型不一致として offset 付きで失敗する", () => {
+  const byteOffset = 22;
+
   // /Root と同じ非対称。!_size は null オブジェクトを truthy として通す
   const result = trailerDictBuilder()
     .root(validRoot)
-    .size(nullValue, ByteOffset.of(22))
+    .size(nullValue, ByteOffset.of(byteOffset))
     .build();
 
   assert(!result.ok);
   expect(result.error.code).toBe("SIZE_NOT_FOUND");
-  expect(result.error.offset).toBe(ByteOffset.of(22));
+  expect(result.error.offset).toBe(ByteOffset.of(byteOffset));
 });
 
 test("セッタに offset を渡さずに検証を失敗させると error.offset が undefined になる", () => {
@@ -114,6 +118,8 @@ test("セッタに offset を渡さずに検証を失敗させると error.offse
 });
 
 test("同じセッタを 2 回呼ぶと後に渡した値で検証される", () => {
+  const expectedSize = 10;
+
   // Builder はクロージャ変数への再代入で値を保持するため後勝ちになる。
   // 1 回目の不正値が残っていれば失敗するはずのケース
   const result = trailerDictBuilder()
@@ -123,18 +129,21 @@ test("同じセッタを 2 回呼ぶと後に渡した値で検証される", ()
     .build();
 
   assert(result.ok);
-  expect(result.value.size).toBe(10);
+  expect(result.value.size).toBe(expectedSize);
 });
 
 test("同じセッタを 2 回呼ぶと offset も後に渡した値で上書きされる", () => {
+  const byteOffset = 33;
+  const byteOffset2 = 44;
+
   // 値だけでなく offset も対で再代入される
   const result = trailerDictBuilder()
     .root(validRoot)
     .size(validSize)
-    .prev({ type: "integer", value: -1 }, ByteOffset.of(33))
-    .prev({ type: "integer", value: -1 }, ByteOffset.of(44))
+    .prev({ type: "integer", value: -1 }, ByteOffset.of(byteOffset))
+    .prev({ type: "integer", value: -1 }, ByteOffset.of(byteOffset2))
     .build();
 
   assert(!result.ok);
-  expect(result.error.offset).toBe(ByteOffset.of(44));
+  expect(result.error.offset).toBe(ByteOffset.of(byteOffset2));
 });

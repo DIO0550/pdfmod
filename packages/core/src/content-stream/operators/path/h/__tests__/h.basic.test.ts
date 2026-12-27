@@ -85,9 +85,11 @@ test("`m(0,0)` 済み path に `h` を実行すると segments が [moveTo(0,0),
 });
 
 test("`m(0,0) → l(100,200)` 済み path に `h` を実行すると segments が [moveTo, lineTo, close] になる", () => {
+  const line = { x: 100, y: 200 } as const;
+
   const ctx = buildContextWithSegments([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(100, 200),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 
   const result = hHandler(ctx);
@@ -96,7 +98,7 @@ test("`m(0,0) → l(100,200)` 済み path に `h` を実行すると segments �
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.currentPath.segments).toEqual([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(100, 200),
+    PathSegment.lineTo(line.x, line.y),
     PathSegment.close(),
   ]);
 });
@@ -110,7 +112,10 @@ test("operand stack が空でも `h` は成功する", () => {
 });
 
 test("operand stack に numeric 値があっても `h` は pop しない (depth / peek 維持)", () => {
-  const ctx = buildContext([real(1), real(2), real(3)]);
+  const numericOperand = 3;
+  const expectedDepth = 3;
+
+  const ctx = buildContext([real(1), real(2), real(numericOperand)]);
   const depthBefore = OperandStack.depth(ctx.operandStack);
   const peekBefore = OperandStack.peek(ctx.operandStack);
 
@@ -118,15 +123,17 @@ test("operand stack に numeric 値があっても `h` は pop しない (depth 
 
   assert(result.ok);
   expect(OperandStack.depth(result.value.operandStack)).toBe(depthBefore);
-  expect(OperandStack.depth(result.value.operandStack)).toBe(3);
+  expect(OperandStack.depth(result.value.operandStack)).toBe(expectedDepth);
   const peekAfter = OperandStack.peek(result.value.operandStack);
   assert(peekBefore.some);
   assert(peekAfter.some);
-  expect(peekAfter.value).toEqual(real(3));
+  expect(peekAfter.value).toEqual(real(numericOperand));
   expect(peekAfter.value).toEqual(peekBefore.value);
 });
 
 test("operand stack に非 numeric 値があっても `h` は成功し、depth / peek を維持する", () => {
+  const expectedDepth = 3;
+
   const name: PdfObject = { type: "name", value: "Foo" };
   const bool: PdfObject = { type: "boolean", value: true };
   const dict: PdfObject = { type: "dictionary", entries: new Map() };
@@ -138,7 +145,7 @@ test("operand stack に非 numeric 値があっても `h` は成功し、depth /
 
   assert(result.ok);
   expect(OperandStack.depth(result.value.operandStack)).toBe(depthBefore);
-  expect(OperandStack.depth(result.value.operandStack)).toBe(3);
+  expect(OperandStack.depth(result.value.operandStack)).toBe(expectedDepth);
   const peekAfter = OperandStack.peek(result.value.operandStack);
   assert(peekBefore.some);
   assert(peekAfter.some);

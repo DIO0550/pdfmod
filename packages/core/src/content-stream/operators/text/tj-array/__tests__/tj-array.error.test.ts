@@ -14,6 +14,8 @@ import { OperandStack } from "../../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../../operator-registry/index";
 import { tjArrayHandler } from "../index";
 
+const capitalH = 0x48;
+
 const literalString = (bytes: number[]): PdfValue => ({
   type: "string",
   value: new Uint8Array(bytes),
@@ -65,7 +67,9 @@ const buildInactiveContext = (
 
 // inactive 状態では OPERATOR_ILLEGAL_STATE を返し、stack は両方 (operand / graphics state) 不変。
 test("inactive な state では OPERATOR_ILLEGAL_STATE を返し stack を一切触らない", () => {
-  const context = buildInactiveContext([array([int(50)])]);
+  const operands = { adjustment: 50 } as const;
+
+  const context = buildInactiveContext([array([int(operands.adjustment)])]);
   const beforeDepth = OperandStack.depth(context.operandStack);
   const beforeGraphics = context.graphicsStateStack;
 
@@ -79,7 +83,9 @@ test("inactive な state では OPERATOR_ILLEGAL_STATE を返し stack を一切
 
 // illegal state エラーの operatorName が PDF 表記の "TJ" である。
 test('illegal state エラーの operatorName は "TJ"', () => {
-  const context = buildInactiveContext([array([int(50)])]);
+  const operands = { adjustment: 50 } as const;
+
+  const context = buildInactiveContext([array([int(operands.adjustment)])]);
 
   const result = tjArrayHandler(context);
 
@@ -90,7 +96,9 @@ test('illegal state エラーの operatorName は "TJ"', () => {
 
 // illegal state エラーの message は BT/ET 外を示す固定文字列。
 test("illegal state エラーの message が BT/ET 外を示す全文固定", () => {
-  const context = buildInactiveContext([array([int(50)])]);
+  const operands = { adjustment: 50 } as const;
+
+  const context = buildInactiveContext([array([int(operands.adjustment)])]);
 
   const result = tjArrayHandler(context);
 
@@ -102,7 +110,9 @@ test("illegal state エラーの message が BT/ET 外を示す全文固定", ()
 
 // active 検査は pop の前で停止するため operand stack の top 内容まで保持される。
 test("illegal state 時、operand stack の depth および top 内容が保持される", () => {
-  const top = array([int(50)]);
+  const operands = { adjustment: 50 } as const;
+
+  const top = array([int(operands.adjustment)]);
   const context = buildInactiveContext([top]);
 
   const result = tjArrayHandler(context);
@@ -116,7 +126,9 @@ test("illegal state 時、operand stack の depth および top 内容が保持�
 
 // illegal state 時、graphics state stack の current 内部の textObject / textState が同一参照で残る。
 test("illegal state 時、current.textObject と textState は同一参照で維持される", () => {
-  const context = buildInactiveContext([array([int(50)])]);
+  const operands = { adjustment: 50 } as const;
+
+  const context = buildInactiveContext([array([int(operands.adjustment)])]);
   const before = GraphicsStateStack.current(context.graphicsStateStack);
 
   const result = tjArrayHandler(context);
@@ -170,7 +182,7 @@ test("operand missing 時、current.textObject と textState は同一参照で�
 test.each<[string, PdfObject]>([
   ["integer", { type: "integer", value: 1 }],
   ["real", { type: "real", value: 1.5 }],
-  ["string", literalString([0x48])],
+  ["string", literalString([capitalH])],
   ["name", { type: "name", value: "F1" }],
   ["boolean", { type: "boolean", value: true }],
   ["null", { type: "null" }],
@@ -262,8 +274,10 @@ test.each<[string, PdfValue]>([
 
 // 先頭要素が許可されない型のとき、何も累積していないため graphicsStateStack 同一参照で err。
 test("先頭要素が許可されない型のとき graphicsStateStack は同一参照のまま err", () => {
+  const operands = { adjustment: 50 } as const;
+
   const context = buildActiveContext(
-    [array([{ type: "name", value: "X" }, int(50)])],
+    [array([{ type: "name", value: "X" }, int(operands.adjustment)])],
     { fontSize: 12, horizontalScaling: 100 },
   );
   const beforeStack = context.graphicsStateStack;
@@ -292,8 +306,19 @@ test("配列要素 type mismatch 時、current.textObject と textState は同�
 // 配列前半で integer を消化したあと、後半で name に当たって即 err。
 // 代替案 A: err 経路では commit せず graphicsStateStack は同一参照のまま。
 test("部分適用エラー時 graphicsStateStack は同一参照を保つ（commit せず即 err）", () => {
+  const numericOperand = 50;
+  const operands = { adjustment: 100 } as const;
+  const translationXIndex = 4;
+  const translationYIndex = 5;
+
   const context = buildActiveContext(
-    [array([int(50), { type: "name", value: "X" }, int(100)])],
+    [
+      array([
+        int(numericOperand),
+        { type: "name", value: "X" },
+        int(operands.adjustment),
+      ]),
+    ],
     { fontSize: 12, horizontalScaling: 100 },
   );
   const beforeStack = context.graphicsStateStack;
@@ -304,14 +329,16 @@ test("部分適用エラー時 graphicsStateStack は同一参照を保つ（com
   assert(result.error.code === "OPERATOR_OPERAND_TYPE_MISMATCH");
   expect(context.graphicsStateStack).toBe(beforeStack);
   const current = GraphicsStateStack.current(context.graphicsStateStack);
-  expect(current.textObject.textMatrix[4]).toBe(0);
-  expect(current.textObject.textMatrix[5]).toBe(0);
+  expect(current.textObject.textMatrix[translationXIndex]).toBe(0);
+  expect(current.textObject.textMatrix[translationYIndex]).toBe(0);
 });
 
 // 部分適用エラー時、operand stack は array を pop 済みのまま戻らない（既存ハンドラ規約）。
 test("部分適用エラー時 operand stack は復元されない", () => {
+  const numericOperand = 50;
+
   const context = buildActiveContext(
-    [array([int(50), { type: "name", value: "X" }])],
+    [array([int(numericOperand), { type: "name", value: "X" }])],
     { fontSize: 12 },
   );
 
@@ -324,8 +351,18 @@ test("部分適用エラー時 operand stack は復元されない", () => {
 // 複数の数値要素を消化したあとに許可されない型に当たっても、commit せず textMatrix は初期値のまま。
 // 累積カウントが 2 件以上でも代替案 A が成立することを固定する。
 test("複数数値消化後の err でも graphicsStateStack 同一参照（[int, int, name]）", () => {
+  const numericOperand = 50;
+  const numericOperand2 = 80;
+  const translationXIndex = 4;
+
   const context = buildActiveContext(
-    [array([int(50), int(80), { type: "name", value: "X" }])],
+    [
+      array([
+        int(numericOperand),
+        int(numericOperand2),
+        { type: "name", value: "X" },
+      ]),
+    ],
     { fontSize: 12, horizontalScaling: 100 },
   );
   const beforeStack = context.graphicsStateStack;
@@ -336,5 +373,5 @@ test("複数数値消化後の err でも graphicsStateStack 同一参照（[int
   assert(result.error.code === "OPERATOR_OPERAND_TYPE_MISMATCH");
   expect(context.graphicsStateStack).toBe(beforeStack);
   const current = GraphicsStateStack.current(context.graphicsStateStack);
-  expect(current.textObject.textMatrix[4]).toBe(0);
+  expect(current.textObject.textMatrix[translationXIndex]).toBe(0);
 });

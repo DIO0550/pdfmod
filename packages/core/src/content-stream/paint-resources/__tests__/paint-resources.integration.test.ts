@@ -24,6 +24,8 @@ test.each([
 });
 
 test("非着色タイリングは基底色の数値成分とパターン名を受け取る", async () => {
+  const channels = { red: 0.1, green: 0.2, blue: 0.3 } as const;
+
   const { execute } = await setupPaint({
     resources:
       "<< /ColorSpace << /Pat [/Pattern /DeviceRGB] >> /Pattern << /P1 1 0 R >> >>",
@@ -36,7 +38,7 @@ test("非着色タイリングは基底色の数値成分とパターン名を�
     GraphicsStateStack.current(result.value.context.graphicsStateStack)
       .fillColor,
   ).toMatchObject({
-    components: [0.1, 0.2, 0.3],
+    components: [channels.red, channels.green, channels.blue],
     pattern: { some: true, value: "P1" },
   });
   expect(result.value.warnings).toEqual([]);

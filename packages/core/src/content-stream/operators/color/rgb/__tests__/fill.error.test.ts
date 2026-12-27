@@ -6,6 +6,9 @@ import { OperandStack } from "../../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../../operator-registry/index";
 import { rgHandler } from "../fill";
 
+const operandRed = 0.1;
+const operandGreen = 0.2;
+
 const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
   const operandStack = OperandStack.create();
   for (const operand of operands) {
@@ -23,12 +26,14 @@ const real = (value: number): PdfObject => ({ type: "real", value });
 
 test.each([
   { operands: [] as PdfObject[], actual: 0 },
-  { operands: [real(0.1)], actual: 1 },
-  { operands: [real(0.1), real(0.2)], actual: 2 },
+  { operands: [real(operandRed)], actual: 1 },
+  { operands: [real(operandRed), real(operandGreen)], actual: 2 },
 ])("operand $actual 個のとき OPERATOR_OPERAND_MISSING を返し actual = $actual", ({
   operands,
   actual,
 }) => {
+  const requiredOperands = 3;
+
   const ctx = buildContext(operands);
 
   const result = rgHandler(ctx);
@@ -36,7 +41,7 @@ test.each([
   assert(!result.ok);
   assert(result.error.code === "OPERATOR_OPERAND_MISSING");
   expect(result.error.operatorName).toBe("rg");
-  expect(result.error.required).toBe(3);
+  expect(result.error.required).toBe(requiredOperands);
   expect(result.error.actual).toBe(actual);
   expect(result.error.message).toBe(
     `Operator 'rg' requires 3 operand(s), got ${actual}`,
@@ -50,7 +55,7 @@ const nonNumericOperands: Array<{ label: string; operand: PdfObject }> = [
     label: "string",
     operand: {
       type: "string",
-      value: new Uint8Array([0x61]),
+      value: new TextEncoder().encode("a"),
       encoding: "literal",
     },
   },
@@ -77,7 +82,7 @@ test.each(
   label,
   operand,
 }) => {
-  const ctx = buildContext([real(0.1), real(0.2), operand]);
+  const ctx = buildContext([real(operandRed), real(operandGreen), operand]);
 
   const result = rgHandler(ctx);
 
@@ -92,10 +97,12 @@ test.each(
 });
 
 test("g 位置 (push 順 2 番目) に name 型が来たら TYPE_MISMATCH を返し actual='name'", () => {
+  const operandBlue = 0.3;
+
   const ctx = buildContext([
-    real(0.1),
+    real(operandRed),
     { type: "name", value: "Foo" },
-    real(0.3),
+    real(operandBlue),
   ]);
 
   const result = rgHandler(ctx);
@@ -106,10 +113,12 @@ test("g 位置 (push 順 2 番目) に name 型が来たら TYPE_MISMATCH を返
 });
 
 test("r 位置 (push 順 1 番目) に name 型が来たら TYPE_MISMATCH を返し actual='name'", () => {
+  const operandBlue = 0.3;
+
   const ctx = buildContext([
     { type: "name", value: "Foo" },
-    real(0.2),
-    real(0.3),
+    real(operandGreen),
+    real(operandBlue),
   ]);
 
   const result = rgHandler(ctx);
@@ -120,9 +129,11 @@ test("r 位置 (push 順 1 番目) に name 型が来たら TYPE_MISMATCH を返
 });
 
 test("TYPE_MISMATCH 時に pop 済みの operand は復元しない (depth が減ったまま)", () => {
+  const expectedBeforeDepth = 3;
+
   const ctx = buildContext([
-    real(0.1),
-    real(0.2),
+    real(operandRed),
+    real(operandGreen),
     { type: "name", value: "Foo" },
   ]);
   const beforeDepth = OperandStack.depth(ctx.operandStack);
@@ -130,6 +141,6 @@ test("TYPE_MISMATCH 時に pop 済みの operand は復元しない (depth が�
   const result = rgHandler(ctx);
 
   assert(!result.ok);
-  expect(beforeDepth).toBe(3);
+  expect(beforeDepth).toBe(expectedBeforeDepth);
   expect(OperandStack.depth(ctx.operandStack)).toBe(2);
 });

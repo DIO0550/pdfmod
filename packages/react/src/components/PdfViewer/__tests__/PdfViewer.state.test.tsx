@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 test("URL fetch成功時にpdf-viewerが表示される", async () => {
-  const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+  const pdfBytes = new TextEncoder().encode("%PDF");
   vi.stubGlobal(
     "fetch",
     vi.fn(() =>

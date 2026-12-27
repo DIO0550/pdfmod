@@ -1,6 +1,11 @@
 import { assert, expect, test } from "vitest";
 import { setupPaint } from "../../../../content-stream/paint-resources/__tests__/setup-paint";
 
+const freeFormMesh = 4;
+const latticeMesh = 5;
+const coonsPatchMesh = 6;
+const tensorPatchMesh = 7;
+
 test.each([
   "/ColorSpace 42",
   "/Background [.1 /Bad .3]",
@@ -21,7 +26,10 @@ test.each([
 });
 
 test.each([
-  4, 5, 6, 7,
+  freeFormMesh,
+  latticeMesh,
+  coonsPatchMesh,
+  tensorPatchMesh,
 ])("メッシュ種別%sがストリームでない場合は警告する", async (shadingType) => {
   const { execute } = await setupPaint({
     resources: `<< /Shading << /S1 << /ShadingType ${shadingType} /ColorSpace /DeviceRGB >> >> >>`,

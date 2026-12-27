@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import { ByteOffset } from "../../../../pdf/types/byte-offset/index";
 import { parseXRefStream } from "../index";
 
@@ -35,7 +36,7 @@ test("stream以外のオブジェクト（辞書のみ）を指す場合XREF_STR
 });
 
 test("/Typeが/XRefでない場合、辞書バリデーションのXREF_STREAM_INVALIDが伝播する", async () => {
-  const compressed = new Uint8Array([120, 156, 3, 0, 0, 0, 0, 1]);
+  const compressed = readHexFixture("789c030000000001");
   const objHeader =
     "1 0 obj\n" +
     "<< /Type /ObjStm /Filter /FlateDecode /W [1 2 1] /Size 2 " +
@@ -56,7 +57,7 @@ test("/Typeが/XRefでない場合、辞書バリデーションのXREF_STREAM_I
 });
 
 test("FlateDecode展開に失敗した場合、FLATEDECODE_FAILEDが伝播する", async () => {
-  const corrupt = new Uint8Array([1, 2, 3, 4, 5]);
+  const corrupt = readHexFixture("0102030405");
   const objHeader =
     "1 0 obj\n" +
     "<< /Type /XRef /Filter /FlateDecode /W [1 2 1] /Size 2 " +
@@ -77,9 +78,7 @@ test("FlateDecode展開に失敗した場合、FLATEDECODE_FAILEDが伝播する
 
 test("展開後データ長が/Wと/Sizeに一致しない場合、decodeXRefStreamEntries由来のXREF_STREAM_INVALIDが伝播する", async () => {
   // zlib.deflateSync(Buffer.from([0,0,0,0])) - 1エントリ分(4byte)しかないのにSize=2を要求
-  const compressed = new Uint8Array([
-    120, 156, 99, 96, 96, 96, 0, 0, 0, 4, 0, 1,
-  ]);
+  const compressed = readHexFixture("789c63606060000000040001");
   const objHeader =
     "1 0 obj\n" +
     "<< /Type /XRef /Filter /FlateDecode /W [1 2 1] /Size 2 " +
@@ -99,7 +98,7 @@ test("展開後データ長が/Wと/Sizeに一致しない場合、decodeXRefStr
 });
 
 test("/Rootが有っても/Prevが不正な値の場合はXREF_STREAM_INVALIDが伝播する（ROOT_NOT_FOUND以外は寛容にしない）", async () => {
-  const rawEntries = new Uint8Array([1, 5, 0]);
+  const rawEntries = readHexFixture("010500");
   const objHeader =
     "1 0 obj\n" +
     "<< /Type /XRef /W [1 1 1] /Size 1 /Root 2 0 R /Prev -1 " +
@@ -119,9 +118,7 @@ test("/Rootが有っても/Prevが不正な値の場合はXREF_STREAM_INVALIDが
 });
 
 test("/DecodeParmsの/Predictorが未サポート値の場合、Predictor由来のXREF_STREAM_INVALIDが伝播する", async () => {
-  const compressed = new Uint8Array([
-    120, 156, 99, 96, 96, 96, 96, 100, 72, 97, 0, 0, 0, 212, 0, 102,
-  ]);
+  const compressed = readHexFixture("789c6360606060644861000000d40066");
   const objHeader =
     "1 0 obj\n" +
     "<< /Type /XRef /Filter /FlateDecode /DecodeParms << /Predictor 5 >> " +
@@ -141,7 +138,7 @@ test("/DecodeParmsの/Predictorが未サポート値の場合、Predictor由来�
 });
 
 test("間接参照 /Length の参照先が存在しない xref ストリームでエラーを返す", async () => {
-  const rawEntries = new Uint8Array([1, 5, 0]);
+  const rawEntries = readHexFixture("010500");
   const objHeader =
     "1 0 obj\n" +
     "<< /Type /XRef /W [1 1 1] /Size 1 /Root 2 0 R /Length 999 0 R >>\n" +

@@ -46,6 +46,8 @@ test("SMask の辞書を保持し、None で解除する", async () => {
 });
 
 test("辞書値・配列・配列要素の間接参照を解決する", async () => {
+  const dashLength = 4;
+
   const result = await executeExtGState({
     resources:
       "<< /ExtGState << /GS << /LW 1 0 R /D 2 0 R /BM [6 0 R] /Font 7 0 R /SMask 9 0 R >> >> >>",
@@ -69,7 +71,7 @@ test("辞書値・配列・配列要素の間接参照を解決する", async ()
 
   expect(state).toMatchObject({
     lineWidth: 3,
-    dashPattern: { array: [4, 2], phase: 1 },
+    dashPattern: { array: [dashLength, 2], phase: 1 },
     blendMode: "Screen",
     textState: {
       fontSize: 3,
@@ -81,6 +83,8 @@ test("辞書値・配列・配列要素の間接参照を解決する", async ()
 });
 
 test("無効な線接合は直前の状態を保持して警告する", async () => {
+  const expectedLineWidth = 7;
+
   const result = await executeExtGState({
     resources: "<< /ExtGState << /GS << /LJ -1 /LW 7 >> >> >>",
     content: "1 j /GS gs",
@@ -91,7 +95,7 @@ test("無効な線接合は直前の状態を保持して警告する", async ()
   );
 
   expect(state.lineJoin).toBe(1);
-  expect(state.lineWidth).toBe(7);
+  expect(state.lineWidth).toBe(expectedLineWidth);
   expect(result.value.warnings).toMatchObject([
     {
       code: "EXT_GSTATE_INVALID_ENTRY",
@@ -101,6 +105,9 @@ test("無効な線接合は直前の状態を保持して警告する", async ()
 });
 
 test("同名の拡張状態を別スコープから取得しない", async () => {
+  const expectedLineWidth = 3;
+  const expectedLineWidth2 = 8;
+
   const first = await executeExtGState({
     resources: "<< /ExtGState << /GS << /LW 3 >> >> >>",
     content: "/GS gs",
@@ -115,9 +122,9 @@ test("同名の拡張状態を別スコープから取得しない", async () =>
   expect(
     GraphicsStateStack.current(first.value.context.graphicsStateStack)
       .lineWidth,
-  ).toBe(3);
+  ).toBe(expectedLineWidth);
   expect(
     GraphicsStateStack.current(second.value.context.graphicsStateStack)
       .lineWidth,
-  ).toBe(8);
+  ).toBe(expectedLineWidth2);
 });

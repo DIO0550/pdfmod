@@ -84,8 +84,10 @@ test("xref 破損かつ fallback で trailer を確定できない PDF は ROOT_
 });
 
 test("走査上限（1024バイト）を超える前置ゴミ（1020バイト目）を持つデータで INVALID_HEADER エラーを返すこと", async () => {
+  const prefixLength = 1020;
+
   const pdf = buildMinimalSinglePagePdf();
-  const withJunk = withLeadingJunk(1020, pdf);
+  const withJunk = withLeadingJunk(prefixLength, pdf);
   const result = await PdfDocument.load(withJunk);
 
   expect(result.ok).toBe(false);
@@ -95,7 +97,10 @@ test("走査上限（1024バイト）を超える前置ゴミ（1020バイト目
 });
 
 test("1024バイト以上ゴミデータのみで %PDF- が存在しない入力で INVALID_HEADER エラーを返すこと", async () => {
-  const junkOnly = new Uint8Array(2048).fill(0x78);
+  const byteLength = 2048;
+  const fillByte = 0x78;
+
+  const junkOnly = new Uint8Array(byteLength).fill(fillByte);
   const result = await PdfDocument.load(junkOnly);
 
   expect(result.ok).toBe(false);

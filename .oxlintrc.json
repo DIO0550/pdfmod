@@ -18,24 +18,12 @@
           "File", "FileReader", "console", "process"
         ]
       }
-    },
-    {
-      "files": [
-        "**/*.test.ts",
-        "**/*.test.tsx",
-        "**/*.test-d.ts",
-        "**/*.spec.ts",
-        "**/*.spec.tsx"
-      ],
-      "rules": {
-        "no-magic-numbers": "off"
-      }
     }
   ],
   "rules": {
     "curly": "error",
     "no-magic-numbers": [
-      "warn",
+      "error",
       {
         "ignore": [-1, 0, 1, 2],
         "ignoreEnums": true,

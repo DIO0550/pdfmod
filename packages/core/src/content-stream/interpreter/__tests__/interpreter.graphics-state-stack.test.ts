@@ -38,6 +38,7 @@
 // interpreter が単一の連続ストリームを実行する途中の状態を見たことにならないため）。
 
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../pdf/types/pdf-types/index";
 import {
   GraphicsState,
@@ -205,13 +206,17 @@ test("saved が空の状態で Q を実行しても warnings は空のまま", (
 // 3 つとも一括で保存時点の state へ戻る（既存 integration は cm + w の 2 フィールドまで）。
 // Q 前の期待値はリテラルで固定し、production の計算結果を流用しない。
 test("lineWidth・lineCap・ctm の 3 フィールドを変更しても Q で一括して初期状態へ戻る", () => {
+  const expectedLineWidth = 5;
+
   const beforeRestore = execute("q 5 w 2 J 2 0 0 2 10 20 cm");
   const current = GraphicsStateStack.current(
     beforeRestore.context.graphicsStateStack,
   );
-  expect(current.lineWidth).toBe(5);
+  expect(current.lineWidth).toBe(expectedLineWidth);
   expect(current.lineCap).toEqual(LineCap.create(2));
-  expect(current.ctm).toEqual(Matrix.create(2, 0, 0, 2, 10, 20));
+  expect(current.ctm).toEqual(
+    Matrix.create(...matrixElements({ a: 2, d: 2, tx: 10, ty: 20 })),
+  );
 
   const afterRestore = execute("q 5 w 2 J 2 0 0 2 10 20 cm Q");
   expect(

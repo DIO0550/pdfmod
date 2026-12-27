@@ -39,11 +39,14 @@ test.each<[string, string]>([
 });
 
 test("展開後の TokenName.offset は略号 entry の元 offset を保持する", () => {
-  const entry = makeEntry("W", 42);
+  const offset = 42;
+  const byteOffset = 42;
+
+  const entry = makeEntry("W", offset);
 
   const result = InlineImageDict.normalize([entry]);
 
-  expect(result[0]?.key.offset).toBe(ByteOffset.of(42));
+  expect(result[0]?.key.offset).toBe(ByteOffset.of(byteOffset));
 });
 
 test("展開後の entry.value は元 entry の value 参照と同一", () => {
@@ -66,8 +69,10 @@ test("展開後の key.type は Name のまま", () => {
 });
 
 test("スコープ境界: normalize は /CS key のみ ColorSpace に展開し value は加工しない（値側展開は expandValueAbbrevs の責務）", () => {
+  const nameOffset = 3;
+
   const value: ReadonlyArray<LexicalToken> = [
-    { type: TokenType.Name, value: "RGB", offset: ByteOffset.of(3) },
+    { type: TokenType.Name, value: "RGB", offset: ByteOffset.of(nameOffset) },
   ];
   const entry = makeEntry("CS", 0, value);
 
@@ -78,13 +83,15 @@ test("スコープ境界: normalize は /CS key のみ ColorSpace に展開し v
   expect(result[0]?.value[0]).toEqual({
     type: TokenType.Name,
     value: "RGB",
-    offset: ByteOffset.of(3),
+    offset: ByteOffset.of(nameOffset),
   });
 });
 
 test("スコープ境界: normalize は /F key のみ Filter に展開し value は加工しない（値側展開は expandValueAbbrevs の責務）", () => {
+  const nameOffset = 4;
+
   const value: ReadonlyArray<LexicalToken> = [
-    { type: TokenType.Name, value: "Fl", offset: ByteOffset.of(4) },
+    { type: TokenType.Name, value: "Fl", offset: ByteOffset.of(nameOffset) },
   ];
   const entry = makeEntry("F", 0, value);
 
@@ -95,6 +102,6 @@ test("スコープ境界: normalize は /F key のみ Filter に展開し value 
   expect(result[0]?.value[0]).toEqual({
     type: TokenType.Name,
     value: "Fl",
-    offset: ByteOffset.of(4),
+    offset: ByteOffset.of(nameOffset),
   });
 });

@@ -80,6 +80,8 @@ test("非空 operandStack で q を実行しても operand が消費されない
 });
 
 test("current を変更しながら q を3回実行すると saved に適用時点の state が順序通り積み上がる", () => {
+  const expectedLength = 3;
+
   const ctx = buildContext();
   const state1 = GraphicsStateStack.current(ctx.graphicsStateStack);
 
@@ -115,7 +117,7 @@ test("current を変更しながら q を3回実行すると saved に適用時�
 
   assert(third.ok);
   const saved = third.value.graphicsStateStack.saved;
-  expect(saved).toHaveLength(3);
+  expect(saved).toHaveLength(expectedLength);
   expect(saved[0]).toEqual(state1);
   expect(saved[1]).toEqual(state2);
   expect(saved[2]).toEqual(state3);

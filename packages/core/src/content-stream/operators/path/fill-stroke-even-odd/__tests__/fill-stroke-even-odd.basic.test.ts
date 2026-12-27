@@ -72,8 +72,10 @@ const buildContextWithGraphicsState = (
 };
 
 test("re 済み path に B* を実行すると currentPath が空になる", () => {
+  const rect = { x: 100, y: 100, width: 200, height: 150 } as const;
+
   const context = buildContextWithSegments([
-    PathSegment.rect(100, 100, 200, 150),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
   ]);
 
   const result = fillStrokeEvenOddHandler(context);
@@ -87,8 +89,10 @@ test("re 済み path に B* を実行すると currentPath が空になる", () 
 });
 
 test("fillStrokeHandler と同じ state 更新結果になる", () => {
+  const rect = { x: 100, y: 100, width: 200, height: 150 } as const;
+
   const context = buildContextWithSegments([
-    PathSegment.rect(100, 100, 200, 150),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
   ]);
 
   const evenOddResult = fillStrokeEvenOddHandler(context);
@@ -106,8 +110,10 @@ test("fillStrokeHandler とは別の関数実体である", () => {
 });
 
 test("operand を pop しない", () => {
+  const rect = { x: 100, y: 100, width: 200, height: 150 } as const;
+
   const context = buildContextWithSegments(
-    [PathSegment.rect(100, 100, 200, 150)],
+    [PathSegment.rect(rect.x, rect.y, rect.width, rect.height)],
     [real(1), real(2)],
   );
   const depthBefore = OperandStack.depth(context.operandStack);
@@ -134,10 +140,13 @@ test("空 path への B* は no-op で graphicsStateStack を同一参照に保�
 });
 
 test("miterLimit / lineJoin を保持する", () => {
+  const rect = { x: 100, y: 100, width: 200, height: 150 } as const;
+  const expectedMiterLimit = 8;
+
   const baseState = GraphicsState.create();
   const path = CurrentPath.append(
     baseState.currentPath,
-    PathSegment.rect(100, 100, 200, 150),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
   );
   const seededLineJoin = LineJoin.create(2);
   const seededState = GraphicsState.update(baseState, {
@@ -153,5 +162,5 @@ test("miterLimit / lineJoin を保持する", () => {
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(after.currentPath.segments).toEqual([]);
   expect(after.lineJoin).toBe(seededLineJoin);
-  expect(after.miterLimit).toBe(8);
+  expect(after.miterLimit).toBe(expectedMiterLimit);
 });

@@ -4,6 +4,9 @@ import { ContentStreamInterpreter } from "../../../../interpreter/index";
 import { OperandStack } from "../../../../operand-stack/index";
 import { setupPaint } from "../../../../paint-resources/__tests__/setup-paint";
 
+const caseType = 8;
+const caseType2 = 99;
+
 test("shはShadingの名前を解決し色と色空間を変更しない", async () => {
   const { execute } = await setupPaint({
     resources:
@@ -32,7 +35,9 @@ test("既定レジストリにもshが登録され不在の名前は位置付き
 });
 
 test.each([
-  0, 8, 99,
+  0,
+  caseType,
+  caseType2,
 ])("未知のShadingType %s はshの位置で警告し処理を継続する", async (type) => {
   const { execute } = await setupPaint({
     resources: `<< /Shading << /S1 << /ShadingType ${type} /ColorSpace /DeviceRGB >> >> >>`,

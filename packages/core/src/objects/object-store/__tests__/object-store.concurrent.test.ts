@@ -145,22 +145,27 @@ const callsFor = (spy: ParseSpy, objNumber: number): number =>
     .length;
 
 test("閉路のない並行解決で共通の子オブジェクトの読み取りが 1 回に集約される", async () => {
-  const store = makeStore([1, 2, 3]);
+  const objectNumber = 3;
+  const targetObjectNumber = 3;
+
+  const store = makeStore([1, 2, objectNumber]);
   const parseSpy = spyParse(
     new Map([
-      [1, refersTo(3, FORTY_TWO)],
-      [2, refersTo(3, FORTY_TWO)],
-      [3, yieldsValue(FORTY_TWO)],
+      [1, refersTo(targetObjectNumber, FORTY_TWO)],
+      [2, refersTo(targetObjectNumber, FORTY_TWO)],
+      [objectNumber, yieldsValue(FORTY_TWO)],
     ]),
   );
 
   try {
+    const objectNumber = 3;
+
     const results = await Promise.all([
       store.get(makeRef(1)),
       store.get(makeRef(2)),
     ]);
     expect(results.map((r) => unwrapOk(r))).toEqual([FORTY_TWO, FORTY_TWO]);
-    expect(callsFor(parseSpy, 3)).toBe(1);
+    expect(callsFor(parseSpy, objectNumber)).toBe(1);
   } finally {
     parseSpy.mockRestore();
   }
@@ -190,20 +195,25 @@ test("相互参照する 2 オブジェクトの並行 get はハングせず CI
 });
 
 test("3 者循環（1→2→3→1）の並行 get はハングせず CIRCULAR_REFERENCE を返す", async () => {
-  const store = makeStore([1, 2, 3]);
+  const objectNumber = 3;
+  const targetObjectNumber = 3;
+
+  const store = makeStore([1, 2, objectNumber]);
   const parseSpy = spyParse(
     new Map([
       [1, refersTo(2, FIVE)],
-      [2, refersTo(3, FIVE)],
-      [3, refersTo(1, FIVE)],
+      [2, refersTo(targetObjectNumber, FIVE)],
+      [objectNumber, refersTo(1, FIVE)],
     ]),
   );
 
   try {
+    const objectNumber = 3;
+
     const results = await Promise.all([
       store.get(makeRef(1)),
       store.get(makeRef(2)),
-      store.get(makeRef(3)),
+      store.get(makeRef(objectNumber)),
     ]);
     expect(results.map((r) => unwrapErr(r).code)).toEqual([
       "CIRCULAR_REFERENCE",
@@ -216,12 +226,15 @@ test("3 者循環（1→2→3→1）の並行 get はハングせず CIRCULAR_RE
 });
 
 test("待たれている側の解決失敗は循環参照に置き換えられずそのまま伝わる", async () => {
-  const store = makeStore([1, 2, 3]);
+  const objectNumber = 3;
+  const targetObjectNumber = 3;
+
+  const store = makeStore([1, 2, objectNumber]);
   const parseSpy = spyParse(
     new Map([
-      [1, refersTo(3, FIVE)],
-      [2, refersTo(3, FIVE)],
-      [3, failsWith(READ_FAILURE)],
+      [1, refersTo(targetObjectNumber, FIVE)],
+      [2, refersTo(targetObjectNumber, FIVE)],
+      [objectNumber, failsWith(READ_FAILURE)],
     ]),
   );
 
@@ -267,12 +280,15 @@ test("循環検出の後に待った側・検出した側のどちらを get し
 });
 
 test("先行チェーンの完了後に同じ子オブジェクトを待っても閉路と判定されない", async () => {
-  const store = makeStore([1, 2, 3]);
+  const objectNumber = 3;
+  const targetObjectNumber = 3;
+
+  const store = makeStore([1, 2, objectNumber]);
   const parseSpy = spyParse(
     new Map([
-      [1, refersTo(3, FIVE)],
-      [2, refersTo(3, FIVE)],
-      [3, yieldsValue(FORTY_TWO)],
+      [1, refersTo(targetObjectNumber, FIVE)],
+      [2, refersTo(targetObjectNumber, FIVE)],
+      [objectNumber, yieldsValue(FORTY_TWO)],
     ]),
   );
 
@@ -285,15 +301,20 @@ test("先行チェーンの完了後に同じ子オブジェクトを待って�
 });
 
 test("循環以外のエラーが伝播した後も再 get で再解決される", async () => {
-  const store = makeStore([1, 2, 3]);
+  const objectNumber = 3;
+  const targetObjectNumber = 3;
+
+  const store = makeStore([1, 2, objectNumber]);
   const behaviors = new Map([
-    [1, refersTo(3, FIVE)],
-    [2, refersTo(3, FIVE)],
-    [3, failsWith(READ_FAILURE)],
+    [1, refersTo(targetObjectNumber, FIVE)],
+    [2, refersTo(targetObjectNumber, FIVE)],
+    [objectNumber, failsWith(READ_FAILURE)],
   ]);
   const parseSpy = spyParse(behaviors);
 
   try {
+    const objectNumber = 3;
+
     const failed = await Promise.all([
       store.get(makeRef(1)),
       store.get(makeRef(2)),
@@ -303,9 +324,9 @@ test("循環以外のエラーが伝播した後も再 get で再解決される
       "OBJECT_STREAM_INVALID",
     ]);
 
-    behaviors.set(3, yieldsValue(FIVE));
+    behaviors.set(objectNumber, yieldsValue(FIVE));
     expect(unwrapOk(await store.get(makeRef(1)))).toEqual(FIVE);
-    expect(unwrapOk(await store.get(makeRef(3)))).toEqual(FIVE);
+    expect(unwrapOk(await store.get(makeRef(objectNumber)))).toEqual(FIVE);
   } finally {
     parseSpy.mockRestore();
   }

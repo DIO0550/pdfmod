@@ -8,6 +8,8 @@ import {
 } from "../../../../index";
 import { none, type Option, some } from "../../../../utils/option/index";
 
+const presentValue = 42;
+
 test.each([
   "/DeviceRGB",
   "[/ASCII85Decode /DCTDecode]",
@@ -46,7 +48,7 @@ test.each([
 
 test.each([
   ["1", some(1)],
-  ["42", some(42)],
+  ["42", some(presentValue)],
   ["0", none],
   ["-1", none],
   ["1.0", none],

@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import { none, type Option, some } from "../../../../../utils/option/index";
 import {
@@ -106,9 +107,11 @@ test("`m(0,0)` 済み path に `B` を実行すると segments が空になる",
 });
 
 test("`m(0,0) → l(100,200)` 済み path に `B` を実行すると segments が空になる", () => {
+  const line = { x: 100, y: 200 } as const;
+
   const ctx = buildContextWithSegments([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(100, 200),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 
   const result = fillStrokeHandler(ctx);
@@ -119,9 +122,11 @@ test("`m(0,0) → l(100,200)` 済み path に `B` を実行すると segments �
 });
 
 test("`m → l → close` 済み path に `B` を実行すると segments が空になる", () => {
+  const line = { x: 100, y: 200 } as const;
+
   const ctx = buildContextWithSegments([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(100, 200),
+    PathSegment.lineTo(line.x, line.y),
     PathSegment.close(),
   ]);
 
@@ -141,7 +146,10 @@ test("operand stack が空でも `B` は成功する", () => {
 });
 
 test("operand stack に numeric 値があっても `B` は pop しない (depth / peek 維持)", () => {
-  const ctx = buildContext([real(1), real(2), real(3)]);
+  const numericOperand = 3;
+  const expectedDepth = 3;
+
+  const ctx = buildContext([real(1), real(2), real(numericOperand)]);
   const depthBefore = OperandStack.depth(ctx.operandStack);
   const peekBefore = OperandStack.peek(ctx.operandStack);
 
@@ -150,11 +158,11 @@ test("operand stack に numeric 値があっても `B` は pop しない (depth 
   assert(result.ok);
   expect(result.value.operandStack).toBe(ctx.operandStack);
   expect(OperandStack.depth(result.value.operandStack)).toBe(depthBefore);
-  expect(OperandStack.depth(result.value.operandStack)).toBe(3);
+  expect(OperandStack.depth(result.value.operandStack)).toBe(expectedDepth);
   const peekAfter = OperandStack.peek(result.value.operandStack);
   assert(peekBefore.some);
   assert(peekAfter.some);
-  expect(peekAfter.value).toEqual(real(3));
+  expect(peekAfter.value).toEqual(real(numericOperand));
   expect(peekAfter.value).toEqual(peekBefore.value);
 });
 
@@ -195,11 +203,17 @@ test.each<{ label: string; operands: PdfObject[]; topExpected: PdfObject }>([
 });
 
 test("非空 path + 非デフォルト ctm / lineWidth / lineCap / lineJoin / miterLimit で `B` 実行しても currentPath 以外が保持される", () => {
+  const line = { x: 100, y: 200 } as const;
+  const expectedLineWidth = 5;
+  const expectedMiterLimit = 20;
+
   const baseState = GraphicsState.create();
   let path = baseState.currentPath;
   path = CurrentPath.append(path, PathSegment.moveTo(0, 0));
-  path = CurrentPath.append(path, PathSegment.lineTo(100, 200));
-  const seededCtm = Matrix.create(2, 0, 0, 3, 10, 20);
+  path = CurrentPath.append(path, PathSegment.lineTo(line.x, line.y));
+  const seededCtm = Matrix.create(
+    ...matrixElements({ a: 2, d: 3, tx: 10, ty: 20 }),
+  );
   const seededLineCap = LineCap.create(2);
   const seededLineJoin = LineJoin.create(2);
   const seededState = GraphicsState.update(baseState, {
@@ -218,16 +232,18 @@ test("非空 path + 非デフォルト ctm / lineWidth / lineCap / lineJoin / mi
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(after.currentPath.segments).toEqual([]);
   expect(after.ctm).toBe(seededCtm);
-  expect(after.lineWidth).toBe(5);
+  expect(after.lineWidth).toBe(expectedLineWidth);
   expect(after.lineCap).toBe(seededLineCap);
   expect(after.lineJoin).toBe(seededLineJoin);
-  expect(after.miterLimit).toBe(20);
+  expect(after.miterLimit).toBe(expectedMiterLimit);
 });
 
 test("`m → l` 済み path に対する連続 `B → B` で 2 回目も成功し currentPath が空のまま保たれる", () => {
+  const line = { x: 100, y: 200 } as const;
+
   const ctx = buildContextWithSegments([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(100, 200),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 
   const firstResult = fillStrokeHandler(ctx);
@@ -265,8 +281,14 @@ test("空 path 早期 return 分岐で `result.value.operandStack` / `graphicsSt
 });
 
 test("`q` 済み (saved state あり) 状態で `B` を実行しても saved stack が保持される", () => {
+  const start = { x: 50, y: 60 } as const;
+  const line = { x: 100, y: 200 } as const;
+  const expectedLineWidth = 5;
+
   const baseState = GraphicsState.create();
-  const savedCtm = Matrix.create(2, 0, 0, 3, 10, 20);
+  const savedCtm = Matrix.create(
+    ...matrixElements({ a: 2, d: 3, tx: 10, ty: 20 }),
+  );
   const savedPath = CurrentPath.append(
     baseState.currentPath,
     PathSegment.moveTo(0, 0),
@@ -283,8 +305,14 @@ test("`q` 済み (saved state あり) 状態で `B` を実行しても saved sta
   const savedStack = GraphicsStateStack.save(stackWithSavedCurrent);
 
   let currentPath = baseState.currentPath;
-  currentPath = CurrentPath.append(currentPath, PathSegment.moveTo(50, 60));
-  currentPath = CurrentPath.append(currentPath, PathSegment.lineTo(100, 200));
+  currentPath = CurrentPath.append(
+    currentPath,
+    PathSegment.moveTo(start.x, start.y),
+  );
+  currentPath = CurrentPath.append(
+    currentPath,
+    PathSegment.lineTo(line.x, line.y),
+  );
   const currentState = GraphicsState.update(baseState, {
     currentPath,
     lineWidth: 1,
@@ -307,7 +335,7 @@ test("`q` 済み (saved state あり) 状態で `B` を実行しても saved sta
     result.value.graphicsStateStack,
   );
   const restoredAfterCurrent = GraphicsStateStack.current(restoredAfter);
-  expect(restoredAfterCurrent.lineWidth).toBe(5);
+  expect(restoredAfterCurrent.lineWidth).toBe(expectedLineWidth);
   expect(restoredAfterCurrent.ctm).toBe(savedCtm);
   expect(restoredAfterCurrent.currentPath.segments).toEqual([
     PathSegment.moveTo(0, 0),
@@ -317,7 +345,7 @@ test("`q` 済み (saved state あり) 状態で `B` を実行しても saved sta
     ctx.graphicsStateStack,
   );
   const restoredInputCurrent = GraphicsStateStack.current(restoredInput);
-  expect(restoredInputCurrent.lineWidth).toBe(5);
+  expect(restoredInputCurrent.lineWidth).toBe(expectedLineWidth);
   expect(restoredInputCurrent.ctm).toBe(savedCtm);
   expect(restoredInputCurrent.currentPath.segments).toEqual([
     PathSegment.moveTo(0, 0),

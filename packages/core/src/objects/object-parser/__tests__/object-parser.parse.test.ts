@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { readHexFixture } from "../../../__tests__/fixtures/index";
 import type { PdfError } from "../../../pdf/errors/index";
 import { ByteOffset } from "../../../pdf/types/byte-offset/index";
 import type {
@@ -8,6 +9,15 @@ import type {
 } from "../../../pdf/types/pdf-types/index";
 import type { Result } from "../../../utils/result/index";
 import { ObjectParser } from "../index";
+
+const positiveValue = 42;
+const negativeValue = -7;
+const fractionalValue = 3.14;
+const negativeValue2 = -0.5;
+const fractionalValue2 = 0.5;
+const maxByte = 0xff;
+const lowercaseA = 0x61;
+const lowercaseB = 0x62;
 
 const enc = (s: string): Uint8Array => new TextEncoder().encode(s);
 const parse = (s: string): Result<PdfObject, PdfError> =>
@@ -39,8 +49,8 @@ test("false をパースする", () => {
 });
 
 test.each([
-  ["42", 42],
-  ["-7", -7],
+  ["42", positiveValue],
+  ["-7", negativeValue],
   ["0", 0],
 ])("integer %s をパースする", (input, expected) => {
   const obj = unwrapOk(parse(input as string));
@@ -48,9 +58,9 @@ test.each([
 });
 
 test.each([
-  ["3.14", 3.14],
-  ["-0.5", -0.5],
-  [".5", 0.5],
+  ["3.14", fractionalValue],
+  ["-0.5", negativeValue2],
+  [".5", fractionalValue2],
 ])("real %s をパースする", (input, expected) => {
   const obj = unwrapOk(parse(input as string));
   expect(obj).toEqual({ type: "real", value: expected });
@@ -93,7 +103,7 @@ test("hex string 奇数桁をパースする", () => {
   expect(obj.type).toBe("string");
   const strObj = obj as { type: "string"; value: Uint8Array; encoding: string };
   expect(strObj.encoding).toBe("hex");
-  expect(strObj.value).toEqual(new Uint8Array([0xab, 0xc0]));
+  expect(strObj.value).toEqual(readHexFixture("abc0"));
 });
 
 test("hex string に不正な文字が含まれる場合エラー", () => {
@@ -102,8 +112,8 @@ test("hex string に不正な文字が含まれる場合エラー", () => {
 });
 
 test.each([
-  ["(\\777)", [0xff]],
-  ["(a\\400b)", [0x61, 0x00, 0x62]],
+  ["(\\777)", [maxByte]],
+  ["(a\\400b)", [lowercaseA, 0x00, lowercaseB]],
 ])("8進エスケープのオーバーフローを含む文字列をパースする: %s", (input, bytes) => {
   const obj = unwrapOk(parse(input));
   expect(obj.type).toBe("string");
@@ -119,18 +129,22 @@ test("空配列をパースする", () => {
 });
 
 test("要素あり配列をパースする", () => {
+  const expectedLength = 3;
+
   const obj = unwrapOk(parse("[1 2 3]"));
   expect(obj.type).toBe("array");
   const arr = obj as { type: "array"; elements: PdfValue[] };
-  expect(arr.elements).toHaveLength(3);
+  expect(arr.elements).toHaveLength(expectedLength);
   expect(arr.elements[0]).toEqual({ type: "integer", value: 1 });
 });
 
 test("混合型配列をパースする", () => {
+  const expectedLength = 3;
+
   const obj = unwrapOk(parse("[/Type true null]"));
   expect(obj.type).toBe("array");
   const arr = obj as { type: "array"; elements: PdfValue[] };
-  expect(arr.elements).toHaveLength(3);
+  expect(arr.elements).toHaveLength(expectedLength);
   expect(arr.elements[0]).toEqual({ type: "name", value: "Type" });
   expect(arr.elements[1]).toEqual({ type: "boolean", value: true });
   expect(arr.elements[2]).toEqual({ type: "null" });
@@ -184,7 +198,9 @@ test("ネスト辞書をパースする", () => {
 });
 
 test("101段ネスト配列で NESTING_TOO_DEEP エラーが返る", () => {
-  const input = "[".repeat(101) + "]".repeat(101);
+  const repeatCount = 101;
+
+  const input = "[".repeat(repeatCount) + "]".repeat(repeatCount);
   const error = unwrapErr(parse(input));
   expect(error.code).toBe("NESTING_TOO_DEEP");
 });
@@ -296,8 +312,10 @@ test("offset が data.length 以上の場合 OBJECT_PARSE_UNEXPECTED_TOKEN が�
 });
 
 test("offset を指定してパースできる", () => {
+  const byteOffset = 3;
+
   const data = enc("   42");
-  const obj = unwrapOk(ObjectParser.parse(data, ByteOffset.of(3)));
+  const obj = unwrapOk(ObjectParser.parse(data, ByteOffset.of(byteOffset)));
   expect(obj).toEqual({ type: "integer", value: 42 });
 });
 

@@ -22,6 +22,8 @@ test("単一 `1 0 obj` を含むデータから 1 件検出する", () => {
 });
 
 test("複数 obj を offset 昇順で検出する", () => {
+  const objectNumber = 5;
+
   const body = "1 0 obj\n<<>>\nendobj\n5 0 obj\n<<>>\nendobj\n";
   const data = encode(body);
   const report = scanObjectHeaders(data);
@@ -35,7 +37,7 @@ test("複数 obj を offset 昇順で検出する", () => {
       offset: firstOffset,
     },
     {
-      objectNumber: ObjectNumber.of(5),
+      objectNumber: ObjectNumber.of(objectNumber),
       generation: GenerationNumber.of(0),
       offset: secondOffset,
     },

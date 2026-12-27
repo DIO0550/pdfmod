@@ -88,6 +88,8 @@ test("16進文字列をトークナイズする", () => {
 });
 
 test("辞書デリミタと16進文字列を区別する", () => {
+  const fourthToken = 3;
+
   const tokens = tokenize("<< /Key (value) >>");
   expect(tokens[0]).toMatchObject({ type: TokenType.DictBegin });
   expect(tokens[1]).toMatchObject({ type: TokenType.Name, value: "Key" });
@@ -95,26 +97,42 @@ test("辞書デリミタと16進文字列を区別する", () => {
     type: TokenType.LiteralString,
     value: "value",
   });
-  expect(tokens[3]).toMatchObject({ type: TokenType.DictEnd });
+  expect(tokens[fourthToken]).toMatchObject({ type: TokenType.DictEnd });
 });
 
 test("配列デリミタをトークナイズする", () => {
+  const fourthToken = 3;
+  const fifthToken = 4;
+
   const tokens = tokenize("[1 2 3]");
   expect(tokens[0]).toMatchObject({ type: TokenType.ArrayBegin });
   expect(tokens[1]).toMatchObject({ type: TokenType.Integer, value: 1 });
   expect(tokens[2]).toMatchObject({ type: TokenType.Integer, value: 2 });
-  expect(tokens[3]).toMatchObject({ type: TokenType.Integer, value: 3 });
-  expect(tokens[4]).toMatchObject({ type: TokenType.ArrayEnd });
+  expect(tokens[fourthToken]).toMatchObject({
+    type: TokenType.Integer,
+    value: 3,
+  });
+  expect(tokens[fifthToken]).toMatchObject({ type: TokenType.ArrayEnd });
 });
 
 test("PDFキーワードをトークナイズする", () => {
+  const fourthToken = 3;
+  const fifthToken = 4;
+  const sixthToken = 5;
+
   const tokens = tokenize("1 0 obj endobj stream endstream");
   expect(tokens[0]).toMatchObject({ type: TokenType.Integer, value: 1 });
   expect(tokens[1]).toMatchObject({ type: TokenType.Integer, value: 0 });
   expect(tokens[2]).toMatchObject({ type: TokenType.Keyword, value: "obj" });
-  expect(tokens[3]).toMatchObject({ type: TokenType.Keyword, value: "endobj" });
-  expect(tokens[4]).toMatchObject({ type: TokenType.Keyword, value: "stream" });
-  expect(tokens[5]).toMatchObject({
+  expect(tokens[fourthToken]).toMatchObject({
+    type: TokenType.Keyword,
+    value: "endobj",
+  });
+  expect(tokens[fifthToken]).toMatchObject({
+    type: TokenType.Keyword,
+    value: "stream",
+  });
+  expect(tokens[sixthToken]).toMatchObject({
     type: TokenType.Keyword,
     value: "endstream",
   });

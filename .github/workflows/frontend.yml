@@ -4,6 +4,12 @@ on:
   pull_request:
     paths:
       - 'packages/**'
+      - '**/*.[jt]s'
+      - '**/*.[cm][jt]s'
+      - '**/*.[jt]sx'
+      - '**/*.vue'
+      - '**/*.svelte'
+      - '**/*.astro'
       - 'harness/lint/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -18,6 +24,12 @@ on:
     branches: [main]
     paths:
       - 'packages/**'
+      - '**/*.[jt]s'
+      - '**/*.[cm][jt]s'
+      - '**/*.[jt]sx'
+      - '**/*.vue'
+      - '**/*.svelte'
+      - '**/*.astro'
       - 'harness/lint/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
@@ -55,7 +67,7 @@ jobs:
       - name: Lint
         run: pnpm lint
 
-      - name: Test dependency rules
+      - name: Test lint rules
         run: node --test harness/lint/__tests__/*.test.mjs
 
       - name: Type Check

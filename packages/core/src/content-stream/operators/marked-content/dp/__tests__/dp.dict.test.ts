@@ -113,7 +113,7 @@ test("dict の中身（/MCID 0, /ActualText (fi)）はそのまま保持され�
         "ActualText",
         {
           type: "string",
-          value: new Uint8Array([0x66, 0x69]),
+          value: new TextEncoder().encode("fi"),
           encoding: "literal",
         },
       ],

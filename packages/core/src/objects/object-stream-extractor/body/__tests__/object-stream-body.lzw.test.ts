@@ -1,13 +1,15 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import { ByteOffset } from "../../../../pdf/types/byte-offset/index";
 import { ObjectNumber } from "../../../../pdf/types/object-number/index";
 import { ObjectParser } from "../../../object-parser/index";
 import { ObjectStreamBody } from "../index";
 
 test("LZW 圧縮の ObjStm から指定番号のオブジェクトを抽出する", async () => {
-  const compressed = new Uint8Array([
-    128, 12, 70, 2, 1, 128, 128, 232, 114, 58, 153, 96, 32,
-  ]);
+  const objectNumber = 15;
+  const objectNumber2 = 10;
+
+  const compressed = readHexFixture("800c4602018080e8723a996020");
   const header = new TextEncoder().encode(
     `15 0 obj\n<< /Type /ObjStm /Filter /LZWDecode /N 1 /First 5 /Length ${compressed.length} >>\nstream\n`,
   );
@@ -24,8 +26,8 @@ test("LZW 圧縮の ObjStm から指定番号のオブジェクトを抽出す�
 
   const result = await ObjectStreamBody.extract({
     stream: parsed.value.body,
-    streamObjNum: ObjectNumber.of(15),
-    targetObjNum: ObjectNumber.of(10),
+    streamObjNum: ObjectNumber.of(objectNumber),
+    targetObjNum: ObjectNumber.of(objectNumber2),
     indexInStream: 0,
   });
 

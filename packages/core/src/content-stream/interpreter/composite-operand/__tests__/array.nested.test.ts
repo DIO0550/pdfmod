@@ -164,8 +164,11 @@ test("`[1 <</K (x)>> 2]` を読み取り primitive と PdfDictionary の混在�
 });
 
 test("ネスト深さ 100 の配列を読み取り成功する (MAX_NESTING_DEPTH 直下)", () => {
-  const opens = "[".repeat(100);
-  const closes = "]".repeat(100);
+  const repeatCount = 100;
+  const iterationCount = 100;
+
+  const opens = "[".repeat(repeatCount);
+  const closes = "]".repeat(repeatCount);
   const stream = `${opens}1${closes}`;
   const { tokenizer, openToken } = setupAfterArrayBegin(stream);
 
@@ -174,7 +177,7 @@ test("ネスト深さ 100 の配列を読み取り成功する (MAX_NESTING_DEPT
   assert(result.ok);
 
   let level: unknown = result.value;
-  for (let i = 0; i < 100; i++) {
+  for (let i = 0; i < iterationCount; i++) {
     assert(typeof level === "object" && level !== null);
     const arr = level as { type: string; elements: unknown[] };
     expect(arr.type).toBe("array");

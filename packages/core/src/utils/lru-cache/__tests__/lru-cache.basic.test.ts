@@ -69,37 +69,46 @@ test("clearで全エントリを削除できる", () => {
 });
 
 test("容量超過時に最古のエントリが削除される", () => {
+  const cachedValue = 3;
+  const expectedGet = 3;
+
   const cache = createCache<string, number>(2);
   cache.set("a", 1);
   cache.set("b", 2);
-  cache.set("c", 3);
+  cache.set("c", cachedValue);
   expect(cache.has("a")).toBe(false);
   expect(cache.get("b")).toBe(2);
-  expect(cache.get("c")).toBe(3);
+  expect(cache.get("c")).toBe(expectedGet);
   expect(cache.size).toBe(2);
 });
 
 test("getアクセスによりエントリの順序が更新される", () => {
+  const cachedValue = 3;
+
   const cache = createCache<string, number>(2);
   cache.set("a", 1);
   cache.set("b", 2);
   cache.get("a");
-  cache.set("c", 3);
+  cache.set("c", cachedValue);
   expect(cache.has("a")).toBe(true);
   expect(cache.has("b")).toBe(false);
   expect(cache.has("c")).toBe(true);
 });
 
 test("setによる上書きでエントリの順序が更新される", () => {
+  const cachedValue = 10;
+  const cachedValue2 = 3;
+  const expectedGet = 10;
+
   const cache = createCache<string, number>(2);
   cache.set("a", 1);
   cache.set("b", 2);
-  cache.set("a", 10);
-  cache.set("c", 3);
+  cache.set("a", cachedValue);
+  cache.set("c", cachedValue2);
   expect(cache.has("a")).toBe(true);
   expect(cache.has("b")).toBe(false);
   expect(cache.has("c")).toBe(true);
-  expect(cache.get("a")).toBe(10);
+  expect(cache.get("a")).toBe(expectedGet);
 });
 
 test("容量1のキャッシュで正しく動作する", () => {
@@ -113,15 +122,20 @@ test("容量1のキャッシュで正しく動作する", () => {
 });
 
 test("連続した追い出しが正しく動作する", () => {
+  const cachedValue = 3;
+  const cachedValue2 = 4;
+  const expectedGet = 3;
+  const expectedGet2 = 4;
+
   const cache = createCache<string, number>(2);
   cache.set("a", 1);
   cache.set("b", 2);
-  cache.set("c", 3);
-  cache.set("d", 4);
+  cache.set("c", cachedValue);
+  cache.set("d", cachedValue2);
   expect(cache.has("a")).toBe(false);
   expect(cache.has("b")).toBe(false);
-  expect(cache.get("c")).toBe(3);
-  expect(cache.get("d")).toBe(4);
+  expect(cache.get("c")).toBe(expectedGet);
+  expect(cache.get("d")).toBe(expectedGet2);
 });
 
 test("容量0でErrが返される", () => {
@@ -141,7 +155,9 @@ test("負の容量でErrが返される", () => {
 });
 
 test("小数の容量でErrが返される", () => {
-  const result = LRUCache.create(1.5);
+  const cacheCapacity = 1.5;
+
+  const result = LRUCache.create(cacheCapacity);
   expect(result.ok).toBe(false);
 });
 
@@ -156,13 +172,17 @@ test("Infinityの容量でErrが返される", () => {
 });
 
 test("デフォルト容量が1024である", () => {
+  const searchWindow = 1024;
+  const expectedSize = 1024;
+  const cachedValue = 9999;
+
   const cache = createCache<string, number>();
-  for (let i = 0; i < 1024; i++) {
+  for (let i = 0; i < searchWindow; i++) {
     cache.set(`key${i}`, i);
   }
-  expect(cache.size).toBe(1024);
-  cache.set("overflow", 9999);
-  expect(cache.size).toBe(1024);
+  expect(cache.size).toBe(expectedSize);
+  cache.set("overflow", cachedValue);
+  expect(cache.size).toBe(expectedSize);
   expect(cache.has("key0")).toBe(false);
 });
 
@@ -175,7 +195,9 @@ test.each([
   ["null", null],
   ["undefined", undefined],
 ])("falsy値 %s をset/getできる", (_label, value) => {
-  const cache = createCache<string, unknown>(3);
+  const cacheCapacity = 3;
+
+  const cache = createCache<string, unknown>(cacheCapacity);
   cache.set("key", value);
   expect(cache.get("key")).toBe(value);
   expect(cache.has("key")).toBe(true);
@@ -184,28 +206,40 @@ test.each([
 // --- delete/clear後の再挿入 ---
 
 test("delete後の再挿入で不要なevictionが起きない", () => {
-  const cache = createCache<string, number>(3);
+  const cacheCapacity = 3;
+  const cachedValue = 3;
+  const cachedValue2 = 4;
+  const expectedSize = 3;
+
+  const cache = createCache<string, number>(cacheCapacity);
   cache.set("a", 1);
   cache.set("b", 2);
-  cache.set("c", 3);
+  cache.set("c", cachedValue);
   cache.delete("b");
-  cache.set("d", 4);
-  expect(cache.size).toBe(3);
+  cache.set("d", cachedValue2);
+  expect(cache.size).toBe(expectedSize);
   expect(cache.has("a")).toBe(true);
   expect(cache.has("c")).toBe(true);
   expect(cache.has("d")).toBe(true);
 });
 
 test("clear後の再挿入でcapacity分まで挿入できる", () => {
-  const cache = createCache<string, number>(3);
+  const cacheCapacity = 3;
+  const cachedValue = 3;
+  const cachedValue2 = 10;
+  const cachedValue3 = 20;
+  const cachedValue4 = 30;
+  const expectedSize = 3;
+
+  const cache = createCache<string, number>(cacheCapacity);
   cache.set("a", 1);
   cache.set("b", 2);
-  cache.set("c", 3);
+  cache.set("c", cachedValue);
   cache.clear();
-  cache.set("x", 10);
-  cache.set("y", 20);
-  cache.set("z", 30);
-  expect(cache.size).toBe(3);
+  cache.set("x", cachedValue2);
+  cache.set("y", cachedValue3);
+  cache.set("z", cachedValue4);
+  expect(cache.size).toBe(expectedSize);
   expect(cache.has("x")).toBe(true);
   expect(cache.has("y")).toBe(true);
   expect(cache.has("z")).toBe(true);
@@ -214,11 +248,13 @@ test("clear後の再挿入でcapacity分まで挿入できる", () => {
 // --- has() recency非更新 ---
 
 test("has()がLRU順序を変更しない", () => {
+  const cachedValue = 3;
+
   const cache = createCache<string, number>(2);
   cache.set("a", 1);
   cache.set("b", 2);
   cache.has("a");
-  cache.set("c", 3);
+  cache.set("c", cachedValue);
   expect(cache.has("a")).toBe(false);
   expect(cache.has("b")).toBe(true);
   expect(cache.has("c")).toBe(true);

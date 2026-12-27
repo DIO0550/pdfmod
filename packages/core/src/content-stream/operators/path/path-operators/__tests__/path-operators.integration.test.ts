@@ -77,6 +77,24 @@ test("補正済みの v/y シーケンスを実行すると path 構築から pa
 });
 
 test("v/y の segment が期待する制御点へ正規化される", () => {
+  const start = { x: 100, y: 100 } as const;
+  const curve = {
+    controlX1: 100,
+    controlY1: 100,
+    controlX2: 150,
+    controlY2: 50,
+    endX: 200,
+    endY: 200,
+  } as const;
+  const curve2 = {
+    controlX1: 250,
+    controlY1: 250,
+    controlX2: 300,
+    controlY2: 300,
+    endX: 300,
+    endY: 300,
+  } as const;
+
   const registered = registerPathOperators(OperatorRegistry.create());
   assert(registered.ok);
 
@@ -91,13 +109,37 @@ test("v/y の segment が期待する制御点へ正規化される", () => {
     result.value.context.graphicsStateStack,
   );
   expect(current.currentPath.segments).toEqual([
-    PathSegment.moveTo(100, 100),
-    PathSegment.curveTo(100, 100, 150, 50, 200, 200),
-    PathSegment.curveTo(250, 250, 300, 300, 300, 300),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.curveTo(
+      curve.controlX1,
+      curve.controlY1,
+      curve.controlX2,
+      curve.controlY2,
+      curve.endX,
+      curve.endY,
+    ),
+    PathSegment.curveTo(
+      curve2.controlX1,
+      curve2.controlY1,
+      curve2.controlX2,
+      curve2.controlY2,
+      curve2.endX,
+      curve2.endY,
+    ),
   ]);
 });
 
 test("re h の後の v は rect の subpath 開始点を第1制御点にする", () => {
+  const rect = { x: 10, y: 10, width: 100, height: 50 } as const;
+  const curve = {
+    controlX1: 10,
+    controlY1: 10,
+    controlX2: 120,
+    controlY2: 60,
+    endX: 140,
+    endY: 80,
+  } as const;
+
   const registered = registerPathOperators(OperatorRegistry.create());
   assert(registered.ok);
 
@@ -112,9 +154,16 @@ test("re h の後の v は rect の subpath 開始点を第1制御点にする",
     result.value.context.graphicsStateStack,
   );
   expect(current.currentPath.segments).toEqual([
-    PathSegment.rect(10, 10, 100, 50),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
     PathSegment.close(),
-    PathSegment.curveTo(10, 10, 120, 60, 140, 80),
+    PathSegment.curveTo(
+      curve.controlX1,
+      curve.controlY1,
+      curve.controlX2,
+      curve.controlY2,
+      curve.endX,
+      curve.endY,
+    ),
   ]);
 });
 

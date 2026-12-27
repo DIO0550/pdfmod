@@ -64,6 +64,8 @@ test.each([
 });
 
 test("Tf が保持した名前からフォント辞書へ到達できる", async () => {
+  const expectedFontSize = 12;
+
   const { resources, resolveRef } = setupResources({
     resources: "<< /Font 1 0 R >>",
     objects: ["<< /F1 2 0 R >>", FontBody],
@@ -89,7 +91,7 @@ test("Tf が保持した名前からフォント辞書へ到達できる", async
     type: "name",
     value: "Helvetica",
   });
-  expect(textState.fontSize).toBe(12);
+  expect(textState.fontSize).toBe(expectedFontSize);
 });
 
 test("未知フォントへ切り替えても Tf の名前・サイズと他のテキスト状態を保つ", async () => {

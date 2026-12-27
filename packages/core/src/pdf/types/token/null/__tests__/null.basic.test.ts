@@ -4,10 +4,12 @@ import { TokenType } from "../../index";
 import { TokenNull } from "../index";
 
 test("TokenNull を PdfNull に変換する", () => {
+  const nullOffset = 7;
+
   const token: TokenNull = {
     type: TokenType.Null,
     value: null,
-    offset: ByteOffset.of(7),
+    offset: ByteOffset.of(nullOffset),
   };
   const result = TokenNull.toPdfValue(token);
   assert(result.ok);

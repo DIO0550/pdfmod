@@ -2,8 +2,21 @@ import { expect, test } from "vitest";
 import type { CryptFilters } from "../index";
 import { parseEncryption, standardEntries } from "./encryption.test.helpers";
 
+const key5Bytes = 5;
+const key40Bits = 40;
+const key16Bytes = 16;
+const key128Bits = 128;
+const key6Bytes = 6;
+const key48Bits = 48;
+const key256Bits = 256;
+
 const parseFilters = (extra: string): CryptFilters => {
-  const { result } = parseEncryption(standardEntries(4, 4, extra));
+  const version4 = 4;
+  const revision4 = 4;
+
+  const { result } = parseEncryption(
+    standardEntries(version4, revision4, extra),
+  );
 
   expect(result).toMatchObject({
     ok: true,
@@ -26,12 +39,12 @@ const parseFilters = (extra: string): CryptFilters => {
 };
 
 test.each([
-  [5, 40],
-  [16, 128],
-  [40, 40],
-  [128, 128],
-  [6, 48],
-  [48, 48],
+  [key5Bytes, key40Bits],
+  [key16Bytes, key128Bits],
+  [key40Bits, key40Bits],
+  [key128Bits, key128Bits],
+  [key6Bytes, key48Bits],
+  [key48Bits, key48Bits],
 ])("/CF の /Length %i は %i ビットへ正規化する", (raw, bits) => {
   const filters = parseFilters(
     `/CF << /StdCF << /CFM /V2 /Length ${raw} >> >>`,
@@ -134,8 +147,13 @@ test("名前付きセレクタは対応する /CF を指す", () => {
 });
 
 test.each(["StmF", "StrF", "EFF"])("未定義の /%s はエラー", (key) => {
+  const version4 = 4;
+  const revision4 = 4;
+
   expect(
-    parseEncryption(standardEntries(4, 4, `/CF << >> /${key} /Missing`)).result,
+    parseEncryption(
+      standardEntries(version4, revision4, `/CF << >> /${key} /Missing`),
+    ).result,
   ).toMatchObject({
     ok: false,
     error: { code: "UNDEFINED_CRYPT_FILTER", key: `/${key}` },
@@ -152,15 +170,20 @@ test.each([
   ],
   ["/CF << >> /StmF 5 0 R", "INVALID_KEY_TYPE", "/StmF"],
 ])("crypt filter の不正値 %s は %s とキー %s を報告する", (extra, code, key) => {
-  expect(parseEncryption(standardEntries(4, 4, extra)).result).toMatchObject({
+  const version4 = 4;
+  const revision4 = 4;
+
+  expect(
+    parseEncryption(standardEntries(version4, revision4, extra)).result,
+  ).toMatchObject({
     ok: false,
     error: { code, key, offset: 7 },
   });
 });
 
 test.each([
-  ["AESV2", 128],
-  ["AESV3", 256],
+  ["AESV2", key128Bits],
+  ["AESV3", key256Bits],
 ])("/%s の固定鍵長 %i は入力の /Length と混同しない", (method, keyLength) => {
   const filter = parseFilters(
     `/CF << /StdCF << /CFM /${method} /Length 5 >> >>`,

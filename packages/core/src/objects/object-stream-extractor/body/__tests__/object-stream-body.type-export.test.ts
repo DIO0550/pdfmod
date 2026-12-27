@@ -27,10 +27,12 @@ test("ObjectStreamHeader.parseがルートからインポート可能である",
 });
 
 test("ObjectStreamHeaderEntryが型として利用可能である", () => {
+  const objectNumber = 10;
+
   const entry: ObjectStreamHeaderEntry = {
-    objNum: ObjectNumber.of(10),
+    objNum: ObjectNumber.of(objectNumber),
     offset: ByteOffset.of(0),
   };
-  expect(entry.objNum).toBe(ObjectNumber.of(10));
+  expect(entry.objNum).toBe(ObjectNumber.of(objectNumber));
   expect(entry.offset).toBe(ByteOffset.of(0));
 });

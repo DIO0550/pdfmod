@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { matrixElements } from "../../../../__tests__/geometry/index";
 import { Matrix } from "../../matrix";
 import { TextObject } from "../../text-object";
 
@@ -27,8 +28,8 @@ test("end(active) は active=false に戻し両 matrix を identity に戻す", 
 test("end は非 identity matrix を持つ state からも matrix を identity に戻す", () => {
   const dirty = {
     active: true,
-    textMatrix: [2, 0, 0, 2, 10, 20] as const,
-    textLineMatrix: [3, 0, 0, 3, 30, 40] as const,
+    textMatrix: matrixElements({ a: 2, d: 2, tx: 10, ty: 20 }),
+    textLineMatrix: matrixElements({ a: 3, d: 3, tx: 30, ty: 40 }),
   } as unknown as TextObject;
   const ended = TextObject.end(dirty);
   expect(ended.active).toBe(false);

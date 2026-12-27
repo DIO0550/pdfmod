@@ -131,7 +131,11 @@ test("配列要素の途中 (index 1) が string のとき index 付き OPERATOR
       type: "array",
       elements: [
         { type: "integer", value: 3 },
-        { type: "string", value: new Uint8Array([0x78]), encoding: "literal" },
+        {
+          type: "string",
+          value: new TextEncoder().encode("x"),
+          encoding: "literal",
+        },
         { type: "integer", value: 2 },
       ],
     },

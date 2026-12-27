@@ -8,9 +8,12 @@ test("Operator.of は TokenType.Operator variant を返す", () => {
 });
 
 test("Operator.of は与えた value/offset をそのまま保持する", () => {
-  const op = Operator.of("BT", ByteOffset.of(128));
+  const operatorOffset = 128;
+  const expectedOffset = 128;
+
+  const op = Operator.of("BT", ByteOffset.of(operatorOffset));
   expect(op.value).toBe("BT");
-  expect(op.offset).toBe(128);
+  expect(op.offset).toBe(expectedOffset);
 });
 
 test("Operator.of は空文字 value でも variant を返す", () => {

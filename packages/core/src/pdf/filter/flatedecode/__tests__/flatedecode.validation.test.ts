@@ -1,8 +1,11 @@
 import { afterEach, assert, expect, test, vi } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import { decompressFlate } from "../index";
 
+const caseInvalidSize = 1.5;
+
 test("不正な圧縮データに対してFLATEDECODE_FAILEDエラーを返す", async () => {
-  const invalid = new Uint8Array([0xff, 0xfe, 0xfd, 0xfc]);
+  const invalid = readHexFixture("fffefdfc");
   const result = await decompressFlate(invalid);
   expect(result.ok).toBe(false);
   assert(!result.ok);
@@ -18,12 +21,11 @@ test("空のUint8Array（長さ0）を入力した場合にFLATEDECODE_FAILEDエ
 });
 
 test("展開サイズがmaxDecompressedSizeを超過した場合にFLATEDECODE_FAILEDエラーを返す", async () => {
+  const outputLimit = 5;
+
   // "Hello, PDF!" (11 bytes) に展開されるzlib圧縮データ
-  const compressed = new Uint8Array([
-    120, 156, 243, 72, 205, 201, 201, 215, 81, 8, 112, 113, 83, 4, 0, 21, 171,
-    3, 60,
-  ]);
-  const result = await decompressFlate(compressed, 5);
+  const compressed = readHexFixture("789cf348cdc9c9d75108707153040015ab033c");
+  const result = await decompressFlate(compressed, outputLimit);
   expect(result.ok).toBe(false);
   assert(!result.ok);
   expect(result.error.code).toBe("FLATEDECODE_FAILED");
@@ -31,10 +33,7 @@ test("展開サイズがmaxDecompressedSizeを超過した場合にFLATEDECODE_F
 });
 
 // --- Issue #500: maxDecompressedSize 不正引数バリデーションテスト ---
-const dummyData = new Uint8Array([
-  120, 156, 243, 72, 205, 201, 201, 215, 81, 8, 112, 113, 83, 4, 0, 21, 171, 3,
-  60,
-]);
+const dummyData = readHexFixture("789cf348cdc9c9d75108707153040015ab033c");
 
 test.each([
   ["NaN", NaN],
@@ -42,7 +41,7 @@ test.each([
   ["-Infinity", -Infinity],
   ["0", 0],
   ["負の数 (-1)", -1],
-  ["非整数 (1.5)", 1.5],
+  ["非整数 (1.5)", caseInvalidSize],
   [
     "MAX_SAFE_INTEGER超過 (Number.MAX_SAFE_INTEGER + 1)",
     Number.MAX_SAFE_INTEGER + 1,

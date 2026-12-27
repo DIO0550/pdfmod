@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import { none, type Option, some } from "../../../../../utils/option/index";
 import {
@@ -78,8 +79,10 @@ const buildContextWithGraphicsState = (
 };
 
 test("re 済み path に n を実行すると currentPath が空になる", () => {
+  const rect = { x: 100, y: 100, width: 300, height: 400 } as const;
+
   const context = buildContextWithSegments([
-    PathSegment.rect(100, 100, 300, 400),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
   ]);
 
   const result = endPathHandler(context);
@@ -93,9 +96,11 @@ test("re 済み path に n を実行すると currentPath が空になる", () =
 });
 
 test("m l close 済みの閉じた path も n で破棄できる", () => {
+  const line = { x: 10, y: 10 } as const;
+
   const context = buildContextWithSegments([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(10, 10),
+    PathSegment.lineTo(line.x, line.y),
     PathSegment.close(),
   ]);
 
@@ -116,8 +121,10 @@ test("fillHandler / strokeHandler / fillStrokeHandler とは別の関数実体�
 });
 
 test("operand を pop しない", () => {
+  const rect = { x: 100, y: 100, width: 300, height: 400 } as const;
+
   const context = buildContextWithSegments(
-    [PathSegment.rect(100, 100, 300, 400)],
+    [PathSegment.rect(rect.x, rect.y, rect.width, rect.height)],
     [real(1), real(2)],
   );
   const depthBefore = OperandStack.depth(context.operandStack);
@@ -149,12 +156,18 @@ test("空 path への n は no-op で graphicsStateStack を同一参照に保�
 });
 
 test("graphics state の全フィールドを保持する", () => {
+  const rect = { x: 100, y: 100, width: 300, height: 400 } as const;
+  const expectedLineWidth = 5;
+  const expectedMiterLimit = 20;
+
   const baseState = GraphicsState.create();
   const path = CurrentPath.append(
     baseState.currentPath,
-    PathSegment.rect(100, 100, 300, 400),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
   );
-  const seededCtm = Matrix.create(2, 0, 0, 3, 10, 20);
+  const seededCtm = Matrix.create(
+    ...matrixElements({ a: 2, d: 3, tx: 10, ty: 20 }),
+  );
   const seededLineCap = LineCap.create(2);
   const seededLineJoin = LineJoin.create(2);
   const seededState = GraphicsState.update(baseState, {
@@ -173,15 +186,17 @@ test("graphics state の全フィールドを保持する", () => {
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(after.currentPath.segments).toEqual([]);
   expect(after.ctm).toBe(seededCtm);
-  expect(after.lineWidth).toBe(5);
+  expect(after.lineWidth).toBe(expectedLineWidth);
   expect(after.lineCap).toBe(seededLineCap);
   expect(after.lineJoin).toBe(seededLineJoin);
-  expect(after.miterLimit).toBe(20);
+  expect(after.miterLimit).toBe(expectedMiterLimit);
 });
 
 test("n を連続実行しても 2 回目は no-op で成功する", () => {
+  const rect = { x: 100, y: 100, width: 300, height: 400 } as const;
+
   const context = buildContextWithSegments([
-    PathSegment.rect(100, 100, 300, 400),
+    PathSegment.rect(rect.x, rect.y, rect.width, rect.height),
   ]);
 
   const first = endPathHandler(context);
@@ -208,10 +223,13 @@ const stateWith = (
 };
 
 test("W n の主用途どおり `n` は pendingClip を消費して path も破棄する", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 200 } as const;
+
   const ctx = buildContextWithGraphicsState(
     stateWith(some(ClippingRule.nonzero()), [
-      PathSegment.moveTo(100, 100),
-      PathSegment.lineTo(200, 200),
+      PathSegment.moveTo(start.x, start.y),
+      PathSegment.lineTo(line.x, line.y),
     ]),
   );
 

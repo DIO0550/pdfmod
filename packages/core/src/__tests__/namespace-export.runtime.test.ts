@@ -97,9 +97,17 @@ test("GenerationNumberコンパニオンがルートからexportされている"
 });
 
 test("ByteOffsetコンパニオンがルートからexportされている", () => {
-  expect(ByteOffset.of(100)).toBe(100);
+  const byteOffset = 100;
+  const expectedOffset = 100;
+  const byteOffset2 = 10;
+  const byteOffset3 = 20;
+  const expectedValue = 30;
+
+  expect(ByteOffset.of(byteOffset)).toBe(expectedOffset);
   expect(ByteOffset.create(0).ok).toBe(true);
-  expect(ByteOffset.add(ByteOffset.of(10), ByteOffset.of(20))).toBe(30);
+  expect(
+    ByteOffset.add(ByteOffset.of(byteOffset2), ByteOffset.of(byteOffset3)),
+  ).toBe(expectedValue);
 });
 
 test("TokenType enumがルートからexportされている", () => {
@@ -109,10 +117,13 @@ test("TokenType enumがルートからexportされている", () => {
 });
 
 test("Operatorコンパニオンがルートからexportされている", () => {
-  const op = Operator.of("m", ByteOffset.of(42));
+  const moveOffset = 42;
+  const expectedOffset = 42;
+
+  const op = Operator.of("m", ByteOffset.of(moveOffset));
   expect(op.type).toBe(TokenType.Operator);
   expect(op.value).toBe("m");
-  expect(op.offset).toBe(42);
+  expect(op.offset).toBe(expectedOffset);
 });
 
 test("OperatorRegistry.registerでルート公開済みのAPIだけからoperatorを拡張できる", () => {
@@ -138,7 +149,9 @@ test("StringArrayExがルートからexportされている", () => {
 });
 
 test("Interop.toOptionがルートからexportされている", () => {
-  expect(Interop.toOption(Result.ok(42))).toEqual({
+  const successValue = 42;
+
+  expect(Interop.toOption(Result.ok(successValue))).toEqual({
     some: true,
     value: 42,
   });

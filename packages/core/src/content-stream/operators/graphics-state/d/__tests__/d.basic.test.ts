@@ -22,6 +22,9 @@ const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
 };
 
 test("`[3 2] 11 d` 相当の operand で dashPattern が更新される", () => {
+  const dashLength = 3;
+  const phase = 11;
+
   const ctx = buildContext([
     {
       type: "array",
@@ -37,10 +40,15 @@ test("`[3 2] 11 d` 相当の operand で dashPattern が更新される", () => 
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.dashPattern).toEqual(DashPattern.create([3, 2], 11));
+  expect(current.dashPattern).toEqual(
+    DashPattern.create([dashLength, 2], phase),
+  );
 });
 
 test("`[1.5 2] 0.5 d` 相当の real 混在 operand で dashPattern が更新される", () => {
+  const dashLength = 1.5;
+  const phase = 0.5;
+
   const ctx = buildContext([
     {
       type: "array",
@@ -56,10 +64,15 @@ test("`[1.5 2] 0.5 d` 相当の real 混在 operand で dashPattern が更新さ
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.dashPattern).toEqual(DashPattern.create([1.5, 2], 0.5));
+  expect(current.dashPattern).toEqual(
+    DashPattern.create([dashLength, 2], phase),
+  );
 });
 
 test("`[3] 11 d` 相当の単一要素配列でも dashPattern が更新される", () => {
+  const dashLength = 3;
+  const phase = 11;
+
   const ctx = buildContext([
     { type: "array", elements: [{ type: "integer", value: 3 }] },
     { type: "integer", value: 11 },
@@ -69,7 +82,7 @@ test("`[3] 11 d` 相当の単一要素配列でも dashPattern が更新され�
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.dashPattern).toEqual(DashPattern.create([3], 11));
+  expect(current.dashPattern).toEqual(DashPattern.create([dashLength], phase));
 });
 
 test("成功時に operand 2 個が消費され operand stack が空になる", () => {

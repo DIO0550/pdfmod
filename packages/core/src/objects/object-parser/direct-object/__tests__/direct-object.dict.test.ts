@@ -53,11 +53,13 @@ test("閉じなし辞書で OBJECT_PARSE_UNTERMINATED エラー", () => {
 });
 
 test("辞書ネスト深度超過で NESTING_TOO_DEEP エラー", () => {
+  const iterationCount = 101;
+
   const parts: string[] = [];
-  for (let i = 0; i < 101; i++) {
+  for (let i = 0; i < iterationCount; i++) {
     parts.push("<</K ");
   }
-  for (let i = 0; i < 101; i++) {
+  for (let i = 0; i < iterationCount; i++) {
     parts.push(">>");
   }
   const input = parts.join("");

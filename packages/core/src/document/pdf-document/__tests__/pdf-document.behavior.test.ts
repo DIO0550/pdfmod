@@ -1,4 +1,6 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../__tests__/fixtures/index";
+import { boxCoordinates } from "../../../__tests__/geometry/index";
 import { GenerationNumber } from "../../../pdf/types/generation-number/index";
 import { ObjectNumber } from "../../../pdf/types/object-number/index";
 import { PdfDocument } from "../../pdf-document";
@@ -30,7 +32,7 @@ test("最小 1-page PDF の getPage(0) は Some(ResolvedPage) を返す", async 
   assert(result.ok);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("2-page PDF を load すると pageCount=2 を返す", async () => {
@@ -70,7 +72,7 @@ test("incremental update PDF の load 結果は最新 trailer の /Root 経由�
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 200, 300]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 200, y2: 300 }));
 });
 
 test("incremental update PDF の resolver は旧 xref のみに残る object も解決できる", async () => {
@@ -86,20 +88,24 @@ test("incremental update PDF の resolver は旧 xref のみに残る object も
 });
 
 test("前置ゴミ（100バイト）が付加された通常xref PDFを読み込み、1ページ取得できること", async () => {
+  const prefixLength = 100;
+
   const pdf = buildMinimalSinglePagePdf();
-  const withJunk = withLeadingJunk(100, pdf);
+  const withJunk = withLeadingJunk(prefixLength, pdf);
   const result = await PdfDocument.load(withJunk);
 
   assert(result.ok);
   expect(result.value.pageCount).toBe(1);
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("前置ゴミが付加された通常xref PDFの読み込みで不要な XREF_REBUILD 警告が発行されないこと", async () => {
+  const prefixLength = 100;
+
   const pdf = buildMinimalSinglePagePdf();
-  const withJunk = withLeadingJunk(100, pdf);
+  const withJunk = withLeadingJunk(prefixLength, pdf);
   const warnings: string[] = [];
   const result = await PdfDocument.load(withJunk, {
     onWarning: (w) => warnings.push(w.code),
@@ -110,11 +116,13 @@ test("前置ゴミが付加された通常xref PDFの読み込みで不要な XR
 });
 
 test("前置ゴミ付きPDFでページツリー走査および間接オブジェクト（MediaBox, /Info Title）が正しく解決されること", async () => {
+  const prefixLength = 50;
+
   const pdf = buildSinglePagePdfWithInfo({
     title: "Test Doc",
     author: "Antigravity",
   });
-  const withJunk = withLeadingJunk(50, pdf);
+  const withJunk = withLeadingJunk(prefixLength, pdf);
   const result = await PdfDocument.load(withJunk);
 
   assert(result.ok);
@@ -122,11 +130,11 @@ test("前置ゴミ付きPDFでページツリー走査および間接オブジ�
   expect(result.value.metadata.author).toBe("Antigravity");
   const page = result.value.getPage(0);
   assert(page.some);
-  expect(page.value.mediaBox).toEqual([0, 0, 612, 792]);
+  expect(page.value.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("NULLバイト・高位バイト（0xFF）を含むバイナリ前置ゴミが付加されたPDFが正常に読み込めること", async () => {
-  const binaryJunk = new Uint8Array([0x00, 0xff, 0xfe, 0x1b, 0x80, 0x00, 0x7f]);
+  const binaryJunk = readHexFixture("00fffe1b80007f");
   const pdf = buildMinimalSinglePagePdf();
   const withJunk = withLeadingJunk(binaryJunk, pdf);
   const result = await PdfDocument.load(withJunk);

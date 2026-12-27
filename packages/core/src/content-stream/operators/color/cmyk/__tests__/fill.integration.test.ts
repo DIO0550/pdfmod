@@ -11,6 +11,8 @@ import { kHandler } from "../fill";
 const encode = (s: string): Uint8Array => new TextEncoder().encode(s);
 
 test("`0.5 0.5 0.5 0.5 k` を実行すると fillColor=Color.cmyk(0.5, 0.5, 0.5, 0.5) に更新される", () => {
+  const cmyk = { cyan: 0.5, magenta: 0.5, yellow: 0.5, black: 0.5 } as const;
+
   const registered = OperatorRegistry.register(
     OperatorRegistry.create(),
     "k",
@@ -28,7 +30,9 @@ test("`0.5 0.5 0.5 0.5 k` を実行すると fillColor=Color.cmyk(0.5, 0.5, 0.5,
   const current = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(current.fillColor).toEqual(Color.cmyk(0.5, 0.5, 0.5, 0.5));
+  expect(current.fillColor).toEqual(
+    Color.cmyk(cmyk.cyan, cmyk.magenta, cmyk.yellow, cmyk.black),
+  );
   expect(current.fillColorSpace).toEqual(ColorSpace.deviceCMYK());
 });
 

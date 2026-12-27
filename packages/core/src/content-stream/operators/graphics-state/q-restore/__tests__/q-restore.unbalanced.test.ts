@@ -61,11 +61,13 @@ test("q 1 回 → Q 2 回で 2 回目の Q も ok を返す", () => {
 });
 
 test("Q を連続 3 回実行しても毎回 ok を返し current が不変", () => {
+  const restoreCount = 3;
+
   const ctx = buildContext();
   const initialCurrent = GraphicsStateStack.current(ctx.graphicsStateStack);
 
   let currentCtx: OperatorHandlerContext = ctx;
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < restoreCount; i++) {
     const result = qRestoreHandler(currentCtx);
     assert(result.ok);
     currentCtx = {
@@ -102,6 +104,8 @@ test("連続 Q 実行後も operandStack が消費されない", () => {
 });
 
 test("非デフォルト current で saved が空の Q を打っても値が保たれ、その後の q → Q で復帰する", () => {
+  const expectedLineWidth = 3.75;
+
   const ctx = buildContext();
   const seeded = GraphicsState.update(
     GraphicsStateStack.current(ctx.graphicsStateStack),
@@ -140,6 +144,6 @@ test("非デフォルト current で saved が空の Q を打っても値が保�
     restored.value.graphicsStateStack,
   );
   expect(finalCurrent).toEqual(seeded);
-  expect(finalCurrent.lineWidth).toBe(3.75);
+  expect(finalCurrent.lineWidth).toBe(expectedLineWidth);
   expect(restored.value.graphicsStateStack.saved).toHaveLength(0);
 });

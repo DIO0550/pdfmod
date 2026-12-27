@@ -41,14 +41,18 @@ test("toOptionはundefinedを含むunion型のResultを型レベルで拒否す�
 });
 
 test("toOptionはunknown型のResultを型レベルで拒否する", () => {
-  const result: Result<unknown, string> = ok(42);
+  const successValue = 42;
+
+  const result: Result<unknown, string> = ok(successValue);
   // @ts-expect-error unknown は nullish を含みうるため NonNullable<unknown> 制約に違反する
   const converted = toOption(result);
   expect(converted).toEqual({ some: true, value: 42 });
 });
 
 test("toOptionの戻り値型はOption<T>に完全一致する", () => {
-  const result: Result<number, string> = ok(42);
+  const successValue = 42;
+
+  const result: Result<number, string> = ok(successValue);
   const converted = toOption(result);
   const returnTypeIsExactlyOption: Assert<
     IsExact<typeof converted, Option<number>>
@@ -58,7 +62,9 @@ test("toOptionの戻り値型はOption<T>に完全一致する", () => {
 });
 
 test("toOptionは非nullishのunion型を許容する", () => {
-  const result: Result<string | number, string> = ok(7);
+  const successValue = 7;
+
+  const result: Result<string | number, string> = ok(successValue);
   const converted = toOption(result);
   expect(converted).toEqual({ some: true, value: 7 });
 });

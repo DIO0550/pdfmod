@@ -35,6 +35,8 @@ test("`[] 0 d` 相当の operand で dashPattern が solid に戻る", () => {
 });
 
 test("`[] 5 d` 相当の空配列 + 非ゼロ phase では phase がそのまま保持される", () => {
+  const phase = 5;
+
   const ctx = buildContext([
     { type: "array", elements: [] },
     { type: "integer", value: 5 },
@@ -44,5 +46,5 @@ test("`[] 5 d` 相当の空配列 + 非ゼロ phase では phase がそのまま
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.dashPattern).toEqual(DashPattern.create([], 5));
+  expect(current.dashPattern).toEqual(DashPattern.create([], phase));
 });

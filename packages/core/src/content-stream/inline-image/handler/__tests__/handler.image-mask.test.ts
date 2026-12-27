@@ -77,10 +77,12 @@ test("/ImageMask false + ColorSpace なしで ColorSpace 欠落の err を返す
 });
 
 test("/IM true + /W /H の略号 dict で stencil mask 例外が成立する（略号→normalize→isImageMaskTrue→findMissingRequiredKey の完全鎖）", () => {
+  const integerValue = 8;
+
   // 略号入力が dict コンパニオン経由で完全鎖を辿り stencil mask 経路へ合流することを 1 件で pin down
   const token = buildToken([
-    buildEntry("W", integerToken(8)),
-    buildEntry("H", integerToken(8)),
+    buildEntry("W", integerToken(integerValue)),
+    buildEntry("H", integerToken(integerValue)),
     buildEntry("IM", booleanToken(true)),
   ]);
 

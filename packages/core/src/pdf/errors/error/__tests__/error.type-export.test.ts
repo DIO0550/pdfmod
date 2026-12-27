@@ -63,8 +63,10 @@ const _exhaustive: Exact<
 > = true;
 
 test("PdfParseErrorCodeは網羅的に列挙されている", () => {
+  const expectedLength = 29;
+
   expect(_exhaustive).toBe(true);
-  expect(allPdfParseErrorCodes).toHaveLength(29);
+  expect(allPdfParseErrorCodes).toHaveLength(expectedLength);
 });
 
 test("型エクスポートが利用可能", () => {
@@ -153,6 +155,8 @@ test("PdfOperatorOperandTypeMismatchError は PdfError union から narrow で�
 });
 
 test("PdfOperatorOperandValueOutOfRangeError は PdfError union から narrow できる", () => {
+  const expectedActual = 3;
+
   const valueOutOfRangeError: PdfOperatorOperandValueOutOfRangeError = {
     code: "OPERATOR_OPERAND_VALUE_OUT_OF_RANGE",
     message:
@@ -171,7 +175,7 @@ test("PdfOperatorOperandValueOutOfRangeError は PdfError union から narrow �
   expect(narrowed).toBe(true);
   expect(error.code).toBe("OPERATOR_OPERAND_VALUE_OUT_OF_RANGE");
   expect(valueOutOfRangeError.allowed).toEqual([0, 1, 2]);
-  expect(valueOutOfRangeError.actual).toBe(3);
+  expect(valueOutOfRangeError.actual).toBe(expectedActual);
 });
 
 test("PdfOperatorPathNoCurrentPointError は PdfError union から narrow できる", () => {

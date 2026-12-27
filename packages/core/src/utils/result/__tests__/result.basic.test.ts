@@ -2,7 +2,9 @@ import { expect, test } from "vitest";
 import { err, ok, unwrapOr } from "../index";
 
 test("okは成功結果を生成する", () => {
-  const result = ok(42);
+  const successValue = 42;
+
+  const result = ok(successValue);
   expect(result).toEqual({ ok: true, value: 42 });
 });
 
@@ -12,9 +14,12 @@ test("errは失敗結果を生成する", () => {
 });
 
 test("okのdiscriminantで値にアクセスできる", () => {
-  const result = ok(42);
+  const successValue = 42;
+  const expectedValue = 42;
+
+  const result = ok(successValue);
   expect(result.ok).toBe(true);
-  expect((result as { ok: true; value: number }).value).toBe(42);
+  expect((result as { ok: true; value: number }).value).toBe(expectedValue);
 });
 
 test("errのdiscriminantでエラーにアクセスできる", () => {

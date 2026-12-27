@@ -3,6 +3,8 @@ import type { ObjectStoreOptions, ObjectStoreSource } from "../../../index";
 import { ObjectStore } from "../../../index";
 
 test("ObjectStore と公開型がルートからインポート可能である", () => {
+  const expectedCacheCapacity = 128;
+
   expect(typeof ObjectStore.create).toBe("function");
 
   const source: ObjectStoreSource = {
@@ -12,7 +14,7 @@ test("ObjectStore と公開型がルートからインポート可能である",
   expect(source.data).toBeInstanceOf(Uint8Array);
 
   const options: ObjectStoreOptions = { cacheCapacity: 128 };
-  expect(options.cacheCapacity).toBe(128);
+  expect(options.cacheCapacity).toBe(expectedCacheCapacity);
 });
 
 test("削除された型はルートからインポートできない", () => {

@@ -7,6 +7,8 @@ import {
 import { executeColorSpace } from "./setup-color-space";
 
 test("リソースのRGB色空間を選択して塗りの色を変更する", async () => {
+  const rgb = { red: 0.2, green: 0.4, blue: 0.6 } as const;
+
   const result = await executeColorSpace({
     resources: "<< /ColorSpace << /CS1 /DeviceRGB >> >>",
     content: "/CS1 cs .2 .4 .6 sc",
@@ -17,11 +19,15 @@ test("リソースのRGB色空間を選択して塗りの色を変更する", as
   );
 
   expect(state.fillColorSpace).toEqual(ColorSpace.deviceRGB());
-  expect(state.fillColor).toEqual(Color.rgb(0.2, 0.4, 0.6));
+  expect(state.fillColor).toEqual(Color.rgb(rgb.red, rgb.green, rgb.blue));
   expect(result.value.warnings).toEqual([]);
 });
 
 test("CS と SCN は輪郭だけを変更し、q/Q は色空間と色を復元する", async () => {
+  const channels = { gray: 0.2 } as const;
+  const secondComponent = 0.8;
+  const grayLevel = 0.6;
+
   const result = await executeColorSpace({
     resources:
       "<< /ColorSpace << /Ink [/DeviceN [/Cyan /Magenta] /DeviceCMYK << /FunctionType 2 >>] >> >>",
@@ -35,9 +41,9 @@ test("CS と SCN は輪郭だけを変更し、q/Q は色空間と色を復元�
   expect(state.strokeColorSpace).toMatchObject({ family: "DeviceN" });
   expect(state.strokeColor).toMatchObject({
     kind: "components",
-    components: [0.2, 0.8],
+    components: [channels.gray, secondComponent],
   });
-  expect(state.fillColor).toEqual(Color.gray(0.6));
+  expect(state.fillColor).toEqual(Color.gray(grayLevel));
   expect(result.value.warnings).toEqual([]);
 });
 

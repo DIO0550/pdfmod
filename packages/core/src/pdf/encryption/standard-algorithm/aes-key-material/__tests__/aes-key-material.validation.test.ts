@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { readHexFixture } from "../../../../../__tests__/fixtures/index";
 import { encryptionReader } from "../../../__tests__/encryption.test.helpers";
 import { EncryptedPermissions } from "../../../permissions/index";
 import { AesKeyMaterial } from "../index";
@@ -9,15 +10,15 @@ test("AESの追加鍵は長さや文字列デコードで内容を変えない",
   expect(AesKeyMaterial.fromDictionary(reader)).toEqual({
     ok: true,
     value: {
-      ownerEncryptedKey: new Uint8Array([0, 255]),
+      ownerEncryptedKey: readHexFixture("00ff"),
       userEncryptedKey: new Uint8Array(),
-      perms: new Uint8Array([128]),
+      perms: readHexFixture("80"),
     },
   });
 });
 
 test("/Perms に型を付けても元の配列をそのまま使える", () => {
-  const bytes = Uint8Array.of(0x80);
+  const bytes = readHexFixture("80");
   const perms = EncryptedPermissions.fromBytes(bytes);
 
   expect(perms).toBe(bytes);

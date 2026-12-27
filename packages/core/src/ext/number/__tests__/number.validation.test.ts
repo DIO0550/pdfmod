@@ -2,8 +2,10 @@ import { expect, test } from "vitest";
 import { NumberEx } from "../index";
 
 test("正の安全な整数に対して true を返す", () => {
+  const candidate = 42;
+
   expect(NumberEx.isPositiveSafeInteger(1)).toBe(true);
-  expect(NumberEx.isPositiveSafeInteger(42)).toBe(true);
+  expect(NumberEx.isPositiveSafeInteger(candidate)).toBe(true);
   expect(NumberEx.isPositiveSafeInteger(Number.MAX_SAFE_INTEGER)).toBe(true);
 });
 
@@ -12,13 +14,18 @@ test("0 に対して false を返す", () => {
 });
 
 test("負の整数に対して false を返す", () => {
+  const candidate = -100;
+
   expect(NumberEx.isPositiveSafeInteger(-1)).toBe(false);
-  expect(NumberEx.isPositiveSafeInteger(-100)).toBe(false);
+  expect(NumberEx.isPositiveSafeInteger(candidate)).toBe(false);
 });
 
 test("小数に対して false を返す", () => {
-  expect(NumberEx.isPositiveSafeInteger(1.5)).toBe(false);
-  expect(NumberEx.isPositiveSafeInteger(0.1)).toBe(false);
+  const candidate = 1.5;
+  const candidate2 = 0.1;
+
+  expect(NumberEx.isPositiveSafeInteger(candidate)).toBe(false);
+  expect(NumberEx.isPositiveSafeInteger(candidate2)).toBe(false);
 });
 
 test("非有限値に対して false を返す", () => {
@@ -38,8 +45,10 @@ test("isSafeIntegerAtLeastZero: 0 に対して true を返す", () => {
 });
 
 test("isSafeIntegerAtLeastZero: 正の安全な整数に対して true を返す", () => {
+  const candidate = 42;
+
   expect(NumberEx.isSafeIntegerAtLeastZero(1)).toBe(true);
-  expect(NumberEx.isSafeIntegerAtLeastZero(42)).toBe(true);
+  expect(NumberEx.isSafeIntegerAtLeastZero(candidate)).toBe(true);
   expect(NumberEx.isSafeIntegerAtLeastZero(Number.MAX_SAFE_INTEGER)).toBe(true);
 });
 
@@ -48,8 +57,11 @@ test("isSafeIntegerAtLeastZero: 負の整数に対して false を返す", () =>
 });
 
 test("isSafeIntegerAtLeastZero: 小数に対して false を返す", () => {
-  expect(NumberEx.isSafeIntegerAtLeastZero(1.5)).toBe(false);
-  expect(NumberEx.isSafeIntegerAtLeastZero(0.1)).toBe(false);
+  const candidate = 1.5;
+  const candidate2 = 0.1;
+
+  expect(NumberEx.isSafeIntegerAtLeastZero(candidate)).toBe(false);
+  expect(NumberEx.isSafeIntegerAtLeastZero(candidate2)).toBe(false);
 });
 
 test("isSafeIntegerAtLeastZero: 非有限値に対して false を返す", () => {
@@ -58,9 +70,12 @@ test("isSafeIntegerAtLeastZero: 非有限値に対して false を返す", () =>
 });
 
 test("isPositiveFinite: 正の有限数に対して true を返す", () => {
+  const candidate = 2.5;
+  const candidate2 = 0.001;
+
   expect(NumberEx.isPositiveFinite(1)).toBe(true);
-  expect(NumberEx.isPositiveFinite(2.5)).toBe(true);
-  expect(NumberEx.isPositiveFinite(0.001)).toBe(true);
+  expect(NumberEx.isPositiveFinite(candidate)).toBe(true);
+  expect(NumberEx.isPositiveFinite(candidate2)).toBe(true);
   expect(NumberEx.isPositiveFinite(Number.MAX_VALUE)).toBe(true);
 });
 
@@ -70,8 +85,10 @@ test("isPositiveFinite: 0 に対して false を返す", () => {
 });
 
 test("isPositiveFinite: 負数に対して false を返す", () => {
+  const candidate = -0.5;
+
   expect(NumberEx.isPositiveFinite(-1)).toBe(false);
-  expect(NumberEx.isPositiveFinite(-0.5)).toBe(false);
+  expect(NumberEx.isPositiveFinite(candidate)).toBe(false);
 });
 
 test("isPositiveFinite: 非有限値に対して false を返す", () => {

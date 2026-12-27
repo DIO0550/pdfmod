@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import {
   GraphicsState,
@@ -65,44 +66,62 @@ const hexString = (bytes: number[]): PdfObject => ({
 });
 
 test("leading=14 の active context で string operand を受理し両 matrix が translate(0, -14) になる", () => {
+  const capitalH = 0x48;
+  const lowercaseI = 0x69;
+  const leading = 14;
+
   // `string '` ≡ `T* string Tj` の T* 部に相当する平行移動 (0, -leading) が適用されること
-  const context = buildActiveContext([literalString([0x48, 0x69])], 14);
+  const context = buildActiveContext(
+    [literalString([capitalH, lowercaseI])],
+    leading,
+  );
 
   const result = apostropheHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
   // operand は pop されて stack は空であること
   expect(OperandStack.depth(result.value.operandStack)).toBe(0);
 });
 
 test('hex string operand（encoding: "hex"）も string として受理し同じ平行移動になる', () => {
+  const capitalH = 0x48;
+  const lowercaseI = 0x69;
+  const leading = 14;
+
   // tokenizer/parser が literal / hex を単一 type: "string" として渡す前提を pin down
-  const context = buildActiveContext([hexString([0x48, 0x69])], 14);
+  const context = buildActiveContext(
+    [hexString([capitalH, lowercaseI])],
+    leading,
+  );
 
   const result = apostropheHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
   expect(OperandStack.depth(result.value.operandStack)).toBe(0);
 });
 
 test("leading=14 のまま ' を 2 回連続実行すると f 成分が -28 に累積する", () => {
+  const capitalH = 0x48;
+  const leading = 14;
+  const lowercaseI = 0x69;
+
   // 連続 ' は Tlm への translate 乗算が累積する（三角測量 — 固定値実装の排除）
   const first = apostropheHandler(
-    buildActiveContext([literalString([0x48])], 14),
+    buildActiveContext([literalString([capitalH])], leading),
   );
   assert(first.ok);
 
@@ -110,24 +129,28 @@ test("leading=14 のまま ' を 2 回連続実行すると f 成分が -28 に�
     first.value.graphicsStateStack,
   ).textObject;
   const second = apostropheHandler(
-    buildActiveContext([literalString([0x69])], 14, firstObject),
+    buildActiveContext([literalString([lowercaseI])], leading, firstObject),
   );
 
   assert(second.ok);
   const current = GraphicsStateStack.current(second.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -28),
+    Matrix.create(...matrixElements({ ty: -28 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -28),
+    Matrix.create(...matrixElements({ ty: -28 })),
   );
 });
 
 test("operand stack に 2 つあるとき先頭 1 つだけ消費される", () => {
+  const capitalA = 0x41;
+  const capitalB = 0x42;
+  const leading = 14;
+
   // 余剰 operand が積まれていても、' は末尾 1 つだけ pop して残りは保持されること
-  const remaining = literalString([0x41]);
-  const consumed = literalString([0x42]);
-  const context = buildActiveContext([remaining, consumed], 14);
+  const remaining = literalString([capitalA]);
+  const consumed = literalString([capitalB]);
+  const context = buildActiveContext([remaining, consumed], leading);
 
   const result = apostropheHandler(context);
 
@@ -138,13 +161,15 @@ test("operand stack に 2 つあるとき先頭 1 つだけ消費される", () 
   expect(top.value).toEqual(remaining);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, -14),
+    Matrix.create(...matrixElements({ ty: -14 })),
   );
 });
 
 test("leading=0（default）で ' を実行しても両 matrix は identity のまま（no-op 相当）", () => {
+  const capitalH = 0x48;
+
   // TextState.create() の default leading=0 では translate(0, 0) の no-op 相当になること
-  const context = buildActiveContext([literalString([0x48])], 0);
+  const context = buildActiveContext([literalString([capitalH])], 0);
 
   const result = apostropheHandler(context);
 
@@ -157,12 +182,16 @@ test("leading=0（default）で ' を実行しても両 matrix は identity の�
 });
 
 test("leading=0・dirty state（Tm≠Tlm）で ' を実行すると Tlm は不変・Tm が Tlm にリセットされる", () => {
+  const capitalH = 0x48;
+
   // translateLine(0, 0) は Tlm 不変だが Tm を Tlm に揃える。「matrix 不変」は
   // begin 直後の文脈でのみ正確であり、dirty state ではリセットが起きることを pin down する
-  const dirtyTm = Matrix.create(5, 0, 0, 5, 1, 2);
-  const lineTlm = Matrix.create(1, 0, 0, 1, 72, 720);
+  const dirtyTm = Matrix.create(
+    ...matrixElements({ a: 5, d: 5, tx: 1, ty: 2 }),
+  );
+  const lineTlm = Matrix.create(...matrixElements({ tx: 72, ty: 720 }));
   const context = buildActiveContext(
-    [literalString([0x48])],
+    [literalString([capitalH])],
     0,
     buildDirtyTextObject(dirtyTm, lineTlm),
   );
@@ -178,38 +207,51 @@ test("leading=0・dirty state（Tm≠Tlm）で ' を実行すると Tlm は不�
 });
 
 test("負の leading=-5 で ' を実行すると上方向 translate(0, 5) に移動する", () => {
+  const capitalH = 0x48;
+  const leading = -5;
+
   // leading の符号反転（-leading）により負の leading は上方向移動になること
   // handler 側で値域検証しない規約を pin down
-  const context = buildActiveContext([literalString([0x48])], -5);
+  const context = buildActiveContext([literalString([capitalH])], leading);
 
   const result = apostropheHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, 5),
+    Matrix.create(...matrixElements({ ty: 5 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 0, 5),
+    Matrix.create(...matrixElements({ ty: 5 })),
   );
 });
 
 test("leading=NaN を素通しで受け取り matrix の f 成分が NaN になる", () => {
+  const capitalH = 0x48;
+  const translationYIndex = 5;
+
   // 値域検証なし規約に従い、translateLine が NaN を素通しすること
-  const context = buildActiveContext([literalString([0x48])], Number.NaN);
+  const context = buildActiveContext([literalString([capitalH])], Number.NaN);
 
   const result = apostropheHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(Number.isNaN(current.textObject.textMatrix[5])).toBe(true);
-  expect(Number.isNaN(current.textObject.textLineMatrix[5])).toBe(true);
+  expect(Number.isNaN(current.textObject.textMatrix[translationYIndex])).toBe(
+    true,
+  );
+  expect(
+    Number.isNaN(current.textObject.textLineMatrix[translationYIndex]),
+  ).toBe(true);
 });
 
 test("leading=Infinity を素通しで受け取り matrix の f 成分が -Infinity になる", () => {
+  const capitalH = 0x48;
+  const translationYIndex = 5;
+
   // 値域検証なし規約に従い、-leading の符号反転だけが行われること
   const context = buildActiveContext(
-    [literalString([0x48])],
+    [literalString([capitalH])],
     Number.POSITIVE_INFINITY,
   );
 
@@ -217,14 +259,21 @@ test("leading=Infinity を素通しで受け取り matrix の f 成分が -Infin
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.textObject.textMatrix[5]).toBe(Number.NEGATIVE_INFINITY);
-  expect(current.textObject.textLineMatrix[5]).toBe(Number.NEGATIVE_INFINITY);
+  expect(current.textObject.textMatrix[translationYIndex]).toBe(
+    Number.NEGATIVE_INFINITY,
+  );
+  expect(current.textObject.textLineMatrix[translationYIndex]).toBe(
+    Number.NEGATIVE_INFINITY,
+  );
 });
 
 test("成功時に operandStack は入力と同一参照で返る（in-place mutate）", () => {
+  const capitalH = 0x48;
+  const leading = 14;
+
   // OperandStack.pop は in-place mutate のため、handler は新しい stack を作らず
   // 入力の operand stack をそのまま（pop 済みで）返すこと
-  const context = buildActiveContext([literalString([0x48])], 14);
+  const context = buildActiveContext([literalString([capitalH])], leading);
 
   const result = apostropheHandler(context);
 
@@ -233,9 +282,11 @@ test("成功時に operandStack は入力と同一参照で返る（in-place mut
 });
 
 test("leading=0 でも成功時に graphicsStateStack は入力と異なる新規参照で返る", () => {
+  const capitalH = 0x48;
+
   // translate が no-op 相当でも replaceCurrent は必ず呼ばれるため、
   // stack 自体は新インスタンスになること（同一参照ではない）
-  const context = buildActiveContext([literalString([0x48])], 0);
+  const context = buildActiveContext([literalString([capitalH])], 0);
 
   const result = apostropheHandler(context);
 

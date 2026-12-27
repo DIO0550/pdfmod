@@ -3,6 +3,8 @@ import { none, some } from "../../../../utils/option/index";
 import { makeDict } from "../../body/__tests__/object-stream-body.test.helpers";
 import { ObjectStreamDict } from "../index";
 
+const caseGenerationNumber = 7;
+
 test("parseは正しい辞書から/First,/N,needsDecompressを取得できる", () => {
   const result = ObjectStreamDict.parse(makeDict());
   assert(result.ok);
@@ -123,7 +125,8 @@ test("parseは/DecodeParmsが存在する場合にエラーを返す", () => {
 });
 
 test.each([
-  0, 7,
+  0,
+  caseGenerationNumber,
 ])("/Extendsは有効な世代番号%sの間接参照を保持する", (generationNumber) => {
   const result = ObjectStreamDict.parse(
     makeDict({

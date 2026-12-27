@@ -90,7 +90,11 @@ test.each<[string, PdfObject]>([
   ["null", { type: "null" }],
   [
     "string",
-    { type: "string", value: new Uint8Array([0x61]), encoding: "literal" },
+    {
+      type: "string",
+      value: new TextEncoder().encode("a"),
+      encoding: "literal",
+    },
   ],
   ["integer", { type: "integer", value: 1 }],
   ["array", { type: "array", elements: [] }],

@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import {
   CurrentPath,
@@ -72,9 +73,12 @@ const buildContextWithGraphicsState = (
 };
 
 test("m l 済み path に f* を実行すると currentPath が空になる", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 200 } as const;
+
   const context = buildContextWithSegments([
-    PathSegment.moveTo(100, 100),
-    PathSegment.lineTo(200, 200),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 
   const result = fillEvenOddHandler(context);
@@ -88,9 +92,12 @@ test("m l 済み path に f* を実行すると currentPath が空になる", ()
 });
 
 test("fillHandler と同じ state 更新結果になる", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 200 } as const;
+
   const context = buildContextWithSegments([
-    PathSegment.moveTo(100, 100),
-    PathSegment.lineTo(200, 200),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 
   const evenOddResult = fillEvenOddHandler(context);
@@ -108,8 +115,11 @@ test("fillHandler とは別の関数実体である", () => {
 });
 
 test("operand を pop しない", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 200 } as const;
+
   const context = buildContextWithSegments(
-    [PathSegment.moveTo(100, 100), PathSegment.lineTo(200, 200)],
+    [PathSegment.moveTo(start.x, start.y), PathSegment.lineTo(line.x, line.y)],
     [real(1), real(2)],
   );
   const depthBefore = OperandStack.depth(context.operandStack);
@@ -136,12 +146,21 @@ test("空 path への f* は no-op で graphicsStateStack を同一参照に保�
 });
 
 test("currentPath 以外の graphics state を保持する", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 200 } as const;
+  const expectedLineWidth = 5;
+
   const baseState = GraphicsState.create();
   const path = CurrentPath.append(
-    CurrentPath.append(baseState.currentPath, PathSegment.moveTo(100, 100)),
-    PathSegment.lineTo(200, 200),
+    CurrentPath.append(
+      baseState.currentPath,
+      PathSegment.moveTo(start.x, start.y),
+    ),
+    PathSegment.lineTo(line.x, line.y),
   );
-  const seededCtm = Matrix.create(2, 0, 0, 3, 10, 20);
+  const seededCtm = Matrix.create(
+    ...matrixElements({ a: 2, d: 3, tx: 10, ty: 20 }),
+  );
   const seededState = GraphicsState.update(baseState, {
     currentPath: path,
     ctm: seededCtm,
@@ -155,5 +174,5 @@ test("currentPath 以外の graphics state を保持する", () => {
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(after.currentPath.segments).toEqual([]);
   expect(after.ctm).toBe(seededCtm);
-  expect(after.lineWidth).toBe(5);
+  expect(after.lineWidth).toBe(expectedLineWidth);
 });

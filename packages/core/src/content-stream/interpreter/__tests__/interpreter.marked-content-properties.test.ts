@@ -147,6 +147,8 @@ test("3 段ネスト `/A BMC /B BMC /C BMC EMC EMC EMC` で初期状態に復帰
 });
 
 test("深度 3 混在ネストの probe 時点で depth 3・LIFO で /C(some name) → /B(some dict) → /A(none)", () => {
+  const expectedDepth = 3;
+
   // `/A BMC /B <<>> BDC /C /P1 BDC probe EMC EMC EMC` で
   // 3 バリアントが積まれた順に対応して取り出せること（stack 単体の深度 3 検証の E2E 対応）
   const captured: MarkedContentStack[] = [];
@@ -157,7 +159,7 @@ test("深度 3 混在ネストの probe 時点で depth 3・LIFO で /C(some nam
 
   assert(result.ok);
   expect(captured).toHaveLength(1);
-  expect(MarkedContentStack.depth(captured[0])).toBe(3);
+  expect(MarkedContentStack.depth(captured[0])).toBe(expectedDepth);
 
   const inner = MarkedContentStack.pop(captured[0]);
   assert(inner.some);

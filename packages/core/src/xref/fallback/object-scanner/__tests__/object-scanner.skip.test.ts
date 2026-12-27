@@ -6,7 +6,9 @@ function encode(s: string): Uint8Array {
 }
 
 test("ObjectNumber が safe integer 違反の候補は skip される", () => {
-  const overflow = "9".repeat(21);
+  const repeatCount = 21;
+
+  const overflow = "9".repeat(repeatCount);
   const source = `${overflow} 0 obj\n<<>>\nendobj\n`;
   const data = encode(source);
   const report = scanObjectHeaders(data);

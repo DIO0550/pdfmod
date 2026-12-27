@@ -5,20 +5,26 @@ import { err, flatMap, map, ok, unwrapOr } from "../index";
 // map
 
 test("mapはok値を変換する", () => {
-  const result = map(ok(2), (v) => v * 3);
+  const factor = 3;
+
+  const result = map(ok(2), (v) => v * factor);
   expect(result).toEqual({ ok: true, value: 6 });
 });
 
 test("mapはerrをそのまま返す", () => {
-  const result = map(err("fail"), (v: number) => v * 3);
+  const factor = 3;
+
+  const result = map(err("fail"), (v: number) => v * factor);
   expect(result).toEqual({ ok: false, error: "fail" });
 });
 
 // flatMap
 
 test("flatMapはok結果をチェーンする", () => {
+  const successValue = 5;
+
   const double = (n: number): Result<number, string> => ok(n * 2);
-  expect(flatMap(ok(5), double)).toEqual({ ok: true, value: 10 });
+  expect(flatMap(ok(successValue), double)).toEqual({ ok: true, value: 10 });
 });
 
 test("flatMapはerrで短絡する", () => {
@@ -30,7 +36,9 @@ test("flatMapはerrで短絡する", () => {
 });
 
 test("flatMapは関数からのerrを伝播する", () => {
-  expect(flatMap(ok(5), () => err("inner fail"))).toEqual({
+  const successValue = 5;
+
+  expect(flatMap(ok(successValue), () => err("inner fail"))).toEqual({
     ok: false,
     error: "inner fail",
   });
@@ -39,7 +47,10 @@ test("flatMapは関数からのerrを伝播する", () => {
 // unwrapOr
 
 test("unwrapOrはokから値を取り出す", () => {
-  expect(unwrapOr(ok(42), 0)).toBe(42);
+  const successValue = 42;
+  const expectedValue = 42;
+
+  expect(unwrapOr(ok(successValue), 0)).toBe(expectedValue);
 });
 
 test("unwrapOrはerrに対してデフォルト値を返す", () => {

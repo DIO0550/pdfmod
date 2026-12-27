@@ -2,6 +2,17 @@ import { assert, expect, test } from "vitest";
 import { ByteOffset, Operator, TokenType } from "../../../../pdf/index";
 import { ContentStreamTokenizer } from "../../index";
 
+const missingIdOffset = 8;
+const truncatedArrayEnd = 15;
+const truncatedDictEnd = 23;
+const unexpectedDictClose = 16;
+const unexpectedArrayClose = 24;
+const missingEiOffset = 14;
+const afterCarriageReturn = 11;
+const afterCrLf = 12;
+const invalidKeyOffset = 3;
+const invalidValueOffset = 6;
+
 const encode = (input: string): Uint8Array => new TextEncoder().encode(input);
 const decode = (input: Uint8Array): string => new TextDecoder().decode(input);
 
@@ -147,6 +158,9 @@ test("EI直前のCRLFをdataから除外する", () => {
 });
 
 test("EI後の次tokenを正しいoffsetで読み取る", () => {
+  const restoreOffset = 20;
+  const eOFOffset = 21;
+
   const tokenizer = new ContentStreamTokenizer(encode("q BI /W 1 ID abc EI Q"));
 
   const tokens = tokenizer.tokenize();
@@ -155,32 +169,44 @@ test("EI後の次tokenを正しいoffsetで読み取る", () => {
   expect(tokens.value).toMatchObject([
     Operator.of("q", ByteOffset.of(0)),
     { type: TokenType.InlineImage, offset: ByteOffset.of(2) },
-    Operator.of("Q", ByteOffset.of(20)),
-    { type: TokenType.EOF, value: null, offset: ByteOffset.of(21) },
+    Operator.of("Q", ByteOffset.of(restoreOffset)),
+    { type: TokenType.EOF, value: null, offset: ByteOffset.of(eOFOffset) },
   ]);
 });
 
 test.each([
-  ["ID欠損", "BI /W 1 EI", ByteOffset.of(8)],
+  ["ID欠損", "BI /W 1 EI", ByteOffset.of(missingIdOffset)],
   ["BI直後EOF", "BI", ByteOffset.of(2)],
-  ["compound value未終端(配列)", "BI /Decode [0 1", ByteOffset.of(15)],
-  ["compound value未終端(辞書)", "BI /DP << /Predictor 12", ByteOffset.of(23)],
+  [
+    "compound value未終端(配列)",
+    "BI /Decode [0 1",
+    ByteOffset.of(truncatedArrayEnd),
+  ],
+  [
+    "compound value未終端(辞書)",
+    "BI /DP << /Predictor 12",
+    ByteOffset.of(truncatedDictEnd),
+  ],
   [
     "compound value閉じ括弧ミスマッチ(配列を辞書で閉じる)",
     "BI /Decode [0 1 >> /W 1 ID abc EI",
-    ByteOffset.of(16),
+    ByteOffset.of(unexpectedDictClose),
   ],
   [
     "compound value閉じ括弧ミスマッチ(辞書を配列で閉じる)",
     "BI /DP << /Predictor 12 ] /W 1 ID abc EI",
-    ByteOffset.of(24),
+    ByteOffset.of(unexpectedArrayClose),
   ],
-  ["EI欠損", "BI /W 1 ID abc", ByteOffset.of(14)],
-  ["ID直後CRのみでEI欠損", "BI /W 1 ID\r", ByteOffset.of(11)],
-  ["ID直後CRLFでEI欠損", "BI /W 1 ID\r\n", ByteOffset.of(12)],
-  ["dict key不正", "BI W 1 ID abc EI", ByteOffset.of(3)],
-  ["dict value欠損", "BI /W ID abc EI", ByteOffset.of(6)],
-  ["dict内nested inline image", "BI /W BI ID abc EI", ByteOffset.of(6)],
+  ["EI欠損", "BI /W 1 ID abc", ByteOffset.of(missingEiOffset)],
+  ["ID直後CRのみでEI欠損", "BI /W 1 ID\r", ByteOffset.of(afterCarriageReturn)],
+  ["ID直後CRLFでEI欠損", "BI /W 1 ID\r\n", ByteOffset.of(afterCrLf)],
+  ["dict key不正", "BI W 1 ID abc EI", ByteOffset.of(invalidKeyOffset)],
+  ["dict value欠損", "BI /W ID abc EI", ByteOffset.of(invalidValueOffset)],
+  [
+    "dict内nested inline image",
+    "BI /W BI ID abc EI",
+    ByteOffset.of(invalidValueOffset),
+  ],
 ])("%sはCONTENT_STREAM_INLINE_IMAGE_INVALIDを返す", (_label, input, offset) => {
   const tokenizer = new ContentStreamTokenizer(encode(input));
 

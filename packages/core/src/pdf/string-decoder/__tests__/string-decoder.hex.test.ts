@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../__tests__/fixtures/index";
 import { decodeHexString } from "../index";
 
 test("偶数桁の16進文字列は対応するバイト配列を返す", () => {
@@ -10,7 +11,7 @@ test("偶数桁の16進文字列は対応するバイト配列を返す", () => 
 test("奇数桁の16進文字列は末尾に 0 をパディングする", () => {
   const result = decodeHexString("ABC");
   assert(result.ok);
-  expect(result.value).toEqual(new Uint8Array([0xab, 0xc0]));
+  expect(result.value).toEqual(readHexFixture("abc0"));
 });
 
 test("空文字列を変換すると空のバイト配列を返す", () => {

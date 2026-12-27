@@ -17,7 +17,7 @@ test.each([
   [
     {
       type: "string",
-      value: new Uint8Array([0x41]),
+      value: new TextEncoder().encode("A"),
       encoding: "literal",
     } as PdfValue,
     "<bytes len=1 enc=literal>",
@@ -69,7 +69,7 @@ test("/Trapped が PdfString のとき none + TRAPPED_INVALID（メッセージ�
   const warnings: PdfWarning[] = [];
   const stringValue: PdfValue = {
     type: "string",
-    value: new Uint8Array([0x54, 0x72, 0x75, 0x65]),
+    value: new TextEncoder().encode("True"),
     encoding: "literal",
   };
   const result = parseTrappedName(stringValue, warnings);

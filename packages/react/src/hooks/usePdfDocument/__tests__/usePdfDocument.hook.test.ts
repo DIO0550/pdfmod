@@ -17,7 +17,7 @@ test("sourceがnullのとき初期状態を返す", () => {
 });
 
 test("sourceがUint8Arrayのときそのまま返す", () => {
-  const bytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+  const bytes = new TextEncoder().encode("%PDF");
   const { result } = renderHook(() => usePdfDocument(bytes));
   expect(result.current).toEqual({
     loading: false,
@@ -40,7 +40,7 @@ test("sourceがURLのときfetch開始直後はloading=trueになる", () => {
 });
 
 test("sourceがURLでfetch成功するとdataにUint8Arrayがセットされる", async () => {
-  const pdfBytes = new Uint8Array([0x25, 0x50, 0x44, 0x46]);
+  const pdfBytes = new TextEncoder().encode("%PDF");
   vi.stubGlobal(
     "fetch",
     vi.fn(() =>
@@ -119,6 +119,8 @@ test("sourceがURLでfetchが文字列でrejectされるとErrorに正規化さ�
 // cancelled ガードが .then(buffer) 経路を遮断することを検証。
 // arrayBuffer() も遅延 Promise にして、チェーン終端まで到達してから確認する。
 test("source変更時は前のfetch成功結果が無視される", async () => {
+  const staleByte = 0xff;
+
   let firstResolve: (value: unknown) => void = () => {};
   let firstArrayBufferResolve: (value: unknown) => void = () => {};
   const secondBytes = new Uint8Array([0x01, 0x02]);
@@ -162,7 +164,7 @@ test("source変更時は前のfetch成功結果が無視される", async () => 
     expect(firstArrayBufferResolve).not.toBe(() => {});
   });
 
-  firstArrayBufferResolve(new Uint8Array([0xff, 0xff]).buffer);
+  firstArrayBufferResolve(new Uint8Array([staleByte, staleByte]).buffer);
   await waitFor(() => Promise.resolve());
 
   expect(result.current.data).toEqual(secondBytes);
@@ -182,9 +184,12 @@ test.each([
       resolve({ ok: false, status: 404 }),
   },
 ])("source変更時は前のfetchの$labelも無視される", async ({ settle }) => {
+  const secondSourceStart = 0x03;
+  const secondSourceEnd = 0x04;
+
   let firstResolve: (value: unknown) => void = () => {};
   let firstReject: (reason: unknown) => void = () => {};
-  const secondBytes = new Uint8Array([0x03, 0x04]);
+  const secondBytes = new Uint8Array([secondSourceStart, secondSourceEnd]);
 
   const fetchMock = vi
     .fn()

@@ -10,6 +10,9 @@ import { OperandStack } from "../../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../../operator-registry/index";
 import { tcHandler } from "../index";
 
+const fractionalCharSpacing = 1.5;
+const negativeCharSpacing = -2.5;
+
 const buildContext = (operands: PdfObject[]): OperatorHandlerContext => {
   const operandStack = OperandStack.create();
   for (const operand of operands) {
@@ -48,8 +51,8 @@ test("非0 の charSpace に '0 Tc' を適用すると 0 にリセットされ�
 });
 
 test.each<[string, PdfObject, number]>([
-  ["小数", { type: "real", value: 1.5 }, 1.5],
-  ["負値", { type: "real", value: -2.5 }, -2.5],
+  ["小数", { type: "real", value: 1.5 }, fractionalCharSpacing],
+  ["負値", { type: "real", value: -2.5 }, negativeCharSpacing],
   ["NaN", { type: "real", value: Number.NaN }, Number.NaN],
   [
     "Infinity",
@@ -66,6 +69,10 @@ test.each<[string, PdfObject, number]>([
 });
 
 test("charSpace 更新時、非デフォルト値の他フィールドは保持される", () => {
+  const expectedCharSpace = 3;
+  const expectedWordSpace = 5;
+  const expectedLeading = 7;
+
   const seeded = GraphicsStateStack.create();
   const current = GraphicsStateStack.current(seeded);
   const seededTextState = TextState.update(current.textState, {
@@ -86,9 +93,9 @@ test("charSpace 更新時、非デフォルト値の他フィールドは保持�
   const after = GraphicsStateStack.current(
     result.value.graphicsStateStack,
   ).textState;
-  expect(after.charSpace).toBe(3);
-  expect(after.wordSpace).toBe(5);
-  expect(after.leading).toBe(7);
+  expect(after.charSpace).toBe(expectedCharSpace);
+  expect(after.wordSpace).toBe(expectedWordSpace);
+  expect(after.leading).toBe(expectedLeading);
 });
 
 test("成功時に operand が消費され depth が 0 になる", () => {

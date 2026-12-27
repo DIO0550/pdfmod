@@ -4,7 +4,9 @@ import { err, ok } from "../../result/index";
 import { toOption, toResult } from "../index";
 
 test("toOptionはOkをSomeに変換する", () => {
-  const result = toOption(ok(42));
+  const successValue = 42;
+
+  const result = toOption(ok(successValue));
   expect(result).toEqual({ some: true, value: 42 });
 });
 
@@ -19,7 +21,9 @@ test.each([[0], [false], [""]])("toOption(ok(%s)) はSomeを返す", (value) => 
 });
 
 test("toResultはSomeをOkに変換する", () => {
-  const result = toResult(some(42), "missing");
+  const presentValue = 42;
+
+  const result = toResult(some(presentValue), "missing");
   expect(result).toEqual({ ok: true, value: 42 });
 });
 
@@ -38,12 +42,16 @@ test.each([
 });
 
 test("toResultとtoOptionの往復で値が保存される", () => {
-  const roundTripped = toOption(toResult(some(42), "e"));
+  const presentValue = 42;
+
+  const roundTripped = toOption(toResult(some(presentValue), "e"));
   expect(roundTripped).toEqual({ some: true, value: 42 });
 });
 
 test("toOptionとtoResultの往復で値が保存される", () => {
-  const roundTripped = toResult(toOption(ok(42)), "e");
+  const successValue = 42;
+
+  const roundTripped = toResult(toOption(ok(successValue)), "e");
   expect(roundTripped).toEqual({ ok: true, value: 42 });
 });
 

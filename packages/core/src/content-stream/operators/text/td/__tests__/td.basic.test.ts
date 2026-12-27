@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import {
   GraphicsState,
@@ -10,6 +11,11 @@ import { MarkedContentStack } from "../../../../marked-content/stack";
 import { OperandStack } from "../../../../operand-stack/index";
 import type { OperatorHandlerContext } from "../../../../operator-registry/index";
 import { tdHandler } from "../index";
+
+const operandTx = -3.5;
+const negativeTranslation = -3.5;
+const operandTx2 = 1.25;
+const fractionalTranslation = 1.25;
 
 // active な text object を持つ context を operand 付きで組む。
 // operand は PDF 表記 `tx ty Td` の並び（配列を [tx, ty] 順）で渡す。
@@ -39,53 +45,66 @@ const int = (value: number): PdfObject => ({ type: "integer", value });
 const real = (value: number): PdfObject => ({ type: "real", value });
 
 test("'72 720 Td' で textMatrix / textLineMatrix がともに [1,0,0,1,72,720] になる", () => {
-  const context = buildActiveContext([int(72), int(720)]);
+  const operands = { tx: 72, ty: 720 } as const;
+
+  const context = buildActiveContext([int(operands.tx), int(operands.ty)]);
   const result = tdHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 72, 720),
+    Matrix.create(...matrixElements({ tx: 72, ty: 720 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 72, 720),
+    Matrix.create(...matrixElements({ tx: 72, ty: 720 })),
   );
 });
 
 test("'72 720 Td' の後 '0 -14 Td' で両 matrix が [1,0,0,1,72,706] に相対累積する", () => {
-  const first = tdHandler(buildActiveContext([int(72), int(720)]));
+  const operands = { tx: 72, ty: 720 } as const;
+  const operands2 = { tx: 0, ty: -14 } as const;
+
+  const first = tdHandler(
+    buildActiveContext([int(operands.tx), int(operands.ty)]),
+  );
   assert(first.ok);
 
   const firstObject = GraphicsStateStack.current(
     first.value.graphicsStateStack,
   ).textObject;
-  const second = tdHandler(buildActiveContext([int(0), int(-14)], firstObject));
+  const second = tdHandler(
+    buildActiveContext([int(operands2.tx), int(operands2.ty)], firstObject),
+  );
 
   assert(second.ok);
   const current = GraphicsStateStack.current(second.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 72, 706),
+    Matrix.create(...matrixElements({ tx: 72, ty: 706 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 72, 706),
+    Matrix.create(...matrixElements({ tx: 72, ty: 706 })),
   );
 });
 
 test("integer / real 混在 operand でも両 matrix に値が格納される", () => {
-  const context = buildActiveContext([int(72), real(720.5)]);
+  const operands = { tx: 72, ty: 720.5 } as const;
+
+  const context = buildActiveContext([int(operands.tx), real(operands.ty)]);
   const result = tdHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 72, 720.5),
+    Matrix.create(...matrixElements({ tx: 72, ty: 720.5 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 72, 720.5),
+    Matrix.create(...matrixElements({ tx: 72, ty: 720.5 })),
   );
 });
 
 test("非 identity Tlm S(2,1) への Td(5,7) は translate(5,7) × S = [2,0,0,1,10,7]（左乗算・非可換）", () => {
+  const operands = { tx: 5, ty: 7 } as const;
+
   // textLineMatrix = S(2,1) = [2,0,0,1,0,0] を仕込んだ active state を用意する。
   // 期待値は translate(5,7) × S = [2,0,0,1,10,7]。
   // 逆順 S × translate(5,7) なら [2,0,0,1,5,7] となり、左乗算の向きが担保される。
@@ -93,21 +112,26 @@ test("非 identity Tlm S(2,1) への Td(5,7) は translate(5,7) × S = [2,0,0,1,
     TextObject.begin(),
     Matrix.create(2, 0, 0, 1, 0, 0),
   );
-  const context = buildActiveContext([int(5), int(7)], scaledObject);
+  const context = buildActiveContext(
+    [int(operands.tx), int(operands.ty)],
+    scaledObject,
+  );
   const result = tdHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(2, 0, 0, 1, 10, 7),
+    Matrix.create(...matrixElements({ a: 2, tx: 10, ty: 7 })),
   );
   expect(current.textObject.textLineMatrix).toEqual(
-    Matrix.create(2, 0, 0, 1, 10, 7),
+    Matrix.create(...matrixElements({ a: 2, tx: 10, ty: 7 })),
   );
 });
 
 test("成功時に text object は active のまま維持される", () => {
-  const context = buildActiveContext([int(72), int(720)]);
+  const operands = { tx: 72, ty: 720 } as const;
+
+  const context = buildActiveContext([int(operands.tx), int(operands.ty)]);
   const result = tdHandler(context);
 
   assert(result.ok);
@@ -116,7 +140,9 @@ test("成功時に text object は active のまま維持される", () => {
 });
 
 test("成功時に operandStack は同一参照で返り depth が 0 になる", () => {
-  const context = buildActiveContext([int(72), int(720)]);
+  const operands = { tx: 72, ty: 720 } as const;
+
+  const context = buildActiveContext([int(operands.tx), int(operands.ty)]);
   const result = tdHandler(context);
 
   assert(result.ok);
@@ -125,13 +151,20 @@ test("成功時に operandStack は同一参照で返り depth が 0 になる",
 });
 
 test("余剰 operand があっても末尾 2 個のみ pop し残り 1 個を保持する", () => {
-  const context = buildActiveContext([int(99), int(5), int(7)]);
+  const numericOperand = 99;
+  const operands = { tx: 5, ty: 7 } as const;
+
+  const context = buildActiveContext([
+    int(numericOperand),
+    int(operands.tx),
+    int(operands.ty),
+  ]);
   const result = tdHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.textObject.textMatrix).toEqual(
-    Matrix.create(1, 0, 0, 1, 5, 7),
+    Matrix.create(...matrixElements({ tx: 5, ty: 7 })),
   );
   expect(OperandStack.depth(result.value.operandStack)).toBe(1);
 });
@@ -139,24 +172,32 @@ test("余剰 operand があっても末尾 2 個のみ pop し残り 1 個を保
 test.each<[string, PdfObject, number]>([
   ["+Infinity", real(Number.POSITIVE_INFINITY), Number.POSITIVE_INFINITY],
   ["-Infinity", real(Number.NEGATIVE_INFINITY), Number.NEGATIVE_INFINITY],
-  ["負値", real(-3.5), -3.5],
-  ["小数", real(1.25), 1.25],
+  ["負値", real(operandTx), negativeTranslation],
+  ["小数", real(operandTx2), fractionalTranslation],
   ["0", int(0), 0],
 ])("境界値 '%s' を ty に渡しても値域検証せず matrix にそのまま格納する", (_label, operand, expected) => {
-  const context = buildActiveContext([int(10), operand]);
+  const operandTx = 10;
+  const translationYIndex = 5;
+
+  const context = buildActiveContext([int(operandTx), operand]);
   const result = tdHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.textObject.textMatrix[5]).toBe(expected);
+  expect(current.textObject.textMatrix[translationYIndex]).toBe(expected);
 });
 
 test("境界値 NaN を ty に渡しても値域検証せず matrix に NaN を格納する", () => {
+  const operands = { tx: 10 } as const;
+  const translationYIndex = 5;
+
   // NaN は toEqual / toBe の NaN 比較仕様に頼らず Number.isNaN で明示判定する。
-  const context = buildActiveContext([int(10), real(Number.NaN)]);
+  const context = buildActiveContext([int(operands.tx), real(Number.NaN)]);
   const result = tdHandler(context);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(Number.isNaN(current.textObject.textMatrix[5])).toBe(true);
+  expect(Number.isNaN(current.textObject.textMatrix[translationYIndex])).toBe(
+    true,
+  );
 });

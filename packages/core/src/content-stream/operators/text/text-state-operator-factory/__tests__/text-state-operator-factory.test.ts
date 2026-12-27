@@ -13,6 +13,8 @@ const createContext = (): OperatorHandlerContext => ({
 
 describe("createTextStateNumberOperator", () => {
   it("指定プロパティを正常に更新する (Tc -> charSpace)", () => {
+    const expectedCharSpace = 1.5;
+
     const handler = createTextStateNumberOperator("Tc", "charSpace");
     const ctx = createContext();
     OperandStack.push(ctx.operandStack, { type: "real", value: 1.5 });
@@ -20,7 +22,7 @@ describe("createTextStateNumberOperator", () => {
     const result = handler(ctx);
     assert(result.ok);
     const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-    expect(current.textState.charSpace).toBe(1.5);
+    expect(current.textState.charSpace).toBe(expectedCharSpace);
     expect(OperandStack.depth(result.value.operandStack)).toBe(0);
   });
 

@@ -11,6 +11,8 @@ import { registerColorOperators } from "../index";
 const encode = (s: string): Uint8Array => new TextEncoder().encode(s);
 
 test("0.5 G を実行すると strokeColor が Color.gray(0.5) に更新される", () => {
+  const grayLevel = 0.5;
+
   const registered = registerColorOperators(OperatorRegistry.create());
   assert(registered.ok);
 
@@ -24,11 +26,13 @@ test("0.5 G を実行すると strokeColor が Color.gray(0.5) に更新され�
   const current = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(current.strokeColor).toEqual(Color.gray(0.5));
+  expect(current.strokeColor).toEqual(Color.gray(grayLevel));
   expect(current.strokeColorSpace).toEqual(ColorSpace.deviceGray());
 });
 
 test("0.5 g を実行すると fillColor が Color.gray(0.5) に更新される", () => {
+  const grayLevel = 0.5;
+
   const registered = registerColorOperators(OperatorRegistry.create());
   assert(registered.ok);
 
@@ -42,7 +46,7 @@ test("0.5 g を実行すると fillColor が Color.gray(0.5) に更新される"
   const current = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(current.fillColor).toEqual(Color.gray(0.5));
+  expect(current.fillColor).toEqual(Color.gray(grayLevel));
   expect(current.fillColorSpace).toEqual(ColorSpace.deviceGray());
 });
 
@@ -103,6 +107,8 @@ test("1 0 0 rg 0 0 1 RG を実行すると fillColor と strokeColor が両方�
 });
 
 test("0.5 0.5 0.5 0.5 K を実行すると strokeColor が Color.cmyk(0.5, 0.5, 0.5, 0.5) に更新される", () => {
+  const cmyk = { cyan: 0.5, magenta: 0.5, yellow: 0.5, black: 0.5 } as const;
+
   const registered = registerColorOperators(OperatorRegistry.create());
   assert(registered.ok);
 
@@ -116,11 +122,15 @@ test("0.5 0.5 0.5 0.5 K を実行すると strokeColor が Color.cmyk(0.5, 0.5, 
   const current = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(current.strokeColor).toEqual(Color.cmyk(0.5, 0.5, 0.5, 0.5));
+  expect(current.strokeColor).toEqual(
+    Color.cmyk(cmyk.cyan, cmyk.magenta, cmyk.yellow, cmyk.black),
+  );
   expect(current.strokeColorSpace).toEqual(ColorSpace.deviceCMYK());
 });
 
 test("0.5 0.5 0.5 0.5 k を実行すると fillColor が Color.cmyk(0.5, 0.5, 0.5, 0.5) に更新される", () => {
+  const cmyk = { cyan: 0.5, magenta: 0.5, yellow: 0.5, black: 0.5 } as const;
+
   const registered = registerColorOperators(OperatorRegistry.create());
   assert(registered.ok);
 
@@ -134,6 +144,8 @@ test("0.5 0.5 0.5 0.5 k を実行すると fillColor が Color.cmyk(0.5, 0.5, 0.
   const current = GraphicsStateStack.current(
     result.value.context.graphicsStateStack,
   );
-  expect(current.fillColor).toEqual(Color.cmyk(0.5, 0.5, 0.5, 0.5));
+  expect(current.fillColor).toEqual(
+    Color.cmyk(cmyk.cyan, cmyk.magenta, cmyk.yellow, cmyk.black),
+  );
   expect(current.fillColorSpace).toEqual(ColorSpace.deviceCMYK());
 });

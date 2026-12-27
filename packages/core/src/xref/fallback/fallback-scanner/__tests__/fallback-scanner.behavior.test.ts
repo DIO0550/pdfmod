@@ -6,6 +6,9 @@ import {
 } from "../../../../pdf/types/index";
 import { scanFallback } from "../../fallback-scanner";
 
+const byteLength = 512;
+const fillByte = 0x41;
+
 function encode(s: string): Uint8Array {
   return new TextEncoder().encode(s);
 }
@@ -38,7 +41,7 @@ test("`obj` 皆無のデータでは空 XRefTable と XREF_REBUILD warning 1 件
 
 test.each([
   ["empty", new Uint8Array(0)],
-  ["1KB 未満", new Uint8Array(512)],
+  ["1KB 未満", new Uint8Array(byteLength)],
 ])("境界条件 %s でもエラーにならず空 XRefTable を返す", (_label, data) => {
   const result = scanFallback(data);
   expect(result.xrefTable.entries.size).toBe(0);
@@ -63,11 +66,14 @@ test("同一オブジェクト番号の重複は末尾優先で採用される (
 });
 
 test("XRefTable.size は max(objectNumber) + 1 で計算される", () => {
+  const expectedSize = 6;
+  const expectedSize2 = 3;
+
   const body = "1 0 obj\nx\nendobj\n5 0 obj\nx\nendobj\n3 0 obj\nx\nendobj\n";
   const data = encode(body);
   const result = scanFallback(data);
-  expect(result.xrefTable.size).toBe(6);
-  expect(result.xrefTable.entries.size).toBe(3);
+  expect(result.xrefTable.size).toBe(expectedSize);
+  expect(result.xrefTable.entries.size).toBe(expectedSize2);
 });
 
 test("MAX_SAFE_INTEGER のオブジェクト番号は size 超過のため skip され、recovery に size-overflow が記録される", () => {
@@ -85,7 +91,9 @@ test("MAX_SAFE_INTEGER のオブジェクト番号は size 超過のため skip 
 });
 
 test("skip 候補があっても warnings は XREF_REBUILD 1 件のみで recovery に集約される", () => {
-  const overflow = "9".repeat(21);
+  const repeatCount = 21;
+
+  const overflow = "9".repeat(repeatCount);
   const body =
     "1 0 obj\n<<>>\nendobj\n" +
     `${overflow} 0 obj\n<<>>\nendobj\n` +
@@ -103,7 +111,7 @@ test("skip 候補があっても warnings は XREF_REBUILD 1 件のみで recove
 
 test.each([
   ["empty", new Uint8Array(0)],
-  ["random 512 bytes", new Uint8Array(512).fill(0x41)],
+  ["random 512 bytes", new Uint8Array(byteLength).fill(fillByte)],
   ["single obj", new TextEncoder().encode("1 0 obj\n<<>>\nendobj\n")],
   [
     "skip mixed",
@@ -173,6 +181,9 @@ test("trailer 不在 + /Type /Catalog 単一 → 最小 TrailerDict を合成す
 });
 
 test("/Type /Catalog が複数あるときは末尾 obj を root に採用する (FB-004 末尾優先)", () => {
+  const objectNumber = 5;
+  const expectedSize = 6;
+
   const body =
     "1 0 obj\n<< /Type /Catalog >>\nendobj\n" +
     "5 0 obj\n<< /Type /Catalog >>\nendobj\n";
@@ -180,10 +191,10 @@ test("/Type /Catalog が複数あるときは末尾 obj を root に採用する
   const result = scanFallback(data);
   assert(result.trailer.some);
   expect(result.trailer.value.root).toEqual({
-    objectNumber: ObjectNumber.of(5),
+    objectNumber: ObjectNumber.of(objectNumber),
     generationNumber: GenerationNumber.of(0),
   });
-  expect(result.trailer.value.size).toBe(6);
+  expect(result.trailer.value.size).toBe(expectedSize);
 });
 
 test("/Type/Catalog（スペース無し派生）も Catalog 推定の対象になる", () => {
@@ -387,6 +398,8 @@ test("/Encrypt を持たないテキスト trailer 採用時も /Type /XRef obj 
 });
 
 test("テキスト trailer 自身の /Encrypt はマーカーで上書きされず間接参照のまま保たれる (FB-002)", () => {
+  const objectNumber = 4;
+
   const body =
     "1 0 obj\n<< /Type /Catalog >>\nendobj\n" +
     "trailer\n<< /Root 1 0 R /Size 6 /Encrypt 4 0 R >>\n" +
@@ -395,7 +408,7 @@ test("テキスト trailer 自身の /Encrypt はマーカーで上書きされ�
   const result = scanFallback(data);
   assert(result.trailer.some);
   expect(result.trailer.value.encrypt).toEqual({
-    objectNumber: ObjectNumber.of(4),
+    objectNumber: ObjectNumber.of(objectNumber),
     generationNumber: GenerationNumber.of(0),
   });
 });

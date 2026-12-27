@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { boxCoordinates } from "../../../../__tests__/geometry/index";
 import type { PdfValue } from "../../../../pdf/types/pdf-types/index";
 import { AttrResolver } from "../../attr-resolver";
 import type { InheritedAttrs } from "../../inheritance-resolver";
@@ -10,13 +11,25 @@ import {
 } from "../../page-tree-walker/__tests__/page-tree-walker.test.helpers";
 import type { PdfRectangle } from "../../resolved-page";
 
+const objectNumber = 10;
+
 const NO_INHERIT: InheritedAttrs = {};
-const ref = makeRef(10, 0);
-const A4: PdfRectangle = [0, 0, 595, 842];
-const LETTER: PdfRectangle = [0, 0, 612, 792];
-const FALLBACK: PdfRectangle = [0, 0, 100, 100];
-const PAGE_BOX: PdfRectangle = [10, 10, 200, 200];
-const INHERITED_BOX: PdfRectangle = [20, 20, 300, 300];
+const ref = makeRef(objectNumber, 0);
+const A4: PdfRectangle = boxCoordinates({ x2: 595, y2: 842 });
+const LETTER: PdfRectangle = boxCoordinates({ x2: 612, y2: 792 });
+const FALLBACK: PdfRectangle = boxCoordinates({ x2: 100, y2: 100 });
+const PAGE_BOX: PdfRectangle = boxCoordinates({
+  x1: 10,
+  y1: 10,
+  x2: 200,
+  y2: 200,
+});
+const INHERITED_BOX: PdfRectangle = boxCoordinates({
+  x1: 20,
+  y1: 20,
+  x2: 300,
+  y2: 300,
+});
 
 test("AttrResolver.mediaBox は pageLeaf.mediaBox を inherited より優先する", () => {
   const pageLeaf: InheritedAttrs = { mediaBox: A4 };
@@ -37,7 +50,10 @@ test("AttrResolver.mediaBox は両 undefined で MEDIABOX_NOT_FOUND", () => {
 });
 
 test("AttrResolver.mediaBox の Err.message にページ参照番号が含まれる", () => {
-  const myRef = makeRef(99, 5);
+  const objectNumber = 99;
+  const generationNumber = 5;
+
+  const myRef = makeRef(objectNumber, generationNumber);
   const error = unwrapErr(AttrResolver.mediaBox(NO_INHERIT, NO_INHERIT, myRef));
   expect(error.message).toContain("99");
   expect(error.message).toContain("5");
@@ -101,16 +117,20 @@ test("AttrResolver.rotate は 450 を 90 に正規化し警告なし", () => {
 });
 
 test("AttrResolver.rotate は 45 で正規化値 90・警告 Some", () => {
+  const expectedValue = 90;
+
   const pageLeaf: InheritedAttrs = { rotate: 45 };
   const out = AttrResolver.rotate(NO_INHERIT, pageLeaf, ref);
-  expect(out.value).toBe(90);
+  expect(out.value).toBe(expectedValue);
   expect(out.warning.some).toBe(true);
 });
 
 test("AttrResolver.rotate は 135 で正規化値 180・警告 Some", () => {
+  const expectedValue = 180;
+
   const pageLeaf: InheritedAttrs = { rotate: 135 };
   const out = AttrResolver.rotate(NO_INHERIT, pageLeaf, ref);
-  expect(out.value).toBe(180);
+  expect(out.value).toBe(expectedValue);
   expect(out.warning.some).toBe(true);
 });
 
@@ -122,9 +142,11 @@ test("AttrResolver.rotate は -45 で警告 Some", () => {
 });
 
 test("AttrResolver.rotate は inherited が 90 の非倍数でも警告 Some", () => {
+  const expectedValue = 180;
+
   const inherited: InheritedAttrs = { rotate: 135 };
   const out = AttrResolver.rotate(inherited, NO_INHERIT, ref);
-  expect(out.value).toBe(180);
+  expect(out.value).toBe(expectedValue);
   expect(out.warning.some).toBe(true);
 });
 
@@ -136,8 +158,11 @@ test("AttrResolver.rotate は NaN で 0・警告 Some", () => {
 });
 
 test("AttrResolver.rotate の警告メッセージにページ参照番号が含まれる", () => {
+  const objectNumber = 42;
+  const generationNumber = 7;
+
   const pageLeaf: InheritedAttrs = { rotate: 45 };
-  const myRef = makeRef(42, 7);
+  const myRef = makeRef(objectNumber, generationNumber);
   const out = AttrResolver.rotate(NO_INHERIT, pageLeaf, myRef);
   expect(out.warning).toMatchObject({
     some: true,

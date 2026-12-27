@@ -68,45 +68,60 @@ function callbackFromMap(
 }
 
 test("循環参照検出: 2つのxrefが互いのオフセットを /Prev で参照 -> XREF_PREV_CHAIN_CYCLE", async () => {
+  const xrefOffset = 100;
+  const objectOffset = 10;
+  const previousOffset = 200;
+  const xrefOffset2 = 200;
+  const objectOffset2 = 20;
+  const xrefSize = 3;
+  const trailerSize = 3;
+  const previousOffset2 = 100;
+  const byteOffset = 100;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        100,
+        xrefOffset,
         {
-          xref: makeXRef([[1, usedEntry(10)]], 2),
-          trailer: makeTrailer(2, 200),
+          xref: makeXRef([[1, usedEntry(objectOffset)]], 2),
+          trailer: makeTrailer(2, previousOffset),
         },
       ],
       [
-        200,
+        xrefOffset2,
         {
-          xref: makeXRef([[2, usedEntry(20)]], 3),
-          trailer: makeTrailer(3, 100),
+          xref: makeXRef([[2, usedEntry(objectOffset2)]], xrefSize),
+          trailer: makeTrailer(trailerSize, previousOffset2),
         },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(100), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(!result.ok);
   expect(result.error.code).toBe("XREF_PREV_CHAIN_CYCLE");
 });
 
 test("自己参照検出: /Prev が自分自身のオフセットを指す -> XREF_PREV_CHAIN_CYCLE", async () => {
+  const xrefOffset = 100;
+  const objectOffset = 10;
+  const previousOffset = 100;
+  const byteOffset = 100;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        100,
+        xrefOffset,
         {
-          xref: makeXRef([[1, usedEntry(10)]], 2),
-          trailer: makeTrailer(2, 100),
+          xref: makeXRef([[1, usedEntry(objectOffset)]], 2),
+          trailer: makeTrailer(2, previousOffset),
         },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(100), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(!result.ok);
   expect(result.error.code).toBe("XREF_PREV_CHAIN_CYCLE");
@@ -115,9 +130,15 @@ test("自己参照検出: /Prev が自分自身のオフセットを指す -> XR
 test("深さ制限超過: maxDepth を超えるチェーン -> XREF_PREV_CHAIN_TOO_DEEP", async () => {
   let counter = 0;
   const callback: ParseCallback = async (_offset: ByteOffset) => {
+    const iterationCount = 100;
+    const offsetStep = 1000;
+
     counter++;
-    const xref = makeXRef([[counter, usedEntry(counter * 100)]], counter + 1);
-    const trailer = makeTrailer(counter + 1, counter * 1000);
+    const xref = makeXRef(
+      [[counter, usedEntry(counter * iterationCount)]],
+      counter + 1,
+    );
+    const trailer = makeTrailer(counter + 1, counter * offsetStep);
     return ok({ xref, trailer });
   };
 
@@ -130,26 +151,36 @@ test("深さ制限超過: maxDepth を超えるチェーン -> XREF_PREV_CHAIN_T
 });
 
 test("循環と深度上限到達が同時に起きる場合、深度制限より循環検出が優先される", async () => {
+  const xrefOffset = 100;
+  const objectOffset = 10;
+  const previousOffset = 200;
+  const xrefOffset2 = 200;
+  const objectOffset2 = 20;
+  const xrefSize = 3;
+  const trailerSize = 3;
+  const previousOffset2 = 100;
+  const byteOffset = 100;
+
   const callback = callbackFromMap(
     stubMap([
       [
-        100,
+        xrefOffset,
         {
-          xref: makeXRef([[1, usedEntry(10)]], 2),
-          trailer: makeTrailer(2, 200),
+          xref: makeXRef([[1, usedEntry(objectOffset)]], 2),
+          trailer: makeTrailer(2, previousOffset),
         },
       ],
       [
-        200,
+        xrefOffset2,
         {
-          xref: makeXRef([[2, usedEntry(20)]], 3),
-          trailer: makeTrailer(3, 100),
+          xref: makeXRef([[2, usedEntry(objectOffset2)]], xrefSize),
+          trailer: makeTrailer(trailerSize, previousOffset2),
         },
       ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(100), callback, {
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback, {
     maxDepth: 2,
   });
 
@@ -158,14 +189,17 @@ test("循環と深度上限到達が同時に起きる場合、深度制限よ�
 });
 
 test("コールバックエラー透過: parseCallback が Err を返した場合、そのエラーがそのまま返る", async () => {
+  const tokenOffset = 42;
+  const byteOffset = 500;
+
   const callback: ParseCallback = async (_offset: ByteOffset) =>
     err({
       code: "XREF_TABLE_INVALID",
       message: "parse failed",
-      offset: ByteOffset.of(42),
+      offset: ByteOffset.of(tokenOffset),
     });
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(!result.ok);
   expect(result.error.code).toBe("XREF_TABLE_INVALID");

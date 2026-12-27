@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { boxCoordinates } from "../../../__tests__/geometry/index";
 import { GenerationNumber } from "../../../pdf/types/generation-number/index";
 import type { IndirectRef } from "../../../pdf/types/indirect-ref/index";
 import { ObjectNumber } from "../../../pdf/types/object-number/index";
@@ -10,6 +11,10 @@ import type {
 } from "../../page-tree/resolved-page";
 import { PdfPage } from "../../pdf-page";
 import { PdfResources } from "../../resources/index";
+
+const rotationDegrees = 180;
+const rotationDegrees2 = 90;
+const rotationDegrees3 = 270;
 
 const makeRef = (objNum: number, genNum = 0): IndirectRef => ({
   objectNumber: ObjectNumber.of(objNum),
@@ -26,7 +31,7 @@ interface MakeResolvedPageArgs {
 }
 
 const makeResolvedPage = (args: MakeResolvedPageArgs = {}): ResolvedPage => {
-  const mediaBox = args.mediaBox ?? [0, 0, 100, 200];
+  const mediaBox = args.mediaBox ?? boxCoordinates({ x2: 100, y2: 200 });
   return {
     mediaBox,
     cropBox: args.cropBox ?? mediaBox,
@@ -49,21 +54,21 @@ test.each([
   },
   {
     label: "PP-001 rotate=180 userUnit=1.0",
-    rotate: 180 as PageRotate,
+    rotate: rotationDegrees as PageRotate,
     userUnit: 1.0,
     expectW: 100,
     expectH: 200,
   },
   {
     label: "PP-002 rotate=90  userUnit=1.0",
-    rotate: 90 as PageRotate,
+    rotate: rotationDegrees2 as PageRotate,
     userUnit: 1.0,
     expectW: 200,
     expectH: 100,
   },
   {
     label: "PP-002 rotate=270 userUnit=1.0",
-    rotate: 270 as PageRotate,
+    rotate: rotationDegrees3 as PageRotate,
     userUnit: 1.0,
     expectW: 200,
     expectH: 100,
@@ -77,21 +82,21 @@ test.each([
   },
   {
     label: "PP-003 rotate=90  userUnit=0.5",
-    rotate: 90 as PageRotate,
+    rotate: rotationDegrees2 as PageRotate,
     userUnit: 0.5,
     expectW: 100,
     expectH: 50,
   },
   {
     label: "PP-003 rotate=180 userUnit=2.0",
-    rotate: 180 as PageRotate,
+    rotate: rotationDegrees as PageRotate,
     userUnit: 2.0,
     expectW: 200,
     expectH: 400,
   },
   {
     label: "PP-003 rotate=270 userUnit=0.5",
-    rotate: 270 as PageRotate,
+    rotate: rotationDegrees3 as PageRotate,
     userUnit: 0.5,
     expectW: 100,
     expectH: 50,
@@ -108,81 +113,105 @@ test.each([
 });
 
 test("非原点 mediaBox でも rotate=0 のとき width = urx-llx, height = ury-lly", () => {
+  const expectedWidth = 100;
+  const expectedHeight = 200;
+
   const page = PdfPage.from(
     makeResolvedPage({
-      mediaBox: [10, 20, 110, 220],
+      mediaBox: boxCoordinates({ x1: 10, y1: 20, x2: 110, y2: 220 }),
       rotate: 0,
       userUnit: 1.0,
     }),
   );
-  expect(page.width).toBe(100);
-  expect(page.height).toBe(200);
+  expect(page.width).toBe(expectedWidth);
+  expect(page.height).toBe(expectedHeight);
 });
 
 test("非原点 mediaBox でも rotate=90 のとき width = ury-lly, height = urx-llx", () => {
+  const expectedWidth = 200;
+  const expectedHeight = 100;
+
   const page = PdfPage.from(
     makeResolvedPage({
-      mediaBox: [10, 20, 110, 220],
+      mediaBox: boxCoordinates({ x1: 10, y1: 20, x2: 110, y2: 220 }),
       rotate: 90,
       userUnit: 1.0,
     }),
   );
-  expect(page.width).toBe(200);
-  expect(page.height).toBe(100);
+  expect(page.width).toBe(expectedWidth);
+  expect(page.height).toBe(expectedHeight);
 });
 
 test("mediaBox プロパティが ResolvedPage.mediaBox の値と一致する", () => {
-  const mediaBox: PdfRectangle = [0, 0, 100, 200];
+  const mediaBox: PdfRectangle = boxCoordinates({ x2: 100, y2: 200 });
   const page = PdfPage.from(makeResolvedPage({ mediaBox }));
-  expect(page.mediaBox).toEqual([0, 0, 100, 200]);
+  expect(page.mediaBox).toEqual(boxCoordinates({ x2: 100, y2: 200 }));
 });
 
 test("cropBox プロパティが ResolvedPage.cropBox の値と一致する（mediaBox と異なる場合）", () => {
   const page = PdfPage.from(
     makeResolvedPage({
-      mediaBox: [0, 0, 100, 200],
-      cropBox: [10, 20, 90, 180],
+      mediaBox: boxCoordinates({ x2: 100, y2: 200 }),
+      cropBox: boxCoordinates({ x1: 10, y1: 20, x2: 90, y2: 180 }),
     }),
   );
-  expect(page.cropBox).toEqual([10, 20, 90, 180]);
+  expect(page.cropBox).toEqual(
+    boxCoordinates({ x1: 10, y1: 20, x2: 90, y2: 180 }),
+  );
 });
 
 test("cropBox プロパティが ResolvedPage.cropBox の値と一致する（mediaBox と参照同一の場合）", () => {
-  const mediaBox: PdfRectangle = [0, 0, 100, 200];
+  const mediaBox: PdfRectangle = boxCoordinates({ x2: 100, y2: 200 });
   const page = PdfPage.from(makeResolvedPage({ mediaBox, cropBox: mediaBox }));
-  expect(page.cropBox).toEqual([0, 0, 100, 200]);
+  expect(page.cropBox).toEqual(boxCoordinates({ x2: 100, y2: 200 }));
   expect(page.cropBox).toBe(page.mediaBox);
 });
 
 test("rotate プロパティが ResolvedPage.rotate の値と一致する", () => {
+  const expectedRotate = 270;
+
   const page = PdfPage.from(makeResolvedPage({ rotate: 270 }));
-  expect(page.rotate).toBe(270);
+  expect(page.rotate).toBe(expectedRotate);
 });
 
 test("userUnit プロパティが ResolvedPage.userUnit の値と一致する", () => {
+  const expectedUserUnit = 1.5;
+
   const page = PdfPage.from(makeResolvedPage({ userUnit: 1.5 }));
-  expect(page.userUnit).toBe(1.5);
+  expect(page.userUnit).toBe(expectedUserUnit);
 });
 
 test("ref プロパティが ResolvedPage.objectRef の値と一致する", () => {
-  const ref = makeRef(7, 2);
+  const objectNumber = 7;
+
+  const ref = makeRef(objectNumber, 2);
   const page = PdfPage.from(makeResolvedPage({ objectRef: ref }));
   expect(page.ref).toBe(ref);
 });
 
 test("正規化済み mediaBox [0, 0, 612, 792] から構築すると width/height が正の値になり、mediaBox がそのまま公開される", () => {
-  const page = PdfPage.from(makeResolvedPage({ mediaBox: [0, 0, 612, 792] }));
-  expect(page.width).toBe(612);
-  expect(page.height).toBe(792);
-  expect(page.mediaBox).toEqual([0, 0, 612, 792]);
+  const expectedWidth = 612;
+  const expectedHeight = 792;
+
+  const page = PdfPage.from(
+    makeResolvedPage({ mediaBox: boxCoordinates({ x2: 612, y2: 792 }) }),
+  );
+  expect(page.width).toBe(expectedWidth);
+  expect(page.height).toBe(expectedHeight);
+  expect(page.mediaBox).toEqual(boxCoordinates({ x2: 612, y2: 792 }));
 });
 
 test("負座標を含む正規化済み mediaBox [-10, -20, 100, 200] でも width/height は正の値になる", () => {
+  const expectedWidth = 110;
+  const expectedHeight = 220;
+
   const page = PdfPage.from(
-    makeResolvedPage({ mediaBox: [-10, -20, 100, 200] }),
+    makeResolvedPage({
+      mediaBox: boxCoordinates({ x1: -10, y1: -20, x2: 100, y2: 200 }),
+    }),
   );
-  expect(page.width).toBe(110);
-  expect(page.height).toBe(220);
+  expect(page.width).toBe(expectedWidth);
+  expect(page.height).toBe(expectedHeight);
 });
 
 test("退化した mediaBox [0, 0, 0, 0] から構築すると width/height が 0 になり例外は出ない", () => {

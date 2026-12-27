@@ -11,9 +11,11 @@ test("createしたスタックのdepthは0", () => {
 });
 
 test("pushするとdepthが1増える", () => {
+  const integerValue = 42;
+
   const stack = OperandStack.create();
 
-  OperandStack.push(stack, pdfInt(42));
+  OperandStack.push(stack, pdfInt(integerValue));
 
   expect(OperandStack.depth(stack)).toBe(1);
 });
@@ -36,8 +38,10 @@ test("popはLIFO順で値を返す", () => {
 });
 
 test("peekは要素を取り除かずsome(top)を返す", () => {
+  const integerValue = 7;
+
   const stack = OperandStack.create();
-  const value = pdfInt(7);
+  const value = pdfInt(integerValue);
   OperandStack.push(stack, value);
 
   expect(OperandStack.peek(stack)).toEqual({ some: true, value });
@@ -51,10 +55,12 @@ test("空スタックのpeekはnoneを返す", () => {
 });
 
 test("clearでdepthが0に戻る", () => {
+  const integerValue = 3;
+
   const stack = OperandStack.create();
   OperandStack.push(stack, pdfInt(1));
   OperandStack.push(stack, pdfInt(2));
-  OperandStack.push(stack, pdfInt(3));
+  OperandStack.push(stack, pdfInt(integerValue));
 
   OperandStack.clear(stack);
 
@@ -70,8 +76,10 @@ test("空スタックに対するclearは安全（depth 0 維持）", () => {
 });
 
 test("push 1回→pop 1回でdepthが0に戻る", () => {
+  const integerValue = 99;
+
   const stack = OperandStack.create();
-  OperandStack.push(stack, pdfInt(99));
+  OperandStack.push(stack, pdfInt(integerValue));
   OperandStack.pop(stack);
 
   expect(OperandStack.depth(stack)).toBe(0);

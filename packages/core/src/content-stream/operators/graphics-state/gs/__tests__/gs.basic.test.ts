@@ -34,6 +34,8 @@ test("スコープがない gs も登録済みで、未知オペレータ扱い�
 });
 
 test("グラフィックスオペレータの一括登録にも gs のスコープを渡せる", async () => {
+  const expectedLineWidth = 7;
+
   const { resources, resolveRef } = setupResources({
     resources: "<< /ExtGState << /GS << /LW 7 >> >> >>",
   });
@@ -57,5 +59,5 @@ test("グラフィックスオペレータの一括登録にも gs のスコー�
   expect(
     GraphicsStateStack.current(result.value.context.graphicsStateStack)
       .lineWidth,
-  ).toBe(7);
+  ).toBe(expectedLineWidth);
 });

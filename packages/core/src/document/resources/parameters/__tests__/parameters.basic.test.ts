@@ -2,8 +2,12 @@ import { assert, expect, test } from "vitest";
 import { setupResources } from "../../__tests__/setup-resources";
 import { ResourceParameters } from "../index";
 
+const rectangleSize = 4;
+const matrixSize = 6;
+
 test.each([
-  4, 6,
+  rectangleSize,
+  matrixSize,
 ] as const)("リソースの数値配列を%s個の座標へ絞り込む", async (size) => {
   const values = Array.from({ length: size }, (_, i) => i + 1);
   const { resources, resolveRef } = setupResources({
@@ -26,6 +30,8 @@ test.each([
 });
 
 test("数値でない配列要素は座標として受理しない", async () => {
+  const componentCount = 4;
+
   const { resources, resolveRef } = setupResources({
     resources: "<< /Value [0 0 /Bad 4] >>",
   });
@@ -39,7 +45,7 @@ test("数値でない配列要素は座標として受理しない", async () =>
   expect(
     await ResourceParameters.coordinates(
       fields.value.get("Value"),
-      4,
+      componentCount,
       resolveRef,
     ),
   ).toEqual({ ok: true, value: { some: false } });

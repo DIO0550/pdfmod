@@ -12,7 +12,11 @@ test("先頭に %PDF-1.7 がある入力で offset 0 と version 1.7 を返す",
 });
 
 test("前置ゴミ（100バイト）がある入力で正しい offset と version を返す", () => {
-  const junk = new Uint8Array(100).fill(0x20);
+  const byteLength = 100;
+  const fillByte = 0x20;
+  const byteOffset = 100;
+
+  const junk = new Uint8Array(byteLength).fill(fillByte);
   const pdf = new TextEncoder().encode("%PDF-2.0\n");
   const combined = new Uint8Array(junk.length + pdf.length);
   combined.set(junk, 0);
@@ -21,12 +25,16 @@ test("前置ゴミ（100バイト）がある入力で正しい offset と versi
   const result = PdfHeader.parse(combined);
 
   assert(result.ok);
-  expect(result.value.offset).toBe(ByteOffset.of(100));
+  expect(result.value.offset).toBe(ByteOffset.of(byteOffset));
   expect(result.value.version as string).toBe("2.0");
 });
 
 test("走査上限 1024 バイト内で最大オフセット（1019バイト目）にあるヘッダを検出できる", () => {
-  const junk = new Uint8Array(1019).fill(0x61);
+  const byteLength = 1019;
+  const fillByte = 0x61;
+  const byteOffset = 1019;
+
+  const junk = new Uint8Array(byteLength).fill(fillByte);
   const pdf = new TextEncoder().encode("%PDF-1.4\n");
   const combined = new Uint8Array(junk.length + pdf.length);
   combined.set(junk, 0);
@@ -35,12 +43,15 @@ test("走査上限 1024 バイト内で最大オフセット（1019バイト目�
   const result = PdfHeader.parse(combined);
 
   assert(result.ok);
-  expect(result.value.offset).toBe(ByteOffset.of(1019));
+  expect(result.value.offset).toBe(ByteOffset.of(byteOffset));
   expect(result.value.version as string).toBe("1.4");
 });
 
 test("走査上限（1020バイト目）を超えるヘッダは INVALID_HEADER を返す", () => {
-  const junk = new Uint8Array(1020).fill(0x61);
+  const byteLength = 1020;
+  const fillByte = 0x61;
+
+  const junk = new Uint8Array(byteLength).fill(fillByte);
   const pdf = new TextEncoder().encode("%PDF-1.4\n");
   const combined = new Uint8Array(junk.length + pdf.length);
   combined.set(junk, 0);

@@ -10,23 +10,55 @@ import {
   skipWhitespaceAndComments,
 } from "../index";
 
+const tab = 0x09;
+const lineFeed = 0x0a;
+const formFeed = 0x0c;
+const carriageReturn = 0x0d;
+const space = 0x20;
+const backspace = 0x08;
+const verticalTab = 0x0b;
+const shiftOut = 0x0e;
+const unitSeparator = 0x1f;
+const exclamation = 0x21;
+const openParen = 0x28;
+const closeParen = 0x29;
+const lessThan = 0x3c;
+const greaterThan = 0x3e;
+const openBracket = 0x5b;
+const closeBracket = 0x5d;
+const openBrace = 0x7b;
+const closeBrace = 0x7d;
+const slash = 0x2f;
+const percent = 0x25;
+const capitalA = 0x41;
+const digitZero = 0x30;
+const digitFive = 0x35;
+const digitNine = 0x39;
+const colon = 0x3a;
+
 function encode(s: string): Uint8Array {
   return new TextEncoder().encode(s);
 }
 
 test("LF終端のコメントをスキップする", () => {
+  const expectedOffset = 9;
+
   const data = encode("%comment\nA");
-  expect(skipWhitespaceAndComments(data, 0)).toBe(9);
+  expect(skipWhitespaceAndComments(data, 0)).toBe(expectedOffset);
 });
 
 test("CR終端のコメントをスキップする", () => {
+  const expectedOffset = 9;
+
   const data = encode("%comment\rA");
-  expect(skipWhitespaceAndComments(data, 0)).toBe(9);
+  expect(skipWhitespaceAndComments(data, 0)).toBe(expectedOffset);
 });
 
 test("CRLF終端のコメントをスキップする", () => {
+  const expectedOffset = 10;
+
   const data = encode("%comment\r\nA");
-  expect(skipWhitespaceAndComments(data, 0)).toBe(10);
+  expect(skipWhitespaceAndComments(data, 0)).toBe(expectedOffset);
 });
 
 test("end引数でスキップ範囲を制限する", () => {
@@ -38,22 +70,22 @@ test("end引数でスキップ範囲を制限する", () => {
 
 test.each([
   [0x00, true],
-  [0x09, true],
-  [0x0a, true],
-  [0x0c, true],
-  [0x0d, true],
-  [0x20, true],
+  [tab, true],
+  [lineFeed, true],
+  [formFeed, true],
+  [carriageReturn, true],
+  [space, true],
 ])("isPdfWhitespace(0x%s) は %s を返す", (byte, expected) => {
   expect(isPdfWhitespace(byte)).toBe(expected);
 });
 
 test.each([
   [0x01],
-  [0x08],
-  [0x0b],
-  [0x0e],
-  [0x1f],
-  [0x21],
+  [backspace],
+  [verticalTab],
+  [shiftOut],
+  [unitSeparator],
+  [exclamation],
 ])("isPdfWhitespace(0x%s) は false を返す", (byte) => {
   expect(isPdfWhitespace(byte)).toBe(false);
 });
@@ -61,24 +93,24 @@ test.each([
 // --- isPdfDelimiter edge cases ---
 
 test.each([
-  [0x28],
-  [0x29],
-  [0x3c],
-  [0x3e],
-  [0x5b],
-  [0x5d],
-  [0x7b],
-  [0x7d],
-  [0x2f],
-  [0x25],
+  [openParen],
+  [closeParen],
+  [lessThan],
+  [greaterThan],
+  [openBracket],
+  [closeBracket],
+  [openBrace],
+  [closeBrace],
+  [slash],
+  [percent],
 ])("isPdfDelimiter(0x%s) は true を返す", (byte) => {
   expect(isPdfDelimiter(byte)).toBe(true);
 });
 
 test.each([
-  [0x41],
-  [0x30],
-  [0x20],
+  [capitalA],
+  [digitZero],
+  [space],
   [0x00],
 ])("isPdfDelimiter(0x%s) は false を返す", (byte) => {
   expect(isPdfDelimiter(byte)).toBe(false);
@@ -87,44 +119,53 @@ test.each([
 // --- isPdfTokenBoundary edge cases ---
 
 test("isPdfTokenBoundary はホワイトスペースに true を返す", () => {
-  expect(isPdfTokenBoundary(0x20)).toBe(true);
+  const input = 0x20;
+
+  expect(isPdfTokenBoundary(input)).toBe(true);
 });
 
 test("isPdfTokenBoundary はデリミタに true を返す", () => {
-  expect(isPdfTokenBoundary(0x28)).toBe(true);
+  const input = 0x28;
+
+  expect(isPdfTokenBoundary(input)).toBe(true);
 });
 
 test("isPdfTokenBoundary は通常文字に false を返す", () => {
-  expect(isPdfTokenBoundary(0x41)).toBe(false);
+  const input = 0x41;
+
+  expect(isPdfTokenBoundary(input)).toBe(false);
 });
 
-test.each([[0x0a], [0x0d]])("isPdfLineBreak(0x%s) は true を返す", (byte) => {
+test.each([
+  [lineFeed],
+  [carriageReturn],
+])("isPdfLineBreak(0x%s) は true を返す", (byte) => {
   expect(isPdfLineBreak(byte)).toBe(true);
 });
 
 test.each([
-  [0x20],
-  [0x09],
+  [space],
+  [tab],
   [0x00],
-  [0x0c],
-  [0x41],
+  [formFeed],
+  [capitalA],
 ])("isPdfLineBreak(0x%s) は false を返す", (byte) => {
   expect(isPdfLineBreak(byte)).toBe(false);
 });
 
 test.each([
-  [0x30],
-  [0x35],
-  [0x39],
+  [digitZero],
+  [digitFive],
+  [digitNine],
 ])("isPdfDigit(0x%s) は true を返す", (byte) => {
   expect(isPdfDigit(byte)).toBe(true);
 });
 
 test.each([
-  [0x2f],
-  [0x3a],
-  [0x41],
-  [0x20],
+  [slash],
+  [colon],
+  [capitalA],
+  [space],
 ])("isPdfDigit(0x%s) は false を返す", (byte) => {
   expect(isPdfDigit(byte)).toBe(false);
 });
@@ -132,23 +173,36 @@ test.each([
 // --- skipWhitespaceAndComments edge cases ---
 
 test("改行なしEOFコメントをスキップする", () => {
+  const expectedOffset = 8;
+
   const data = encode("%comment");
-  expect(skipWhitespaceAndComments(data, 0)).toBe(8);
+  expect(skipWhitespaceAndComments(data, 0)).toBe(expectedOffset);
 });
 
 test("連続コメントをスキップする", () => {
+  const expectedOffset = 15;
+
   const data = encode("%first\n%second\nA");
-  expect(skipWhitespaceAndComments(data, 0)).toBe(15);
+  expect(skipWhitespaceAndComments(data, 0)).toBe(expectedOffset);
 });
 
 test("pos === end のケースで即座に返す", () => {
+  const startOffset = 3;
+  const endOffset = 3;
+  const expectedOffset = 3;
+
   const data = encode("ABC");
-  expect(skipWhitespaceAndComments(data, 3, 3)).toBe(3);
+  expect(skipWhitespaceAndComments(data, startOffset, endOffset)).toBe(
+    expectedOffset,
+  );
 });
 
 test("endがコメント途中のケースで途中まで進む", () => {
+  const endOffset = 5;
+  const expectedOffset = 5;
+
   const data = encode("%comment\nA");
-  expect(skipWhitespaceAndComments(data, 0, 5)).toBe(5);
+  expect(skipWhitespaceAndComments(data, 0, endOffset)).toBe(expectedOffset);
 });
 
 test("開始位置が非空白のケースで即座に返す", () => {
@@ -184,9 +238,11 @@ test("PdfEol.matchAt は非 EOL バイトで none を返す", () => {
 });
 
 test("PdfEol.matchAt は範囲外 (pos >= length) で none を返す", () => {
+  const startOffset = 5;
+
   const data = encode("A");
   expect(PdfEol.matchAt(data, 1)).toEqual(none);
-  expect(PdfEol.matchAt(data, 5)).toEqual(none);
+  expect(PdfEol.matchAt(data, startOffset)).toEqual(none);
 });
 
 test("PdfEol.byteLengthOf は crlf で 2、lf と cr で 1 を返す", () => {

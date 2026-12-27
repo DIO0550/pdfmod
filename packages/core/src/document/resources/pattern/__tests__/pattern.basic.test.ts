@@ -1,5 +1,9 @@
 import { assert, expect, test } from "vitest";
 import {
+  boxCoordinates,
+  matrixElements,
+} from "../../../../__tests__/geometry/index";
+import {
   setupPaint,
   tilingPattern,
 } from "../../../../content-stream/paint-resources/__tests__/setup-paint";
@@ -16,7 +20,7 @@ test("タイリングパターンはセルの種別・境界・間隔・リソ�
     patternType: 1,
     paintType: 1,
     tilingType: 1,
-    bbox: [0, 0, 8, 8],
+    bbox: boxCoordinates({ x2: 8, y2: 8 }),
     xStep: 8,
     yStep: 8,
     matrix: [1, 0, 0, 1, 0, 0],
@@ -54,10 +58,10 @@ test("タイリングの属性と座標要素が間接参照でも解決でき�
     patternType: 1,
     paintType: 2,
     tilingType: 3,
-    bbox: [0, 0, 12, 10],
+    bbox: boxCoordinates({ x2: 12, y2: 10 }),
     xStep: -12,
     yStep: 10,
-    matrix: [1, 0, 0, 1, 3, 4],
+    matrix: matrixElements({ tx: 3, ty: 4 }),
   });
 });
 
@@ -83,6 +87,6 @@ test("シェーディングパターンは間接参照のShadingとExtGStateを�
       },
     },
     extGState: { some: true, value: { type: "dictionary" } },
-    matrix: [2, 0, 0, 2, 5, 6],
+    matrix: matrixElements({ a: 2, d: 2, tx: 5, ty: 6 }),
   });
 });

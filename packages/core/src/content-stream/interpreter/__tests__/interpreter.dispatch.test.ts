@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../__tests__/fixtures/index";
 import type { PdfError, PdfObject } from "../../../pdf/index";
 import { ok } from "../../../utils/result/index";
 import {
@@ -101,12 +102,12 @@ test("literal stringとhex stringはbyte列を保持する", () => {
     [
       {
         type: "string",
-        value: new Uint8Array([0x41, 0x42, 0xf0]),
+        value: readHexFixture("4142f0"),
         encoding: "hex",
       },
       {
         type: "string",
-        value: new Uint8Array([0x41, 0x0a, 0x42]),
+        value: readHexFixture("410a42"),
         encoding: "literal",
       },
     ],
@@ -222,7 +223,7 @@ test("`[ (A) 120 ]` operand を含む handler が PdfArray を pop できる", (
         elements: [
           {
             type: "string",
-            value: new Uint8Array([0x41]),
+            value: new TextEncoder().encode("A"),
             encoding: "literal",
           },
           { type: "integer", value: 120 },

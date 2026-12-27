@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import {
   createFlateDecompressor,
   DEFAULT_OBJECT_STREAM_MAX_DECOMPRESSED_SIZE,
@@ -38,10 +39,7 @@ test("maxDecompressedSizeオプションで上限を上書きすると8MBを超�
 
 test("上限超過時に下位のdecompressFlateのエラーがそのまま伝播する", async () => {
   // zlib.deflateSync(Buffer.from("Hello, PDF!")) -> 展開後11バイト
-  const compressed = new Uint8Array([
-    120, 156, 243, 72, 205, 201, 201, 215, 81, 8, 112, 113, 83, 4, 0, 21, 171,
-    3, 60,
-  ]);
+  const compressed = readHexFixture("789cf348cdc9c9d75108707153040015ab033c");
   const decompressor = createFlateDecompressor({ maxDecompressedSize: 5 });
 
   const result = await decompressor.decompress(compressed);

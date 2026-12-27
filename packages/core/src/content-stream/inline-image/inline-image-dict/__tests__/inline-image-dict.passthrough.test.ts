@@ -71,6 +71,8 @@ test("入力順 [/W, /H, /CS] は [Width, Height, ColorSpace] の順で返る", 
 });
 
 test("重複検査なし: [/W, /Width, /H] は [Width(展開), Width(完全名), Height(展開)] の順で 3 件返る", () => {
+  const expectedLength = 3;
+
   const widthAbbrev = makeEntry("W");
   const widthFull = makeEntry("Width");
   const heightAbbrev = makeEntry("H");
@@ -81,7 +83,7 @@ test("重複検査なし: [/W, /Width, /H] は [Width(展開), Width(完全名),
     heightAbbrev,
   ]);
 
-  expect(result).toHaveLength(3);
+  expect(result).toHaveLength(expectedLength);
   expect(result.map((e) => e.key.value)).toEqual(["Width", "Width", "Height"]);
   expect(result[1]).toBe(widthFull);
 });

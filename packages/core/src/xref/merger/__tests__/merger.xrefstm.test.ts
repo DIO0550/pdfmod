@@ -87,16 +87,25 @@ function callbackFromMap(
 }
 
 test("同一世代内で/XRefStmのエントリがテキストセクションのエントリより優先される", async () => {
-  const textXRef = makeXRef([[1, usedEntry(100)]], 2);
-  const streamXRef = makeXRef([[1, compressedEntry(10, 0)]], 2);
+  const objectOffset = 100;
+  const streamNumber = 10;
+  const xrefOffset = 500;
+  const xrefOffset2 = 700;
+  const byteOffset = 500;
+
+  const textXRef = makeXRef([[1, usedEntry(objectOffset)]], 2);
+  const streamXRef = makeXRef([[1, compressedEntry(streamNumber, 0)]], 2);
   const callback = callbackFromMap(
     stubMap([
-      [500, { xref: textXRef, trailer: makeTrailer(2, { xrefStm: 700 }) }],
-      [700, { xref: streamXRef, trailer: makeTrailer(2) }],
+      [
+        xrefOffset,
+        { xref: textXRef, trailer: makeTrailer(2, { xrefStm: 700 }) },
+      ],
+      [xrefOffset2, { xref: streamXRef, trailer: makeTrailer(2) }],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   const entry = result.value.mergedXRef.entries.get(ObjectNumber.of(1));
@@ -105,20 +114,34 @@ test("同一世代内で/XRefStmのエントリがテキストセクションの
 });
 
 test("/XRefStm側にのみ存在するObjStm内オブジェクト（type=2）がマージ結果に含まれる", async () => {
-  const textXRef = makeXRef([[1, usedEntry(100)]], 3);
-  const streamXRef = makeXRef([[2, compressedEntry(10, 0)]], 3);
+  const objectOffset = 100;
+  const xrefSize = 3;
+  const streamNumber = 10;
+  const xrefOffset = 500;
+  const trailerSize = 3;
+  const xrefOffset2 = 700;
+  const byteOffset = 500;
+
+  const textXRef = makeXRef([[1, usedEntry(objectOffset)]], xrefSize);
+  const streamXRef = makeXRef(
+    [[2, compressedEntry(streamNumber, 0)]],
+    xrefSize,
+  );
   const callback = callbackFromMap(
     stubMap([
-      [500, { xref: textXRef, trailer: makeTrailer(3, { xrefStm: 700 }) }],
-      [700, { xref: streamXRef, trailer: makeTrailer(3) }],
+      [
+        xrefOffset,
+        { xref: textXRef, trailer: makeTrailer(trailerSize, { xrefStm: 700 }) },
+      ],
+      [xrefOffset2, { xref: streamXRef, trailer: makeTrailer(trailerSize) }],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   expect(result.value.mergedXRef.entries.get(ObjectNumber.of(1))).toEqual(
-    usedEntry(100),
+    usedEntry(objectOffset),
   );
   const entry2 = result.value.mergedXRef.entries.get(ObjectNumber.of(2));
   assert(entry2 !== undefined);
@@ -126,72 +149,109 @@ test("/XRefStm側にのみ存在するObjStm内オブジェクト（type=2）が
 });
 
 test("チェーンの継続はテキストtrailer側の/Prevを使い、/XRefStm側の/Prevは無視される", async () => {
-  const newTextXRef = makeXRef([[1, usedEntry(999)]], 2);
-  const newStreamXRef = makeXRef([[2, compressedEntry(10, 0)]], 2);
-  const oldXRef = makeXRef([[1, usedEntry(100)]], 2);
+  const objectOffset = 999;
+  const streamNumber = 10;
+  const objectOffset2 = 100;
+  const xrefOffset = 500;
+  const xrefOffset2 = 700;
+  const xrefOffset3 = 100;
+  const byteOffset = 500;
+  const expectedOffset = 999;
+
+  const newTextXRef = makeXRef([[1, usedEntry(objectOffset)]], 2);
+  const newStreamXRef = makeXRef([[2, compressedEntry(streamNumber, 0)]], 2);
+  const oldXRef = makeXRef([[1, usedEntry(objectOffset2)]], 2);
   const callback = callbackFromMap(
     stubMap([
       [
-        500,
+        xrefOffset,
         {
           xref: newTextXRef,
           trailer: makeTrailer(2, { xrefStm: 700, prev: 100 }),
         },
       ],
       // xrefStm側のtrailerにbogusなprevを仕込んでも辿られないことを確認する
-      [700, { xref: newStreamXRef, trailer: makeTrailer(2, { prev: 99999 }) }],
-      [100, { xref: oldXRef, trailer: makeTrailer(2) }],
+      [
+        xrefOffset2,
+        { xref: newStreamXRef, trailer: makeTrailer(2, { prev: 99999 }) },
+      ],
+      [xrefOffset3, { xref: oldXRef, trailer: makeTrailer(2) }],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   expect(result.value.mergedXRef.entries.size).toBe(2);
   const entry1 = result.value.mergedXRef.entries.get(ObjectNumber.of(1));
   assert(entry1 !== undefined && entry1.type === 1);
-  expect(entry1.offset).toBe(999);
+  expect(entry1.offset).toBe(expectedOffset);
 });
 
 test("/XRefStmが既訪問オフセットを指す場合XREF_PREV_CHAIN_CYCLEを返す", async () => {
-  const textXRef = makeXRef([[1, usedEntry(100)]], 2);
+  const objectOffset = 100;
+  const xrefOffset = 500;
+  const byteOffset = 500;
+
+  const textXRef = makeXRef([[1, usedEntry(objectOffset)]], 2);
   const callback = callbackFromMap(
     stubMap([
-      [500, { xref: textXRef, trailer: makeTrailer(2, { xrefStm: 500 }) }],
+      [
+        xrefOffset,
+        { xref: textXRef, trailer: makeTrailer(2, { xrefStm: 500 }) },
+      ],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(!result.ok);
   expect(result.error.code).toBe("XREF_PREV_CHAIN_CYCLE");
 });
 
 test("/XRefStmが存在しないセクションはこれまで通りテキストエントリのみでマージされる", async () => {
-  const textXRef = makeXRef([[1, usedEntry(100)]], 2);
+  const objectOffset = 100;
+  const xrefOffset = 500;
+  const byteOffset = 500;
+
+  const textXRef = makeXRef([[1, usedEntry(objectOffset)]], 2);
   const callback = callbackFromMap(
-    stubMap([[500, { xref: textXRef, trailer: makeTrailer(2) }]]),
+    stubMap([[xrefOffset, { xref: textXRef, trailer: makeTrailer(2) }]]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   expect(result.value.mergedXRef.entries.get(ObjectNumber.of(1))).toEqual(
-    usedEntry(100),
+    usedEntry(objectOffset),
   );
 });
 
 test("/XRefStm側のtrailerがundefined（/Root欠如）でもxrefエントリはマージされる", async () => {
-  const textXRef = makeXRef([[1, usedEntry(100)]], 2);
-  const streamXRef = makeXRef([[2, compressedEntry(10, 0)]], 3);
+  const objectOffset = 100;
+  const streamNumber = 10;
+  const xrefSize = 3;
+  const xrefOffset = 500;
+  const trailerSize = 3;
+  const xrefOffset2 = 700;
+  const byteOffset = 500;
+
+  const textXRef = makeXRef([[1, usedEntry(objectOffset)]], 2);
+  const streamXRef = makeXRef(
+    [[2, compressedEntry(streamNumber, 0)]],
+    xrefSize,
+  );
   const callback = callbackFromMap(
     stubMap([
-      [500, { xref: textXRef, trailer: makeTrailer(3, { xrefStm: 700 }) }],
-      [700, { xref: streamXRef, trailer: undefined }],
+      [
+        xrefOffset,
+        { xref: textXRef, trailer: makeTrailer(trailerSize, { xrefStm: 700 }) },
+      ],
+      [xrefOffset2, { xref: streamXRef, trailer: undefined }],
     ]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(result.ok);
   const entry2 = result.value.mergedXRef.entries.get(ObjectNumber.of(2));
@@ -200,12 +260,16 @@ test("/XRefStm側のtrailerがundefined（/Root欠如）でもxrefエントリ�
 });
 
 test("主セクション自体のtrailerがundefined（/Root欠如）の場合はROOT_NOT_FOUNDを返す", async () => {
-  const textXRef = makeXRef([[1, usedEntry(100)]], 2);
+  const objectOffset = 100;
+  const xrefOffset = 500;
+  const byteOffset = 500;
+
+  const textXRef = makeXRef([[1, usedEntry(objectOffset)]], 2);
   const callback = callbackFromMap(
-    stubMap([[500, { xref: textXRef, trailer: undefined }]]),
+    stubMap([[xrefOffset, { xref: textXRef, trailer: undefined }]]),
   );
 
-  const result = await mergeXRefChain(ByteOffset.of(500), callback);
+  const result = await mergeXRefChain(ByteOffset.of(byteOffset), callback);
 
   assert(!result.ok);
   expect(result.error.code).toBe("ROOT_NOT_FOUND");

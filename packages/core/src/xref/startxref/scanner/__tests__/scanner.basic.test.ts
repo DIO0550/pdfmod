@@ -38,8 +38,10 @@ test("末尾に余分なバイトがあるPDFを処理する", () => {
 });
 
 test("1024バイト未満の小さいPDFを処理する", () => {
+  const expectedLength = 1024;
+
   const data = encode("dummy body\nstartxref\n3\n%%EOF\n");
-  expect(data.length).toBeLessThan(1024);
+  expect(data.length).toBeLessThan(expectedLength);
   const result = scanStartXRef(data);
   expect(result).toEqual({ ok: true, value: 3 });
 });
@@ -111,30 +113,39 @@ test("オフセット値がファイル長以上の場合にエラーを返す",
 // --- 境界値 ---
 
 test("%%EOFが1024バイト境界ちょうどにある場合を処理する", () => {
+  const searchWindow = 1024;
+  const expectedLength = 1024;
+
   const eofAndTrailer = "\nstartxref\n500\n%%EOF\n";
-  const paddingLength = 1024 - eofAndTrailer.length;
+  const paddingLength = searchWindow - eofAndTrailer.length;
   const padding = "x".repeat(paddingLength);
   const data = encode(padding + eofAndTrailer);
-  expect(data.length).toBe(1024);
+  expect(data.length).toBe(expectedLength);
   const result = scanStartXRef(data);
   expect(result).toEqual({ ok: true, value: 500 });
 });
 
 test("startxrefがtailStartより前にある場合でも検出する", () => {
+  const searchWindow = 1024;
+  const eofLength = 6;
+  const expectedLength = 1024;
+
   // startxref + %%EOF の後に大量のtrailing garbageがあり、
   // %%EOFは末尾1024バイト内だがstartxrefはtailStartより前にある構造
   const pdfPart = "dummy body\nstartxref\n0\n%%EOF\n";
-  const trailingLength = 1024 - 6; // %%EOF\nが末尾1024バイト境界内に残る程度
+  const trailingLength = searchWindow - eofLength; // %%EOF\nが末尾1024バイト境界内に残る程度
   const trailing = " ".repeat(trailingLength);
   const data = encode(pdfPart + trailing);
-  expect(data.length).toBeGreaterThan(1024);
+  expect(data.length).toBeGreaterThan(expectedLength);
   const result = scanStartXRef(data);
   expect(result).toEqual({ ok: true, value: 0 });
 });
 
 test("%%EOFが1024バイト境界の外にある場合にエラーを返す", () => {
+  const repeatCount = 1024;
+
   const eofAndTrailer = "startxref\n500\n%%EOF\n";
-  const trailingBytes = "z".repeat(1024);
+  const trailingBytes = "z".repeat(repeatCount);
   const data = encode(eofAndTrailer + trailingBytes);
   expect(scanStartXRef(data)).toEqual({
     ok: false,
@@ -238,9 +249,11 @@ test("TABをstartxrefと数値の間に挟むケースを処理する", () => {
 });
 
 test("FFをstartxrefと数値の間に挟むケースを処理する", () => {
+  const formFeed = 0x0c;
+
   const data = new Uint8Array([
     ...encode("dummy\nstartxref"),
-    0x0c,
+    formFeed,
     ...encode("5\n%%EOF\n"),
   ]);
   const result = scanStartXRef(data);
@@ -258,8 +271,12 @@ test("NULをstartxrefと数値の間に挟むケースを処理する", () => {
 });
 
 test("巨大オフセット (Number.MAX_SAFE_INTEGER超) はエラーを返す", () => {
+  const repeatCount = 100;
+
   const hugeOffset = "99999999999999999";
-  const data = encode(`${"x".repeat(100)}\nstartxref\n${hugeOffset}\n%%EOF\n`);
+  const data = encode(
+    `${"x".repeat(repeatCount)}\nstartxref\n${hugeOffset}\n%%EOF\n`,
+  );
   expect(scanStartXRef(data)).toEqual({
     ok: false,
     error: expect.objectContaining({ code: "STARTXREF_NOT_FOUND" }),

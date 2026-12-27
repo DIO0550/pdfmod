@@ -49,36 +49,61 @@ test("validateEndobjAt: 誤トークンで OBJECT_PARSE_UNEXPECTED_TOKEN", () =>
 });
 
 test("validateEndobj: 非 0 baseOffset 時の誤トークン offset は baseOffset + token.offset", () => {
+  const byteOffset = 10;
+  const expectedOffset = 12;
+
   const result = IndirectObject.validateEndobj(
     btOf("  foo"),
-    ByteOffset.of(10),
+    ByteOffset.of(byteOffset),
   );
   assert(result.some);
-  expect(result.value.offset as number).toBe(12);
+  expect(result.value.offset as number).toBe(expectedOffset);
 });
 
 test("validateEndobj: 非 0 baseOffset 時の EOF offset は baseOffset + token.offset", () => {
-  const result = IndirectObject.validateEndobj(btOf("  "), ByteOffset.of(10));
+  const byteOffset = 10;
+  const expectedOffset = 12;
+
+  const result = IndirectObject.validateEndobj(
+    btOf("  "),
+    ByteOffset.of(byteOffset),
+  );
   assert(result.some);
-  expect(result.value.offset as number).toBe(12);
+  expect(result.value.offset as number).toBe(expectedOffset);
 });
 
 test("validateEndobjAt: 非 0 absPos 時の誤トークン offset は absPos + token.offset（コメントスキップ込み）", () => {
-  const padding = new Uint8Array(20);
-  padding.fill(0x20);
+  const byteLength = 20;
+  const fillByte = 0x20;
+  const byteOffset = 20;
+  const expectedOffset = 25;
+
+  const padding = new Uint8Array(byteLength);
+  padding.fill(fillByte);
   const tail = enc("  %c\nfoo");
   const data = new Uint8Array(padding.length + tail.length);
   data.set(padding, 0);
   data.set(tail, padding.length);
-  const result = IndirectObject.validateEndobjAt(data, ByteOffset.of(20));
+  const result = IndirectObject.validateEndobjAt(
+    data,
+    ByteOffset.of(byteOffset),
+  );
   assert(result.some);
-  expect(result.value.offset as number).toBe(25);
+  expect(result.value.offset as number).toBe(expectedOffset);
 });
 
 test("validateEndobjAt: 非 0 absPos 時の EOF offset は absPos + token.offset", () => {
-  const data = new Uint8Array(22);
-  data.fill(0x20);
-  const result = IndirectObject.validateEndobjAt(data, ByteOffset.of(20));
+  const byteLength = 22;
+  const fillByte = 0x20;
+  const byteOffset = 20;
+  const expectedOffset = 22;
+
+  const data = new Uint8Array(byteLength);
+  data.fill(fillByte);
+  const result = IndirectObject.validateEndobjAt(
+    data,
+    ByteOffset.of(byteOffset),
+  );
   assert(result.some);
-  expect(result.value.offset as number).toBe(22);
+  expect(result.value.offset as number).toBe(expectedOffset);
 });

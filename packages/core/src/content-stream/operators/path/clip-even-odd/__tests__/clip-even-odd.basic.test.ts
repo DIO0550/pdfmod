@@ -44,9 +44,12 @@ const buildContext = (
 };
 
 test("W* は pendingClip を even-odd 規則に設定する", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 200 } as const;
+
   const context = buildContext(none, [
-    PathSegment.moveTo(100, 100),
-    PathSegment.lineTo(200, 200),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 
   const result = clipEvenOddHandler(context);
@@ -58,9 +61,12 @@ test("W* は pendingClip を even-odd 規則に設定する", () => {
 });
 
 test("W* は currentPath を変更しない", () => {
+  const start = { x: 100, y: 100 } as const;
+  const line = { x: 200, y: 200 } as const;
+
   const context = buildContext(none, [
-    PathSegment.moveTo(100, 100),
-    PathSegment.lineTo(200, 200),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 
   const result = clipEvenOddHandler(context);
@@ -69,7 +75,10 @@ test("W* は currentPath を変更しない", () => {
   expect(
     GraphicsStateStack.current(result.value.graphicsStateStack).currentPath
       .segments,
-  ).toEqual([PathSegment.moveTo(100, 100), PathSegment.lineTo(200, 200)]);
+  ).toEqual([
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
+  ]);
 });
 
 test("W* は operandStack を同一参照のまま返す", () => {

@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { matrixElements } from "../../../../../__tests__/geometry/index";
 import type { PdfObject } from "../../../../../pdf/types/pdf-types/index";
 import { none, type Option, some } from "../../../../../utils/option/index";
 import {
@@ -106,9 +107,11 @@ test("`m(0,0)` 済み path に `S` を実行すると segments が空になる",
 });
 
 test("`m(0,0) → l(100,200)` 済み path に `S` を実行すると segments が空になる", () => {
+  const line = { x: 100, y: 200 } as const;
+
   const ctx = buildContextWithSegments([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(100, 200),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 
   const result = strokeHandler(ctx);
@@ -119,9 +122,11 @@ test("`m(0,0) → l(100,200)` 済み path に `S` を実行すると segments �
 });
 
 test("`m → l → close` 済み path に `S` を実行すると segments が空になる", () => {
+  const line = { x: 100, y: 200 } as const;
+
   const ctx = buildContextWithSegments([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(100, 200),
+    PathSegment.lineTo(line.x, line.y),
     PathSegment.close(),
   ]);
 
@@ -141,7 +146,10 @@ test("operand stack が空でも `S` は成功する", () => {
 });
 
 test("operand stack に numeric 値があっても `S` は pop しない (depth / peek 維持)", () => {
-  const ctx = buildContext([real(1), real(2), real(3)]);
+  const numericOperand = 3;
+  const expectedDepth = 3;
+
+  const ctx = buildContext([real(1), real(2), real(numericOperand)]);
   const depthBefore = OperandStack.depth(ctx.operandStack);
   const peekBefore = OperandStack.peek(ctx.operandStack);
 
@@ -149,15 +157,17 @@ test("operand stack に numeric 値があっても `S` は pop しない (depth 
 
   assert(result.ok);
   expect(OperandStack.depth(result.value.operandStack)).toBe(depthBefore);
-  expect(OperandStack.depth(result.value.operandStack)).toBe(3);
+  expect(OperandStack.depth(result.value.operandStack)).toBe(expectedDepth);
   const peekAfter = OperandStack.peek(result.value.operandStack);
   assert(peekBefore.some);
   assert(peekAfter.some);
-  expect(peekAfter.value).toEqual(real(3));
+  expect(peekAfter.value).toEqual(real(numericOperand));
   expect(peekAfter.value).toEqual(peekBefore.value);
 });
 
 test("operand stack に非 numeric 値があっても `S` は成功し、depth / peek を維持する", () => {
+  const expectedDepth = 3;
+
   const name: PdfObject = { type: "name", value: "Foo" };
   const bool: PdfObject = { type: "boolean", value: true };
   const dict: PdfObject = { type: "dictionary", entries: new Map() };
@@ -169,7 +179,7 @@ test("operand stack に非 numeric 値があっても `S` は成功し、depth /
 
   assert(result.ok);
   expect(OperandStack.depth(result.value.operandStack)).toBe(depthBefore);
-  expect(OperandStack.depth(result.value.operandStack)).toBe(3);
+  expect(OperandStack.depth(result.value.operandStack)).toBe(expectedDepth);
   const peekAfter = OperandStack.peek(result.value.operandStack);
   assert(peekBefore.some);
   assert(peekAfter.some);
@@ -178,11 +188,17 @@ test("operand stack に非 numeric 値があっても `S` は成功し、depth /
 });
 
 test("非空 path + 非デフォルト ctm / lineWidth / lineCap / lineJoin / miterLimit で `S` 実行しても currentPath 以外が保持される", () => {
+  const line = { x: 100, y: 200 } as const;
+  const expectedLineWidth = 5;
+  const expectedMiterLimit = 20;
+
   const baseState = GraphicsState.create();
   let path = baseState.currentPath;
   path = CurrentPath.append(path, PathSegment.moveTo(0, 0));
-  path = CurrentPath.append(path, PathSegment.lineTo(100, 200));
-  const seededCtm = Matrix.create(2, 0, 0, 3, 10, 20);
+  path = CurrentPath.append(path, PathSegment.lineTo(line.x, line.y));
+  const seededCtm = Matrix.create(
+    ...matrixElements({ a: 2, d: 3, tx: 10, ty: 20 }),
+  );
   const seededLineCap = LineCap.create(2);
   const seededLineJoin = LineJoin.create(2);
   const seededState = GraphicsState.update(baseState, {
@@ -201,16 +217,18 @@ test("非空 path + 非デフォルト ctm / lineWidth / lineCap / lineJoin / mi
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(after.currentPath.segments).toEqual([]);
   expect(after.ctm).toBe(seededCtm);
-  expect(after.lineWidth).toBe(5);
+  expect(after.lineWidth).toBe(expectedLineWidth);
   expect(after.lineCap).toBe(seededLineCap);
   expect(after.lineJoin).toBe(seededLineJoin);
-  expect(after.miterLimit).toBe(20);
+  expect(after.miterLimit).toBe(expectedMiterLimit);
 });
 
 test("`m → l` 済み path に対する連続 `S → S` で 2 回目も成功し currentPath が空のまま保たれる", () => {
+  const line = { x: 100, y: 200 } as const;
+
   const ctx = buildContextWithSegments([
     PathSegment.moveTo(0, 0),
-    PathSegment.lineTo(100, 200),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 
   const firstResult = strokeHandler(ctx);

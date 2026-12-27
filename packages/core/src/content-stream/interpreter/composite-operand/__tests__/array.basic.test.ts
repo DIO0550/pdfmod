@@ -98,7 +98,7 @@ test('`[ <414243> ]` を読み取り encoding: "hex" の PdfString 1 件を含�
     elements: [
       {
         type: "string",
-        value: new Uint8Array([0x41, 0x42, 0x43]),
+        value: new TextEncoder().encode("ABC"),
         encoding: "hex",
       },
     ],

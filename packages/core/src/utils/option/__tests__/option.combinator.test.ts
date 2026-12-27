@@ -2,12 +2,16 @@ import { expect, test, vi } from "vitest";
 import { flatMap, map, none, some, unwrapOr } from "../index";
 
 test("mapはSomeに対して関数を適用し新しいSomeを返す", () => {
-  const result = map(some(2), (x) => x * 3);
+  const factor = 3;
+
+  const result = map(some(2), (x) => x * factor);
   expect(result).toEqual({ some: true, value: 6 });
 });
 
 test("mapはNoneに対してNoneをそのまま返す", () => {
-  const result = map(none, (x: number) => x * 3);
+  const factor = 3;
+
+  const result = map(none, (x: number) => x * factor);
   expect(result).toBe(none);
 });
 
@@ -17,7 +21,9 @@ test("mapはfnがnullを返す場合Noneを返す", () => {
 });
 
 test("flatMapはSomeに対してfnがSomeを返す場合Someを返す", () => {
-  const result = flatMap(some(2), (x) => some(x * 3));
+  const factor = 3;
+
+  const result = flatMap(some(2), (x) => some(x * factor));
   expect(result).toEqual({ some: true, value: 6 });
 });
 
@@ -27,13 +33,18 @@ test("flatMapはSomeに対してfnがNoneを返す場合Noneを返す", () => {
 });
 
 test("flatMapはNoneに対してNoneをそのまま返す", () => {
-  const result = flatMap(none, (x: number) => some(x * 3));
+  const factor = 3;
+
+  const result = flatMap(none, (x: number) => some(x * factor));
   expect(result).toBe(none);
 });
 
 test("unwrapOrはSomeからvalueを取得する", () => {
-  const result = unwrapOr(some(42), 0);
-  expect(result).toBe(42);
+  const presentValue = 42;
+  const expectedResult = 42;
+
+  const result = unwrapOr(some(presentValue), 0);
+  expect(result).toBe(expectedResult);
 });
 
 test("unwrapOrはNoneからdefaultValueを取得する", () => {

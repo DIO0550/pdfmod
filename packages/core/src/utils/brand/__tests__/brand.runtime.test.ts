@@ -1,8 +1,11 @@
 import { expect, test } from "vitest";
 import { ObjectNumber } from "../../../pdf/types/object-number/index";
 
-const a = ObjectNumber.of(10);
-const b = ObjectNumber.of(20);
+const objectNumber = 10;
+const objectNumber2 = 20;
+
+const a = ObjectNumber.of(objectNumber);
+const b = ObjectNumber.of(objectNumber2);
 
 test.each([
   { name: "加算", actual: a + b, expected: 30 },

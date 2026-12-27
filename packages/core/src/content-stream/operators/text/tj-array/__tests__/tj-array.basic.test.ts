@@ -52,12 +52,21 @@ const buildActiveContext = (
 // "[(H) 40 (ello)] TJ" で textMatrix が水平方向に translate され、textLineMatrix は据え置きされる。
 // Matrix は readonly tuple [a,b,c,d,e,f]。e=textMatrix[4]、f=textMatrix[5]。
 test("string と integer 混在の配列で textMatrix のみが水平 translate される", () => {
+  const capitalH = 0x48;
+  const numericOperand = 40;
+  const lowercaseE = 0x65;
+  const lowercaseL = 0x6c;
+  const lowercaseO = 0x6f;
+  const translationXIndex = 4;
+  const expectedTx = -0.48;
+  const translationYIndex = 5;
+
   const context = buildActiveContext(
     [
       array([
-        literalString([0x48]),
-        int(40),
-        literalString([0x65, 0x6c, 0x6c, 0x6f]),
+        literalString([capitalH]),
+        int(numericOperand),
+        literalString([lowercaseE, lowercaseL, lowercaseL, lowercaseO]),
       ]),
     ],
     { fontSize: 12, horizontalScaling: 100 },
@@ -69,8 +78,10 @@ test("string と integer 混在の配列で textMatrix のみが水平 translate
   assert(result.ok);
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
   // offset = -40/1000 × 12 × 1 = -0.48
-  expect(after.textObject.textMatrix[4]).toBeCloseTo(-0.48);
-  expect(after.textObject.textMatrix[5]).toBeCloseTo(0);
+  expect(after.textObject.textMatrix[translationXIndex]).toBeCloseTo(
+    expectedTx,
+  );
+  expect(after.textObject.textMatrix[translationYIndex]).toBeCloseTo(0);
   // textLineMatrix は引数据え置き
   expect(after.textObject.textLineMatrix).toBe(
     before.textObject.textLineMatrix,
@@ -89,8 +100,11 @@ test("空配列で graphicsStateStack は同一参照を返す", () => {
 
 // string のみの配列は数値要素を含まず、同一参照を返す。
 test("string のみの配列で graphicsStateStack は同一参照を返す", () => {
+  const capitalH = 0x48;
+  const lowercaseE = 0x65;
+
   const context = buildActiveContext([
-    array([literalString([0x48]), literalString([0x65])]),
+    array([literalString([capitalH]), literalString([lowercaseE])]),
   ]);
 
   const result = tjArrayHandler(context);
@@ -101,44 +115,72 @@ test("string のみの配列で graphicsStateStack は同一参照を返す", ()
 
 // integer + real を混在させ、累積 offset が textMatrix[4] (= e) に正しく反映される。
 test("integer と real が混在するときに offset が累積される", () => {
+  const numericOperand = 100;
+  const operands = { adjustment: 50.5 } as const;
+  const translationXIndex = 4;
+  const expectedTx = -1.505;
+  const translationYIndex = 5;
+
   // fontSize = 10, hScale = 100。 i1 = 100 → -1.0, r1 = 50.5 → -0.505
   // 期待 textMatrix[4] = -1.0 + (-0.505) = -1.505
-  const context = buildActiveContext([array([int(100), real(50.5)])], {
-    fontSize: 10,
-    horizontalScaling: 100,
-  });
+  const context = buildActiveContext(
+    [array([int(numericOperand), real(operands.adjustment)])],
+    {
+      fontSize: 10,
+      horizontalScaling: 100,
+    },
+  );
 
   const result = tjArrayHandler(context);
 
   assert(result.ok);
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(after.textObject.textMatrix[4]).toBeCloseTo(-1.505);
-  expect(after.textObject.textMatrix[5]).toBeCloseTo(0);
+  expect(after.textObject.textMatrix[translationXIndex]).toBeCloseTo(
+    expectedTx,
+  );
+  expect(after.textObject.textMatrix[translationYIndex]).toBeCloseTo(0);
 });
 
 // 同種数値要素（integer のみ）が複数並んだとき、累積 offset が textMatrix[4] に正しく反映される。
 test("integer 2 件のみの累積で textMatrix[4] が両要素の和になる", () => {
+  const numericOperand = 50;
+  const operands = { adjustment: 80 } as const;
+  const translationXIndex = 4;
+  const expectedTx = -1.56;
+  const translationYIndex = 5;
+
   // fontSize = 12, hScale = 100。 50 → -0.6, 80 → -0.96
   // 期待 textMatrix[4] = -0.6 + (-0.96) = -1.56
-  const context = buildActiveContext([array([int(50), int(80)])], {
-    fontSize: 12,
-    horizontalScaling: 100,
-  });
+  const context = buildActiveContext(
+    [array([int(numericOperand), int(operands.adjustment)])],
+    {
+      fontSize: 12,
+      horizontalScaling: 100,
+    },
+  );
 
   const result = tjArrayHandler(context);
 
   assert(result.ok);
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(after.textObject.textMatrix[4]).toBeCloseTo(-1.56);
-  expect(after.textObject.textMatrix[5]).toBeCloseTo(0);
+  expect(after.textObject.textMatrix[translationXIndex]).toBeCloseTo(
+    expectedTx,
+  );
+  expect(after.textObject.textMatrix[translationYIndex]).toBeCloseTo(0);
 });
 
 // fontSize === 0 の場合、数値要素は offset === 0 となり textMatrix 不変・同一参照のまま返る。
 test("fontSize === 0 のとき数値要素は short-circuit され同一参照を返す", () => {
-  const context = buildActiveContext([array([int(100), real(-50)])], {
-    fontSize: 0,
-    horizontalScaling: 100,
-  });
+  const numericOperand = 100;
+  const operands = { adjustment: -50 } as const;
+
+  const context = buildActiveContext(
+    [array([int(numericOperand), real(operands.adjustment)])],
+    {
+      fontSize: 0,
+      horizontalScaling: 100,
+    },
+  );
 
   const result = tjArrayHandler(context);
 
@@ -148,10 +190,16 @@ test("fontSize === 0 のとき数値要素は short-circuit され同一参照�
 
 // horizontalScaling === 0 でも offset === 0 となり short-circuit で同一参照保持。
 test("horizontalScaling === 0 のとき数値要素は short-circuit され同一参照を返す", () => {
-  const context = buildActiveContext([array([int(100), real(-50)])], {
-    fontSize: 12,
-    horizontalScaling: 0,
-  });
+  const numericOperand = 100;
+  const operands = { adjustment: -50 } as const;
+
+  const context = buildActiveContext(
+    [array([int(numericOperand), real(operands.adjustment)])],
+    {
+      fontSize: 12,
+      horizontalScaling: 0,
+    },
+  );
 
   const result = tjArrayHandler(context);
 
@@ -174,7 +222,11 @@ test("数値要素の値が 0 のとき short-circuit され graphicsStateStack 
 
 // 成功時 operandStack は (in-place pop 済みで) 同一参照を保つ。
 test("成功時 operandStack は入力と同一参照を返す", () => {
-  const context = buildActiveContext([array([int(50)])], { fontSize: 12 });
+  const operands = { adjustment: 50 } as const;
+
+  const context = buildActiveContext([array([int(operands.adjustment)])], {
+    fontSize: 12,
+  });
 
   const result = tjArrayHandler(context);
 
@@ -184,8 +236,12 @@ test("成功時 operandStack は入力と同一参照を返す", () => {
 
 // horizontalScaling=200 のとき offset が 2 倍になる。
 test("horizontalScaling=200 のとき offset が 2 倍に拡大される", () => {
+  const operands = { adjustment: 50 } as const;
+  const translationXIndex = 4;
+  const expectedTx = -1.2;
+
   // fontSize = 12, hScale = 200。 50 → -50/1000 × 12 × 2 = -1.2
-  const context = buildActiveContext([array([int(50)])], {
+  const context = buildActiveContext([array([int(operands.adjustment)])], {
     fontSize: 12,
     horizontalScaling: 200,
   });
@@ -194,13 +250,19 @@ test("horizontalScaling=200 のとき offset が 2 倍に拡大される", () =>
 
   assert(result.ok);
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(after.textObject.textMatrix[4]).toBeCloseTo(-1.2);
+  expect(after.textObject.textMatrix[translationXIndex]).toBeCloseTo(
+    expectedTx,
+  );
 });
 
 // 負の数値要素は offset の符号が反転し textMatrix[4] が正方向に移動することを固定する。
 test("負の数値要素 int(-50) で textMatrix[4] が正方向に offset される", () => {
+  const operands = { adjustment: -50 } as const;
+  const translationXIndex = 4;
+  const expectedTx = 0.6;
+
   // fontSize = 12, hScale = 100。-(-50) / 1000 × 12 × 1 = +0.6
-  const context = buildActiveContext([array([int(-50)])], {
+  const context = buildActiveContext([array([int(operands.adjustment)])], {
     fontSize: 12,
     horizontalScaling: 100,
   });
@@ -209,5 +271,7 @@ test("負の数値要素 int(-50) で textMatrix[4] が正方向に offset さ�
 
   assert(result.ok);
   const after = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(after.textObject.textMatrix[4]).toBeCloseTo(0.6);
+  expect(after.textObject.textMatrix[translationXIndex]).toBeCloseTo(
+    expectedTx,
+  );
 });

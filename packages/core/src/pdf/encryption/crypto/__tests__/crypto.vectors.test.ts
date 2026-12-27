@@ -1,6 +1,17 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture as vector } from "../../../../__tests__/fixtures/index";
 import { Aes, Md5, Rc4, Sha256, Sha384, Sha512 } from "../index";
-import { readHexFixture as vector } from "./fixtures/index";
+
+const repeatCount = 8;
+const shortKeyBytes = 5;
+const streamOffset = 256;
+const longKeyBytes = 16;
+const lastSingleBlock32 = 55;
+const firstTwoBlocks32 = 56;
+const fullBlock32 = 64;
+const lastSingleBlock64 = 111;
+const firstTwoBlocks64 = 112;
+const fullBlock64 = 128;
 
 const encoder = new TextEncoder();
 
@@ -15,7 +26,7 @@ test.each([
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789",
     "d174ab98d277d9f5a5611c2c9f419d9f",
   ],
-  ["1234567890".repeat(8), "57edf4a22be3c955ac49da2e2107b67a"],
+  ["1234567890".repeat(repeatCount), "57edf4a22be3c955ac49da2e2107b67a"],
 ])("MD5 が RFC 1321 のダイジェストと一致する (%j)", (message, expected) => {
   expect(Md5.digest(encoder.encode(message))).toEqual(vector(expected));
 });
@@ -73,15 +84,20 @@ test.each([
 });
 
 test.each([
-  [5, 0, "b2396305f03dc027ccc3524a0a1118a8"],
-  [5, 256, "1cfcf62b03eddb641d77dfcf7f8d8c93"],
-  [16, 0, "9ac7cc9a609d1ef7b2932899cde41b97"],
+  [shortKeyBytes, 0, "b2396305f03dc027ccc3524a0a1118a8"],
+  [shortKeyBytes, streamOffset, "1cfcf62b03eddb641d77dfcf7f8d8c93"],
+  [longKeyBytes, 0, "9ac7cc9a609d1ef7b2932899cde41b97"],
 ])("RC4 の %i バイト鍵が RFC 6229 の位置 %i と一致する", (length, offset, expected) => {
+  const sampleLength = 16;
+
   const bytes = Uint8Array.from({ length }, (_, index) => index + 1);
   const key = Rc4.create(bytes);
   assert(key.ok);
 
-  const actual = Rc4.transform(key.value, new Uint8Array(offset + 16));
+  const actual = Rc4.transform(
+    key.value,
+    new Uint8Array(offset + sampleLength),
+  );
 
   expect(actual.subarray(offset)).toEqual(vector(expected));
 });
@@ -153,65 +169,67 @@ test.each(
 
 // 期待値は 00, 01, ... の連続バイトを独立した hashlib 実装で計算した。
 test.each([
-  ["md5", 55, Md5, "6912ee65fff2d9f9ce2508cddf8bcda0"],
-  ["md5", 56, Md5, "51fdd1acda72405dfdfa03fcb85896d7"],
-  ["md5", 64, Md5, "b2d3f56bc197fd985d5965079b5e7148"],
+  ["md5", lastSingleBlock32, Md5, "6912ee65fff2d9f9ce2508cddf8bcda0"],
+  ["md5", firstTwoBlocks32, Md5, "51fdd1acda72405dfdfa03fcb85896d7"],
+  ["md5", fullBlock32, Md5, "b2d3f56bc197fd985d5965079b5e7148"],
   [
     "sha256",
-    55,
+    lastSingleBlock32,
     Sha256,
     "463eb28e72f82e0a96c0a4cc53690c571281131f672aa229e0d45ae59b598b59",
   ],
   [
     "sha256",
-    56,
+    firstTwoBlocks32,
     Sha256,
     "da2ae4d6b36748f2a318f23e7ab1dfdf45acdc9d049bd80e59de82a60895f562",
   ],
   [
     "sha256",
-    64,
+    fullBlock32,
     Sha256,
     "fdeab9acf3710362bd2658cdc9a29e8f9c757fcf9811603a8c447cd1d9151108",
   ],
   [
     "sha384",
-    111,
+    lastSingleBlock64,
     Sha384,
     "f5f9fe110d809d34029de262a01b208356caec6e054c7f926b2591f6c9780579d4b59f5578c6f531a84f158a33660cef",
   ],
   [
     "sha384",
-    112,
+    firstTwoBlocks64,
     Sha384,
     "33ba080ec0ccb378e4e95fed3b26c23aa1a280476e007519ee47f60cd9c5c8a65d627259a9aa2fd33ca06d3c14ee5548",
   ],
   [
     "sha384",
-    128,
+    fullBlock64,
     Sha384,
     "ca2385773319124534111a36d0581fc3f00815e907034b90cff9c3a861e126a741d5dfcff65a417b6d7296863ac0ec17",
   ],
   [
     "sha512",
-    111,
+    lastSingleBlock64,
     Sha512,
     "a1a111449b198d9b1f538bad7f3fc1022b3a5b1a5e90a0bc860de8512746cbc31599e6c834de3a3235327af0b51ff57bf7acf1974a73014d9c3953812edc7c8d",
   ],
   [
     "sha512",
-    112,
+    firstTwoBlocks64,
     Sha512,
     "c5fbd731d19d2ae1180f001be72c2c1aaba1d7b094b3748880e24593b8e117a750e11c1bd867cc2f96dace8c8b74abd2d5c4f236be444e77d30d1916174070b9",
   ],
   [
     "sha512",
-    128,
+    fullBlock64,
     Sha512,
     "1dffd5e3adb71d45d2245939665521ae001a317a03720a45732ba1900ca3b8351fc5c9b4ca513eba6f80bc7b1d1fdad4abd13491cb824d61b08d8c0e1561b3f7",
   ],
 ])("%s は %i バイトの部分ビューで範囲外を読まない", (_, length, algorithm, expected) => {
-  const source = new Uint8Array(length + 2).fill(255);
+  const fillByte = 255;
+
+  const source = new Uint8Array(length + 2).fill(fillByte);
   const input = source.subarray(1, 1 + length);
   input.set(Uint8Array.from({ length }, (_, index) => index));
 

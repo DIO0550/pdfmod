@@ -125,6 +125,9 @@ test("Q 実行後も入力 context の graphicsStateStack は変更されない"
 });
 
 test("非デフォルト state を保存した後の Q は既定値ではなく保存値へ復帰する", () => {
+  const expectedLineWidth = 4.5;
+  const expectedMiterLimit = 2.5;
+
   const ctx = buildContext();
   const defaultState = GraphicsStateStack.current(ctx.graphicsStateStack);
   const savedState = GraphicsState.update(defaultState, {
@@ -150,6 +153,6 @@ test("非デフォルト state を保存した後の Q は既定値ではなく�
   );
   expect(restoredCurrent).toEqual(savedState);
   expect(restoredCurrent).not.toEqual(defaultState);
-  expect(restoredCurrent.lineWidth).toBe(4.5);
-  expect(restoredCurrent.miterLimit).toBe(2.5);
+  expect(restoredCurrent.lineWidth).toBe(expectedLineWidth);
+  expect(restoredCurrent.miterLimit).toBe(expectedMiterLimit);
 });

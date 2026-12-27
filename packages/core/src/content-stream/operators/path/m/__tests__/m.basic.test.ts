@@ -28,20 +28,31 @@ const real = (value: number): PdfObject => ({ type: "real", value });
 const int = (value: number): PdfObject => ({ type: "integer", value });
 
 test("`100 200 m` で MoveTo(100, 200) が空 currentPath に append される", () => {
-  const ctx = buildContext([real(100), real(200)]);
+  const operands = { x: 100, y: 200 } as const;
+
+  const ctx = buildContext([real(operands.x), real(operands.y)]);
 
   const result = mHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
-  expect(current.currentPath.segments).toEqual([PathSegment.moveTo(100, 200)]);
+  expect(current.currentPath.segments).toEqual([
+    PathSegment.moveTo(operands.x, operands.y),
+  ]);
 });
 
 test("既存 currentPath を持つ state から開始した場合、元 segment が保持され末尾に moveTo が追加される", () => {
+  const start = { x: 10, y: 20 } as const;
+  const line = { x: 30, y: 40 } as const;
+  const operands = { x: 100, y: 200 } as const;
+
   const initialState = GraphicsState.create();
   const seededPath = CurrentPath.append(
-    CurrentPath.append(initialState.currentPath, PathSegment.moveTo(10, 20)),
-    PathSegment.lineTo(30, 40),
+    CurrentPath.append(
+      initialState.currentPath,
+      PathSegment.moveTo(start.x, start.y),
+    ),
+    PathSegment.lineTo(line.x, line.y),
   );
   const seededState = GraphicsState.update(initialState, {
     currentPath: seededPath,
@@ -49,7 +60,7 @@ test("既存 currentPath を持つ state から開始した場合、元 segment 
   const beforeSegments = seededPath.segments;
 
   const operandStack = OperandStack.create();
-  for (const operand of [real(100), real(200)]) {
+  for (const operand of [real(operands.x), real(operands.y)]) {
     OperandStack.push(operandStack, operand);
   }
   const graphicsStateStack = GraphicsStateStack.create();
@@ -67,23 +78,26 @@ test("既存 currentPath を持つ state から開始した場合、元 segment 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.currentPath.segments).toEqual([
-    PathSegment.moveTo(10, 20),
-    PathSegment.lineTo(30, 40),
-    PathSegment.moveTo(100, 200),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
+    PathSegment.moveTo(operands.x, operands.y),
   ]);
   expect(beforeSegments).toEqual([
-    PathSegment.moveTo(10, 20),
-    PathSegment.lineTo(30, 40),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
   ]);
 });
 
 test("連続した `m` で前の MoveTo が上書きされる (ISO 32000-1:2008 §8.5.2)", () => {
-  const firstCtx = buildContext([real(10), real(20)]);
+  const operands = { x: 10, y: 20 } as const;
+  const operands2 = { x: 30, y: 40 } as const;
+
+  const firstCtx = buildContext([real(operands.x), real(operands.y)]);
   const firstResult = mHandler(firstCtx);
   assert(firstResult.ok);
 
   const operandStack = OperandStack.create();
-  for (const operand of [real(30), real(40)]) {
+  for (const operand of [real(operands2.x), real(operands2.y)]) {
     OperandStack.push(operandStack, operand);
   }
   const secondResult = mHandler({
@@ -96,14 +110,23 @@ test("連続した `m` で前の MoveTo が上書きされる (ISO 32000-1:2008 
   const current = GraphicsStateStack.current(
     secondResult.value.graphicsStateStack,
   );
-  expect(current.currentPath.segments).toEqual([PathSegment.moveTo(30, 40)]);
+  expect(current.currentPath.segments).toEqual([
+    PathSegment.moveTo(operands2.x, operands2.y),
+  ]);
 });
 
 test("`m → l → m` のとき直前 lineTo があるため 2 番目の m は上書きせず append する", () => {
+  const start = { x: 10, y: 20 } as const;
+  const line = { x: 30, y: 40 } as const;
+  const operands = { x: 50, y: 60 } as const;
+
   const initialState = GraphicsState.create();
   const seededPath = CurrentPath.append(
-    CurrentPath.append(initialState.currentPath, PathSegment.moveTo(10, 20)),
-    PathSegment.lineTo(30, 40),
+    CurrentPath.append(
+      initialState.currentPath,
+      PathSegment.moveTo(start.x, start.y),
+    ),
+    PathSegment.lineTo(line.x, line.y),
   );
   const seededState = GraphicsState.update(initialState, {
     currentPath: seededPath,
@@ -113,7 +136,7 @@ test("`m → l → m` のとき直前 lineTo があるため 2 番目の m は�
     seededState,
   );
   const operandStack = OperandStack.create();
-  for (const operand of [real(50), real(60)]) {
+  for (const operand of [real(operands.x), real(operands.y)]) {
     OperandStack.push(operandStack, operand);
   }
 
@@ -126,26 +149,30 @@ test("`m → l → m` のとき直前 lineTo があるため 2 番目の m は�
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.currentPath.segments).toEqual([
-    PathSegment.moveTo(10, 20),
-    PathSegment.lineTo(30, 40),
-    PathSegment.moveTo(50, 60),
+    PathSegment.moveTo(start.x, start.y),
+    PathSegment.lineTo(line.x, line.y),
+    PathSegment.moveTo(operands.x, operands.y),
   ]);
 });
 
 test("integer / real 混在 operand が許容される (int(100) + real(200.5))", () => {
-  const ctx = buildContext([int(100), real(200.5)]);
+  const operands = { x: 100, y: 200.5 } as const;
+
+  const ctx = buildContext([int(operands.x), real(operands.y)]);
 
   const result = mHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.currentPath.segments).toEqual([
-    PathSegment.moveTo(100, 200.5),
+    PathSegment.moveTo(operands.x, operands.y),
   ]);
 });
 
 test("成功時 operandStack の depth は 0", () => {
-  const ctx = buildContext([real(100), real(200)]);
+  const operands = { x: 100, y: 200 } as const;
+
+  const ctx = buildContext([real(operands.x), real(operands.y)]);
 
   const result = mHandler(ctx);
 
@@ -154,7 +181,9 @@ test("成功時 operandStack の depth は 0", () => {
 });
 
 test("成功時 result.value.operandStack は context.operandStack と同一参照 (in-place mutate)", () => {
-  const ctx = buildContext([real(100), real(200)]);
+  const operands = { x: 100, y: 200 } as const;
+
+  const ctx = buildContext([real(operands.x), real(operands.y)]);
 
   const result = mHandler(ctx);
 
@@ -163,7 +192,9 @@ test("成功時 result.value.operandStack は context.operandStack と同一参�
 });
 
 test("成功時 ctm / lineWidth / lineCap / lineJoin / miterLimit は不変", () => {
-  const ctx = buildContext([real(100), real(200)]);
+  const operands = { x: 100, y: 200 } as const;
+
+  const ctx = buildContext([real(operands.x), real(operands.y)]);
   const before = GraphicsStateStack.current(ctx.graphicsStateStack);
 
   const result = mHandler(ctx);
@@ -186,14 +217,16 @@ test.each([
 ])("境界値 $label が混入しても handler では検証せずそのまま MoveTo に格納する", ({
   value,
 }) => {
-  const ctx = buildContext([real(100), real(value)]);
+  const operands = { x: 100 } as const;
+
+  const ctx = buildContext([real(operands.x), real(value)]);
 
   const result = mHandler(ctx);
 
   assert(result.ok);
   const current = GraphicsStateStack.current(result.value.graphicsStateStack);
   expect(current.currentPath.segments).toEqual([
-    PathSegment.moveTo(100, value),
+    PathSegment.moveTo(operands.x, value),
   ]);
 });
 
@@ -232,7 +265,7 @@ test.each([
     label: "string",
     operand: {
       type: "string",
-      value: new Uint8Array([0x61]),
+      value: new TextEncoder().encode("a"),
       encoding: "literal",
     } satisfies PdfObject,
   },
@@ -256,7 +289,9 @@ test.each([
   label,
   operand,
 }) => {
-  const ctx = buildContext([real(100), operand]);
+  const operandX = 100;
+
+  const ctx = buildContext([real(operandX), operand]);
 
   const result = mHandler(ctx);
 
@@ -272,8 +307,10 @@ test.each([
 });
 
 test("bottom (PDF 順 x) が boolean のとき TYPE_MISMATCH を返し depth は 0 (2 個 pop 済み)", () => {
+  const operandY = 200;
+
   const bottom: PdfObject = { type: "boolean", value: true };
-  const ctx = buildContext([bottom, real(200)]);
+  const ctx = buildContext([bottom, real(operandY)]);
 
   const result = mHandler(ctx);
 
@@ -284,7 +321,12 @@ test("bottom (PDF 順 x) が boolean のとき TYPE_MISMATCH を返し depth は
 });
 
 test("TYPE_MISMATCH 時に部分消費した operand stack は復元しない (depth が 1 減ったまま)", () => {
-  const operands: PdfObject[] = [real(100), { type: "name", value: "Foo" }];
+  const operandX = 100;
+
+  const operands: PdfObject[] = [
+    real(operandX),
+    { type: "name", value: "Foo" },
+  ];
   const ctx = buildContext(operands);
   const beforeDepth = OperandStack.depth(ctx.operandStack);
 

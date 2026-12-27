@@ -10,6 +10,8 @@ import {
 } from "./object-store.extends.test.helpers";
 import { makeRef } from "./object-store.test.helpers";
 
+const objectNumber = 10;
+
 test.each([
   {
     label: "free",
@@ -21,19 +23,26 @@ test.each([
   },
   {
     label: "type=2",
-    entry: { type: 2, streamObject: ObjectNumber.of(10), indexInStream: 0 },
+    entry: {
+      type: 2,
+      streamObject: ObjectNumber.of(objectNumber),
+      indexInStream: 0,
+    },
   },
 ] satisfies readonly {
   readonly label: string;
   readonly entry: XRefEntry;
 }[])("Extendsは$labelの親xrefを拒否する", async ({ entry }) => {
+  const objectNumber = 20;
+  const objectNumber2 = 5;
+
   const source = makeCollectionSource([
     { objectNumber: 10, extendsRef: { objectNumber: 20 } },
   ]);
-  source.xref.entries.set(ObjectNumber.of(20), entry);
+  source.xref.entries.set(ObjectNumber.of(objectNumber), entry);
   const storeResult = ObjectStore.create(source);
   assert(storeResult.ok);
-  const result = await storeResult.value.get(makeRef(5));
+  const result = await storeResult.value.get(makeRef(objectNumber2));
   assert(!result.ok);
   expect(result.error.code).toBe("OBJECT_STREAM_INVALID");
   expect(result.error.message).toContain("target 20");
@@ -61,13 +70,15 @@ test.each([
   readonly parent: ObjectStreamFixture;
   readonly message: string;
 }[])("Extendsの$labelの親はエラーになる", async ({ parent, message }) => {
+  const objectNumber = 5;
+
   const source = makeCollectionSource([
     { objectNumber: 10, extendsRef: { objectNumber: 20 } },
     parent,
   ]);
   const storeResult = ObjectStore.create(source);
   assert(storeResult.ok);
-  const result = await storeResult.value.get(makeRef(5));
+  const result = await storeResult.value.get(makeRef(objectNumber));
   assert(!result.ok);
   expect(result.error.code).toBe("OBJECT_STREAM_INVALID");
   expect(result.error.message).toContain(message);
@@ -77,13 +88,15 @@ test.each([
   { label: "不在", objects: [] },
   { label: "存在", objects: [{ objectNumber: 5, body: "true" }] },
 ])("子の対象が$labelでも欠損する親はエラーになる", async ({ objects }) => {
+  const objectNumber = 5;
+
   const source = makeCollectionSource([
     { objectNumber: 10, extendsRef: { objectNumber: 20 }, objects },
   ]);
   const storeResult = ObjectStore.create(source);
   assert(storeResult.ok);
-  const first = await storeResult.value.get(makeRef(5));
-  const second = await storeResult.value.get(makeRef(5));
+  const first = await storeResult.value.get(makeRef(objectNumber));
+  const second = await storeResult.value.get(makeRef(objectNumber));
   assert(!first.ok);
   assert(!second.ok);
   expect(first.error.code).toBe("OBJECT_STREAM_INVALID");
@@ -92,6 +105,8 @@ test.each([
 });
 
 test("親ストリームのLengthが対象参照へ戻ると循環エラーの詳細を保持する", async () => {
+  const objectNumber = 5;
+
   const source = makeCollectionSource([
     {
       objectNumber: 10,
@@ -102,7 +117,7 @@ test("親ストリームのLengthが対象参照へ戻ると循環エラーの�
   ]);
   const storeResult = ObjectStore.create(source);
   assert(storeResult.ok);
-  const result = await storeResult.value.get(makeRef(5));
+  const result = await storeResult.value.get(makeRef(objectNumber));
   assert(!result.ok);
   expect(result.error.code).toBe("OBJECT_STREAM_INVALID");
   expect(result.error.message).toContain("target 20 could not be resolved");

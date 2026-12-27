@@ -1,6 +1,6 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../../../__tests__/fixtures/index";
 import { none } from "../../../../../../utils/option/index";
-import { readHexFixture } from "../../../__tests__/fixtures/index";
 import { AesKeySchedule } from "../index";
 
 const roundKeyBytes = 16;

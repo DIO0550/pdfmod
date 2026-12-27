@@ -4,10 +4,12 @@ import { TokenType } from "../../index";
 import { TokenInteger } from "../index";
 
 test("正の整数の TokenInteger を PdfInteger に変換する", () => {
+  const integerOffset = 10;
+
   const token: TokenInteger = {
     type: TokenType.Integer,
     value: 42,
-    offset: ByteOffset.of(10),
+    offset: ByteOffset.of(integerOffset),
   };
   const result = TokenInteger.toPdfValue(token);
   assert(result.ok);
@@ -28,10 +30,12 @@ test("ゼロの TokenInteger を PdfInteger に変換する", () => {
 });
 
 test("負の整数の TokenInteger を PdfInteger に変換する", () => {
+  const integerOffset = 3;
+
   const token: TokenInteger = {
     type: TokenType.Integer,
     value: -7,
-    offset: ByteOffset.of(3),
+    offset: ByteOffset.of(integerOffset),
   };
   const result = TokenInteger.toPdfValue(token);
   assert(result.ok);
@@ -40,23 +44,28 @@ test("負の整数の TokenInteger を PdfInteger に変換する", () => {
 });
 
 test("NaN 整数 token に対し OBJECT_PARSE_UNEXPECTED_TOKEN を返す", () => {
+  const integerOffset = 10;
+  const expectedOffset = 10;
+
   const token: TokenInteger = {
     type: TokenType.Integer,
     value: NaN,
-    offset: ByteOffset.of(10),
+    offset: ByteOffset.of(integerOffset),
   };
   const result = TokenInteger.toPdfValue(token);
   assert(!result.ok);
   assert(result.error.code === "OBJECT_PARSE_UNEXPECTED_TOKEN");
   expect(result.error.message).toBe("NaN integer token at offset 10");
-  expect(result.error.offset).toBe(10);
+  expect(result.error.offset).toBe(expectedOffset);
 });
 
 test("NaN 整数 token のメッセージは offset を動的に展開する", () => {
+  const integerOffset = 99;
+
   const token: TokenInteger = {
     type: TokenType.Integer,
     value: NaN,
-    offset: ByteOffset.of(99),
+    offset: ByteOffset.of(integerOffset),
   };
   const result = TokenInteger.toPdfValue(token);
   assert(!result.ok);

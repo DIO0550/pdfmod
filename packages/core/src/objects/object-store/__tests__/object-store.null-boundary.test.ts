@@ -39,6 +39,8 @@ test("解決時の null: 5 0 R はパース時は参照のまま残る", () => {
 });
 
 test("解決時の null: xref の 5 番が free エントリなら get が null を返す", async () => {
+  const objectNumber = 5;
+
   const freeEntry: XRefFreeEntry = {
     type: 0,
     nextFreeObject: FreeObjectNumber.of(0),
@@ -46,9 +48,9 @@ test("解決時の null: xref の 5 番が free エントリなら get が null 
   };
   const store = unwrapOk(
     ObjectStore.create(
-      makeStoreSource({ xref: makeXRefTable([[5, freeEntry]]) }),
+      makeStoreSource({ xref: makeXRefTable([[objectNumber, freeEntry]]) }),
     ),
   );
-  const resolved = await store.get(makeRef(5));
+  const resolved = await store.get(makeRef(objectNumber));
   expect(resolved).toEqual({ ok: true, value: { type: "null" } });
 });

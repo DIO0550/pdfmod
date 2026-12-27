@@ -1,4 +1,5 @@
 import { assert, expect, test } from "vitest";
+import { readHexFixture } from "../../../../__tests__/fixtures/index";
 import { ByteOffset } from "../../../../pdf/types/byte-offset/index";
 import { ObjectNumber } from "../../../../pdf/types/object-number/index";
 import { parseXRefStream } from "../index";
@@ -6,9 +7,7 @@ import { parseXRefStream } from "../index";
 test.each([
   0, 1,
 ])("LZW と PNG Up の XRef ストリームを EarlyChange=%i で展開する", async (earlyChange) => {
-  const compressed = new Uint8Array([
-    128, 0, 128, 0, 0, 0, 0, 4, 1, 0, 25, 0, 16, 16,
-  ]);
+  const compressed = readHexFixture("8000800000000004010019001010");
   const header = new TextEncoder().encode(
     "1 0 obj\n<< /Type /XRef /Filter /LZWDecode " +
       `/DecodeParms << /EarlyChange ${earlyChange} /Predictor 12 /Columns 4 >> ` +
@@ -32,9 +31,7 @@ test.each([
 });
 
 test("LZW の XRef ストリームに FlateDecode と同じ TIFF Predictor を適用する", async () => {
-  const compressed = new Uint8Array([
-    128, 0, 64, 0, 0, 0, 5, 254, 100, 78, 64, 64,
-  ]);
+  const compressed = readHexFixture("80004000000005fe644e4040");
   const header = new TextEncoder().encode(
     "1 0 obj\n<< /Type /XRef /Filter [/LZWDecode] " +
       "/DecodeParms << /Predictor 2 /Columns 4 >> " +

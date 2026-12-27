@@ -20,7 +20,7 @@ test.each<[string, PdfObject]>([
     "string",
     {
       type: "string",
-      value: new Uint8Array([0x61]),
+      value: new TextEncoder().encode("a"),
       encoding: "literal",
     },
   ],

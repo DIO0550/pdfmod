@@ -22,10 +22,13 @@ test("オブジェクトストリームから指定インデックスのオブ�
     .mockReturnValue(ok({ type: "boolean", value: true }));
 
   try {
+    const objectNumber = 10;
+    const objectNumber2 = 15;
+
     const result = await ObjectStreamBody.extract({
       stream,
-      targetObjNum: ObjectNumber.of(10),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 0,
     });
     assert(result.ok);
@@ -46,10 +49,13 @@ test("/Filter不在の未圧縮ObjStmからオブジェクトを抽出できる"
     .mockReturnValue(ok({ type: "boolean", value: true }));
 
   try {
+    const objectNumber = 10;
+    const objectNumber2 = 15;
+
     const result = await ObjectStreamBody.extract({
       stream,
-      targetObjNum: ObjectNumber.of(10),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 0,
     });
     assert(result.ok);
@@ -83,15 +89,22 @@ test("同一ストリームの2回目のアクセスでキャッシュから展�
     });
 
   try {
-    const cacheResult = LRUCache.create<ObjectNumber, Uint8Array>(8);
+    const cacheCapacity = 8;
+    const objectNumber = 10;
+    const objectNumber2 = 15;
+    const objectNumber3 = 11;
+
+    const cacheResult = LRUCache.create<ObjectNumber, Uint8Array>(
+      cacheCapacity,
+    );
     assert(cacheResult.ok);
     const cache = cacheResult.value;
 
     const r1 = await ObjectStreamBody.extract({
       stream,
       cache,
-      targetObjNum: ObjectNumber.of(10),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 0,
     });
     assert(r1.ok);
@@ -100,8 +113,8 @@ test("同一ストリームの2回目のアクセスでキャッシュから展�
     const r2 = await ObjectStreamBody.extract({
       stream,
       cache,
-      targetObjNum: ObjectNumber.of(11),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber3),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 1,
     });
     assert(r2.ok);
@@ -128,10 +141,13 @@ test("FlateDecode展開がエラーを返した場合にエラーを伝播する
     });
 
   try {
+    const objectNumber = 10;
+    const objectNumber2 = 15;
+
     const result = await ObjectStreamBody.extract({
       stream,
-      targetObjNum: ObjectNumber.of(10),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 0,
     });
     assert(!result.ok);
@@ -142,6 +158,9 @@ test("FlateDecode展開がエラーを返した場合にエラーを伝播する
 });
 
 test("インデックスが/N以上の場合にエラーを返す", async () => {
+  const objectNumber = 10;
+  const objectNumber2 = 15;
+
   const data = enc("10 0 true");
   const dict = makeObjStmDict();
   dict.entries.delete("Filter");
@@ -149,8 +168,8 @@ test("インデックスが/N以上の場合にエラーを返す", async () => 
 
   const result = await ObjectStreamBody.extract({
     stream,
-    targetObjNum: ObjectNumber.of(10),
-    streamObjNum: ObjectNumber.of(15),
+    targetObjNum: ObjectNumber.of(objectNumber),
+    streamObjNum: ObjectNumber.of(objectNumber2),
     indexInStream: 5,
   });
   assert(!result.ok);
@@ -158,12 +177,15 @@ test("インデックスが/N以上の場合にエラーを返す", async () => 
 });
 
 test("インデックスが負値の場合にエラーを返す", async () => {
+  const objectNumber = 10;
+  const objectNumber2 = 15;
+
   const stream = makeStreamObj(new Uint8Array(0));
 
   const result = await ObjectStreamBody.extract({
     stream,
-    targetObjNum: ObjectNumber.of(10),
-    streamObjNum: ObjectNumber.of(15),
+    targetObjNum: ObjectNumber.of(objectNumber),
+    streamObjNum: ObjectNumber.of(objectNumber2),
     indexInStream: -1,
   });
   assert(!result.ok);
@@ -171,12 +193,15 @@ test("インデックスが負値の場合にエラーを返す", async () => {
 });
 
 test("インデックスが非整数の場合にエラーを返す", async () => {
+  const objectNumber = 10;
+  const objectNumber2 = 15;
+
   const stream = makeStreamObj(new Uint8Array(0));
 
   const result = await ObjectStreamBody.extract({
     stream,
-    targetObjNum: ObjectNumber.of(10),
-    streamObjNum: ObjectNumber.of(15),
+    targetObjNum: ObjectNumber.of(objectNumber),
+    streamObjNum: ObjectNumber.of(objectNumber2),
     indexInStream: 0.5,
   });
   assert(!result.ok);
@@ -184,14 +209,17 @@ test("インデックスが非整数の場合にエラーを返す", async () =>
 });
 
 test("/Firstが展開済みデータ長を超える場合にエラーを返す", async () => {
+  const objectNumber = 10;
+  const objectNumber2 = 15;
+
   const dict = makeObjStmDict({ First: { type: "integer", value: 999 } });
   dict.entries.delete("Filter");
   const stream = makeStreamObj(enc("short"), dict);
 
   const result = await ObjectStreamBody.extract({
     stream,
-    targetObjNum: ObjectNumber.of(10),
-    streamObjNum: ObjectNumber.of(15),
+    targetObjNum: ObjectNumber.of(objectNumber),
+    streamObjNum: ObjectNumber.of(objectNumber2),
     indexInStream: 0,
   });
   assert(!result.ok);
@@ -200,6 +228,9 @@ test("/Firstが展開済みデータ長を超える場合にエラーを返す",
 });
 
 test("ヘッダのトークンが不足している場合にエラーを返す", async () => {
+  const objectNumber = 10;
+  const objectNumber2 = 15;
+
   const data = enc("10 extra_object_data");
   const dict = makeObjStmDict({
     N: { type: "integer", value: 1 },
@@ -210,8 +241,8 @@ test("ヘッダのトークンが不足している場合にエラーを返す",
 
   const result = await ObjectStreamBody.extract({
     stream,
-    targetObjNum: ObjectNumber.of(10),
-    streamObjNum: ObjectNumber.of(15),
+    targetObjNum: ObjectNumber.of(objectNumber),
+    streamObjNum: ObjectNumber.of(objectNumber2),
     indexInStream: 0,
   });
   assert(!result.ok);
@@ -219,6 +250,9 @@ test("ヘッダのトークンが不足している場合にエラーを返す",
 });
 
 test("対象オブジェクトのoffsetが展開済みデータの本文範囲外の場合にエラーを返す", async () => {
+  const objectNumber = 10;
+  const objectNumber2 = 15;
+
   const data = enc("10 999 x");
   const dict = makeObjStmDict({
     First: { type: "integer", value: 6 },
@@ -229,8 +263,8 @@ test("対象オブジェクトのoffsetが展開済みデータの本文範囲�
 
   const result = await ObjectStreamBody.extract({
     stream,
-    targetObjNum: ObjectNumber.of(10),
-    streamObjNum: ObjectNumber.of(15),
+    targetObjNum: ObjectNumber.of(objectNumber),
+    streamObjNum: ObjectNumber.of(objectNumber2),
     indexInStream: 0,
   });
   assert(!result.ok);
@@ -250,10 +284,13 @@ test("ObjectParser.parseがエラーを返した場合にエラーを伝播す�
     );
 
   try {
+    const objectNumber = 10;
+    const objectNumber2 = 15;
+
     const result = await ObjectStreamBody.extract({
       stream,
-      targetObjNum: ObjectNumber.of(10),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 0,
     });
     assert(!result.ok);
@@ -277,10 +314,13 @@ test("抽出結果がstream型の場合にエラーを返す", async () => {
   );
 
   try {
+    const objectNumber = 10;
+    const objectNumber2 = 15;
+
     const result = await ObjectStreamBody.extract({
       stream,
-      targetObjNum: ObjectNumber.of(10),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 0,
     });
     assert(!result.ok);
@@ -292,6 +332,9 @@ test("抽出結果がstream型の場合にエラーを返す", async () => {
 });
 
 test("ヘッダのobjNumがtargetObjNumと不一致の場合にエラーを返す", async () => {
+  const objectNumber = 10;
+  const objectNumber2 = 15;
+
   const data = enc("99 0 true");
   const dict = makeObjStmDict();
   dict.entries.delete("Filter");
@@ -299,8 +342,8 @@ test("ヘッダのobjNumがtargetObjNumと不一致の場合にエラーを返�
 
   const result = await ObjectStreamBody.extract({
     stream,
-    targetObjNum: ObjectNumber.of(10),
-    streamObjNum: ObjectNumber.of(15),
+    targetObjNum: ObjectNumber.of(objectNumber),
+    streamObjNum: ObjectNumber.of(objectNumber2),
     indexInStream: 0,
   });
   assert(!result.ok);
@@ -327,10 +370,14 @@ test("同一ストリームの異なるインデックスのオブジェクト�
     });
 
   try {
+    const objectNumber = 10;
+    const objectNumber2 = 15;
+    const objectNumber3 = 11;
+
     const r1 = await ObjectStreamBody.extract({
       stream,
-      targetObjNum: ObjectNumber.of(10),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 0,
     });
     assert(r1.ok);
@@ -338,8 +385,8 @@ test("同一ストリームの異なるインデックスのオブジェクト�
 
     const r2 = await ObjectStreamBody.extract({
       stream,
-      targetObjNum: ObjectNumber.of(11),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber3),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 1,
     });
     assert(r2.ok);
@@ -350,6 +397,9 @@ test("同一ストリームの異なるインデックスのオブジェクト�
 });
 
 test("extractはオブジェクトデータ範囲が空の場合にエラーを返す", async () => {
+  const objectNumber = 10;
+  const objectNumber2 = 15;
+
   const data = enc("10 0 11 0 true << /K /V >>");
   const dict = makeObjStmDict({
     N: { type: "integer", value: 2 },
@@ -360,8 +410,8 @@ test("extractはオブジェクトデータ範囲が空の場合にエラーを�
 
   const result = await ObjectStreamBody.extract({
     stream,
-    targetObjNum: ObjectNumber.of(10),
-    streamObjNum: ObjectNumber.of(15),
+    targetObjNum: ObjectNumber.of(objectNumber),
+    streamObjNum: ObjectNumber.of(objectNumber2),
     indexInStream: 0,
   });
   assert(!result.ok);
@@ -382,10 +432,13 @@ test("cache=undefinedでキャッシュ無効化して正常に抽出できる",
     .mockReturnValue(ok({ type: "boolean", value: true }));
 
   try {
+    const objectNumber = 10;
+    const objectNumber2 = 15;
+
     const result = await ObjectStreamBody.extract({
       stream,
-      targetObjNum: ObjectNumber.of(10),
-      streamObjNum: ObjectNumber.of(15),
+      targetObjNum: ObjectNumber.of(objectNumber),
+      streamObjNum: ObjectNumber.of(objectNumber2),
       indexInStream: 0,
     });
     assert(result.ok);
