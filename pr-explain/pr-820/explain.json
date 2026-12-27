@@ -1,0 +1,710 @@
+{
+  "version": 1,
+  "pr": 820,
+  "sha": "97d0bda761d1e2527379c9bae7959368d866e530",
+  "issue": 671,
+  "overview": {
+    "title": "PDFのパスワードから鍵を求めるまで",
+    "lead": "同じパスワードでも文書ごとに鍵が変わる。辞書と永続IDをどう使うか、8バイトの短い鍵を例に追う。",
+    "before": [
+      {
+        "text": "暗号化辞書を読めても、各項目をどの順序で組み合わせて鍵を得るかは未実装だった。"
+      }
+    ],
+    "after": [
+      {
+        "text": "旧方式の4組で鍵の候補を得られる。辞書の不備と対象外の方式を区別できる。"
+      }
+    ]
+  },
+  "commitStories": [
+    {
+      "sha": "7ef9ff9808e7526db2403fccd2cfa6321a008e86",
+      "phase": "core",
+      "role": "文書の情報とパスワードから鍵を導出する",
+      "why": "既存の辞書解析とハッシュ計算をつなぎ、Rustと同じ文書で一致することを照合するため。",
+      "notes": [
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "start": 20,
+          "end": 23,
+          "text": "暗号化辞書を扱う層から、鍵を導出する入口と失敗理由をまとめて参照できるようにした。文書の読み込み経路には接続していない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 7,
+          "end": 19,
+          "text": "パスワードが短いときに補う規定の32バイトを、16進数の各組から一度だけ読み取る。途中にある00もデータなので文字列の終端として扱わない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 21,
+          "end": 31,
+          "text": "同じバイト配列でも、辞書から読んだ値と計算を経た鍵を型で区別する。失敗理由のうち長さの違反だけに実測値を持たせ、鍵やパスワードを含めない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 33,
+          "end": 45,
+          "text": "入力の先頭を最大32バイトだけ取り、新しい領域へコピーする。足りない場所には規定列の先頭から必要な分だけを置くので、空入力と32バイトちょうどの入力も扱える。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 47,
+          "end": 60,
+          "text": "解析済みの方式、パスワードの生バイト、トレイラのIDを受け取る。文字コードの選択やファイルの読み込みを計算から分けることで、同じバイト列に同じ結果を返せる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 62,
+          "end": 64,
+          "text": "R5とR6は別の方式で鍵を取得する。先に対象外と判定して、これらの文書が使わないIDの欠落を誤報しない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 66,
+          "end": 72,
+          "text": "IDの欠落と所有者用の値の長さを確認する。IDの有無だけを見ているので、空の文字列を含む正しい2要素の組は通過する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 74,
+          "end": 80,
+          "text": "永続IDの長さを含めて領域を確保する。R4でメタデータが平文の場合だけ末尾に4バイトを追加し、他の方式で余分なデータが入るのを防ぐ。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 82,
+          "end": 90,
+          "text": "パスワードと所有者用の値に続いて権限を下位バイトから書く。永続IDを置いた末尾から領域の終端までをFFで埋める。追加領域がなければ書き込む長さはゼロになる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 92,
+          "end": 94,
+          "text": "辞書解析時に確定したビット数を8で割ってバイト数に直す。どの方式も最初に1回ハッシュを求め、R2の追加回数をゼロとする。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "start": 96,
+          "end": 101,
+          "text": "追加の各回では直前の結果の先頭から鍵長分だけを読む。最後は独立した配列にコピーし、短い鍵の背後に余分なバイトを残さない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+          "start": 9,
+          "end": 24,
+          "text": "Rustのテストにある辞書を用意する。所有者用の値、利用者用の値、権限を一組で保持し、照合先を実装から計算し直さずに済むようにした。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+          "start": 25,
+          "end": 42,
+          "text": "辞書とトレイラのPDF断片をそれぞれのパーサに渡す。符号なしの権限や空のIDが、実際の解析でどの値に変換されるかも含めて試す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+          "start": 44,
+          "end": 50,
+          "text": "IDを有無の分かる値に変え、鍵の導出結果と独立した照合先をテストへ返す。エラーも呼び出し元で内容まで検査できる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+          "start": 13,
+          "end": 30,
+          "text": "空入力で規定列の全体を使う。R2では鍵が5バイトになることに加え、RC4変換した32バイトを利用者用の値全体と照合する。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+          "start": 32,
+          "end": 44,
+          "text": "5バイトと8バイトの短い鍵を用意した。メタデータ設定を省く例では、照合先も暗号化時の既知の値に切り替える。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+          "start": 46,
+          "end": 62,
+          "text": "鍵長とメタデータの扱いが異なる6組について、既知の鍵を直接比較する。反復回数や対象バイト数が違えば値が変わる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+          "start": 64,
+          "end": 72,
+          "text": "導出した鍵とラウンド番号から毎回のRC4鍵を作り、20回の変換後に利用者用の値の先頭16バイトを確認する。後半は任意の埋め草なので比較から外す。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+          "start": 13,
+          "end": 24,
+          "text": "権限を符号なしで記した辞書を解析し、負の数で記したときと同じ鍵を期待する。4バイトへの符号変換を確認できる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+          "start": 26,
+          "end": 42,
+          "text": "更新IDだけを変えた場合、永続IDが空の場合、IDがない場合を別々に試す。空と欠落を混同すると最後の2件を両立できない。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+          "start": 44,
+          "end": 53,
+          "text": "32バイトの後ろにゼロやFFを加え、後続の内容が結果に混ざらないことを既知の鍵で確かめる。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+          "start": 55,
+          "end": 72,
+          "text": "所有者用の値を1バイト短くした場合と長くした場合は実際の長さまで検証する。R5とR6では長さより先に方式が判定される。"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.type.test-d.ts",
+          "start": 5,
+          "end": 9,
+          "text": "素の配列と辞書の2種類の値が、導出済みの鍵に代入できないことを型検査で固定する。"
+        }
+      ]
+    },
+    {
+      "sha": "97d0bda761d1e2527379c9bae7959368d866e530",
+      "phase": "fin",
+      "role": "鍵を得る段階と照合する段階を図で分ける",
+      "why": "計算に成功しただけでは入力が正しいと判断できないため。",
+      "notes": [
+        {
+          "path": "docs/guides/README.md",
+          "start": 19,
+          "end": 19,
+          "text": "一覧からRustとTypeScriptそれぞれの呼び出し例へ移動できるようにした。"
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "start": 364,
+          "end": 369,
+          "text": "入力文字列からバイト列を用意して辞書とトレイラを渡す例を示し、文字コードの変換が呼び出し側にあることを説明する。"
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "start": 370,
+          "end": 382,
+          "text": "正しい入力と誤った入力を図で分け、どちらも鍵候補が得られる理由と、その後の照合が必要な理由を示す。"
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "start": 642,
+          "end": 642,
+          "text": "5バイトの鍵を使って計算した32バイトが照合の対象になると明記し、比較する値の長さが分かるようにした。"
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "start": 771,
+          "end": 771,
+          "text": "文書を開くところまで対応したと誤解しないよう、現在使える計算と後続の認証を区別した。"
+        }
+      ]
+    }
+  ],
+  "concepts": [
+    {
+      "path": "packages/core/src/pdf/encryption/index.ts",
+      "name": "暗号処理の入口",
+      "role": "導出処理と失敗理由を同じ場所から参照できるようにする。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "name": "ファイル暗号鍵",
+      "role": "辞書とパスワード、永続IDを使って鍵候補を導出する。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "name": "入力の準備",
+      "role": "PDF断片を実際に解析し、辞書の値を渡す。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+      "name": "既知の鍵との照合",
+      "role": "導出された鍵と利用者用の値の両方を確認する。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+      "name": "入力の境界",
+      "role": "空と欠落、長すぎる入力、対象外の方式を試す。"
+    },
+    {
+      "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.type.test-d.ts",
+      "name": "取り違えの防止",
+      "role": "未処理のバイト列が鍵として使えないことを型で確かめる。"
+    },
+    {
+      "path": "docs/guides/encryption-dictionary.html",
+      "name": "暗号化辞書の読み方",
+      "role": "導出と照合の違いを図で示す。"
+    },
+    {
+      "path": "docs/guides/README.md",
+      "name": "ガイド一覧",
+      "role": "実装言語ごとの説明へ案内する。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "input",
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+      "to": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "kind": "qry",
+      "name": "文書の断片を解析する",
+      "code": "derive(entries, password)",
+      "via": "call",
+      "payload": "辞書の項目と利用者の入力",
+      "returns": "鍵の計算結果と照合に使う辞書の値",
+      "status": "added"
+    },
+    {
+      "id": "derive",
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "kind": "qry",
+      "name": "鍵の候補を計算する",
+      "code": "LegacyFileKey.derive(handler, password, fromNullable(trailer.value.id))",
+      "via": "call",
+      "payload": "標準ハンドラ、パスワード、IDの有無",
+      "returns": "5〜16バイトの鍵、または導出できない理由",
+      "status": "added"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow",
+      "label": "既知の文書で鍵を確認する",
+      "steps": [
+        "input",
+        "derive"
+      ]
+    }
+  ],
+  "suites": [
+    {
+      "id": "vectors",
+      "label": "既知の鍵と利用者用の値",
+      "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts"
+    },
+    {
+      "id": "bounds",
+      "label": "入力の境界と構造エラー",
+      "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts"
+    },
+    {
+      "id": "types",
+      "label": "鍵の型",
+      "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.type.test-d.ts"
+    }
+  ],
+  "tests": [
+    {
+      "id": "r2",
+      "suite": "vectors",
+      "name": "R2 の空パスワードは /Length によらず5バイトの鍵で /U 全体と照合できる (#%#)",
+      "techniques": [
+        "regression"
+      ],
+      "why": "固定長の方式では辞書の長さ指定を使わないため。",
+      "given": "空のパスワードとR2の辞書",
+      "when": "鍵長を40と128に切り替える",
+      "then": "どちらでも5バイトの鍵を得て32バイト全部が一致する",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+        "start": 18,
+        "end": 30,
+        "text": "test.each([\n  r2,\n  r2.replace(\"/Length 40\", \"/Length 128\"),\n])(\"R2 の空パスワードは /Length によらず5バイトの鍵で /U 全体と照合できる (#%#)\", (entries) => {\n  const { key, userKey } = derive(entries, new Uint8Array());\n\n  assert(key.ok);\n  expect(key.value).toEqual(hex(\"0e7b66938a\"));\n\n  const cipher = Rc4.create(key.value);\n  assert(cipher.ok);\n  expect(Rc4.transform(cipher.value, padding)).toEqual(userKey);\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    },
+    {
+      "id": "r34",
+      "suite": "vectors",
+      "name": "%s の鍵が既知の値に一致し /U の先頭16バイトと照合できる",
+      "techniques": [
+        "equivalence"
+      ],
+      "why": "短い鍵の反復と平文メタデータの追加処理を区別するため。",
+      "given": "R3とR4で鍵長とメタデータの設定が異なる6件",
+      "when": "鍵を導出し、照合用の値を計算する",
+      "then": "既知の鍵と、利用者用の値の先頭16バイトの両方が一致する",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+        "start": 46,
+        "end": 73,
+        "text": "test.each([\n  [\"V1R3 固定40ビット\", short, \"user\", \"01856e76cd\"],\n  [\"V2R3 /Length 省略\", short.replace(\"/V 1\", \"/V 2\"), \"user\", \"01856e76cd\"],\n  [\"V2R3 64ビット\", medium, \"user\", \"b633f30b9ffd9d54\"],\n  [\"V2R3 128ビット\", r3, fullPassword, \"fce7f5a95137c476e4d01a9919d26e6c\"],\n  [\"V4R4 メタデータ平文\", r4, \"user\", \"2d3657bf2eed39f71c700423877a4e15\"],\n  [\n    \"V4R4 メタデータ暗号化\",\n    defaultMetadata,\n    \"user\",\n    \"087edbc70b1e23180cdbf485f82f3ab3\",\n  ],\n])(\"%s の鍵が既知の値に一致し /U の先頭16バイトと照合できる\", (_label, entries, password, expected) => {\n  const { key, userKey } = derive(entries, new TextEncoder().encode(password));\n\n  assert(key.ok);\n  expect(key.value).toEqual(hex(expected));\n\n  // Algorithm 5。辞書の /U 後半は照合対象外。\n  let prefix = Md5.digest(new Uint8Array([...padding, ...hex(permanent)]));\n  for (let round = 0; round < userKeyRounds; round += 1) {\n    const cipher = Rc4.create(key.value.map((byte) => byte ^ round));\n    assert(cipher.ok);\n    prefix = Rc4.transform(cipher.value, prefix);\n  }\n\n  expect(prefix).toEqual(userKey.subarray(0, prefix.length));\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    },
+    {
+      "id": "perm",
+      "suite": "bounds",
+      "name": "符号なしの /P 4294963904 でも -3392 と同じ鍵を得る",
+      "techniques": [
+        "equivalence"
+      ],
+      "why": "数値の表記とバイト列の違いを確認するため。",
+      "given": "権限が負の値の文書",
+      "when": "同じビット列を正の整数で記す",
+      "then": "元と同じ16バイトの鍵を得る",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "start": 18,
+        "end": 24,
+        "text": "test(\"符号なしの /P 4294963904 でも -3392 と同じ鍵を得る\", () => {\n  const entries = r4.replace(\"/P -3392\", \"/P 4294963904\");\n\n  const { key } = derive(entries, encoder.encode(\"user\"));\n\n  expect(key).toEqual(ok(hex(\"2d3657bf2eed39f71c700423877a4e15\")));\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    },
+    {
+      "id": "second",
+      "suite": "bounds",
+      "name": "更新後の /ID 第2要素は鍵に影響しない",
+      "techniques": [
+        "regression"
+      ],
+      "why": "第2要素の混入を検出するため。",
+      "given": "更新された文書",
+      "when": "更新IDだけを別の文字列にする",
+      "then": "5バイトの鍵は変わらない",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "start": 26,
+        "end": 30,
+        "text": "test(\"更新後の /ID 第2要素は鍵に影響しない\", () => {\n  const { key } = derive(r2, empty, `/ID [<${permanent}> (updated)]`);\n\n  expect(key).toEqual(ok(hex(\"0e7b66938a\")));\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    },
+    {
+      "id": "empty",
+      "suite": "bounds",
+      "name": "空の永続 ID は長さ0のバイト列として使う",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "長さゼロと不在の区別を確かめるため。",
+      "given": "2要素とも空文字列のID",
+      "when": "空パスワードで導出する",
+      "then": "既知の5バイトの鍵を返す",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "start": 32,
+        "end": 36,
+        "text": "test(\"空の永続 ID は長さ0のバイト列として使う\", () => {\n  const { key } = derive(r2, empty, \"/ID [<> ()]\");\n\n  expect(key).toEqual(ok(hex(\"c1dcdca02b\")));\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    },
+    {
+      "id": "missing",
+      "suite": "bounds",
+      "name": "/ID 自体が欠けていれば導出できない",
+      "techniques": [
+        "error"
+      ],
+      "why": "存在しない値を空文字列で補うのを防ぐため。",
+      "given": "IDのないトレイラ",
+      "when": "導出を試す",
+      "then": "ID欠落の理由を返す",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "start": 38,
+        "end": 42,
+        "text": "test(\"/ID 自体が欠けていれば導出できない\", () => {\n  const { key } = derive(r2, empty, \"\");\n\n  expect(key).toEqual(err({ code: \"MISSING_FILE_ID\" }));\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    },
+    {
+      "id": "long",
+      "suite": "bounds",
+      "name": "パスワードの33バイト目以降は鍵に影響しない",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "長さの上限を超えた部分が使われないことを試すため。",
+      "given": "32バイトのパスワード",
+      "when": "末尾に複数バイトを追加する",
+      "then": "追加前と同じ鍵になる",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "start": 44,
+        "end": 53,
+        "text": "test(\"パスワードの33バイト目以降は鍵に影響しない\", () => {\n  const password = new Uint8Array([\n    ...encoder.encode(fullPassword),\n    ...hex(\"00ff6578747261\"),\n  ]);\n\n  const { key } = derive(r3, password);\n\n  expect(key).toEqual(ok(hex(\"fce7f5a95137c476e4d01a9919d26e6c\")));\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    },
+    {
+      "id": "owner",
+      "suite": "bounds",
+      "name": "/O が %i バイトなら実際の長さを返す",
+      "techniques": [
+        "boundary"
+      ],
+      "why": "許容する32バイトの両側を試すため。",
+      "given": "所有者用の値が31または33バイトの辞書",
+      "when": "鍵を求める",
+      "then": "長さのエラーと実測値が返る",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "start": 55,
+        "end": 64,
+        "text": "test.each([\n  tooShort,\n  tooLong,\n])(\"/O が %i バイトなら実際の長さを返す\", (actual) => {\n  const entries = `/V 1 /R 2 /P -4 /O <${\"00\".repeat(actual)}> /U ()`;\n\n  const { key } = derive(entries, empty);\n\n  expect(key).toEqual(err({ code: \"INVALID_OWNER_KEY_LENGTH\", actual }));\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    },
+    {
+      "id": "revision",
+      "suite": "bounds",
+      "name": "R%s は Algorithm 2 の対象外になる",
+      "techniques": [
+        "error"
+      ],
+      "why": "新しい方式で旧方式用の検査をしないため。",
+      "given": "R5またはR6の辞書",
+      "when": "旧方式の導出を呼ぶ",
+      "then": "対象外の方式として返る",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "start": 66,
+        "end": 72,
+        "text": "test.each([\"5\", \"6\"])(\"R%s は Algorithm 2 の対象外になる\", (revision) => {\n  const entries = `/V 5 /R ${revision} /P -4 /CF << >> /O () /U () /OE () /UE () /Perms ()`;\n\n  const { key } = derive(entries, empty);\n\n  expect(key).toEqual(err({ code: \"UNSUPPORTED_REVISION\" }));\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    },
+    {
+      "id": "brand",
+      "suite": "types",
+      "name": "生のバイト列や辞書の /O・/U は導出済みの鍵として扱えない",
+      "techniques": [
+        "type"
+      ],
+      "why": "同じバイト配列を用途で区別するため。",
+      "given": "生のバイト列と所有者用、利用者用の値",
+      "when": "導出後の鍵として扱えるか調べる",
+      "then": "いずれも代入できない",
+      "excerpt": {
+        "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.type.test-d.ts",
+        "start": 5,
+        "end": 9,
+        "text": "test(\"生のバイト列や辞書の /O・/U は導出済みの鍵として扱えない\", () => {\n  expectTypeOf<Uint8Array>().not.toExtend<LegacyFileKey>();\n  expectTypeOf<OwnerKey>().not.toExtend<LegacyFileKey>();\n  expectTypeOf<UserKey>().not.toExtend<LegacyFileKey>();\n});"
+      },
+      "targets": [
+        "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+      ],
+      "commit": "7ef9ff9808e7526db2403fccd2cfa6321a008e86"
+    }
+  ],
+  "impact": {
+    "title": "文書ごとの鍵を計算できる範囲",
+    "lead": "対応する旧方式の文書では、入力されたパスワードから復号に使う鍵の候補を得られる。",
+    "changed": {
+      "before": [
+        {
+          "text": "辞書にある情報を読み取る段階までだった。"
+        }
+      ],
+      "after": [
+        {
+          "text": "同じ文書なら、更新用の識別子が変わっても同じ鍵を得られる。"
+        },
+        {
+          "text": "必要な識別子が欠けている場合と、所有者用の値の長さが違う場合を区別できる。"
+        }
+      ]
+    },
+    "kept": [
+      {
+        "text": "文書を開く際のパスワード認証と暗号化されたページの読み込みは、まだ利用できない。"
+      }
+    ]
+  },
+  "primers": [
+    {
+      "kind": "language",
+      "id": "tuple",
+      "category": "TypeScript · 配列",
+      "label": "角括弧で先頭だけ取り出す",
+      "gist": "const [permanent] = fileId.value は、配列の1番目の要素に名前を付ける。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "const は変数に再代入しないという宣言。左辺の角括弧は、右辺に並んだ値を順番に取り出す「分割代入」を表す。"
+        },
+        {
+          "kind": "declaration",
+          "code": "const pair = [\"first\", \"updated\"];\nconst [first] = pair;\n// first は \"first\""
+        },
+        {
+          "kind": "text",
+          "text": "角括弧の中に名前が一つだけなら、二つ目は取り出さない。右辺の元の配列は変化しない。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+            "start": 66,
+            "end": 76,
+            "text": "    if (!fileId.some) {\n      return err({ code: \"MISSING_FILE_ID\" });\n    }\n\n    if (ownerKey.length !== OWNER_KEY_BYTES) {\n      return err({ code: \"INVALID_OWNER_KEY_LENGTH\", actual: ownerKey.length });\n    }\n\n    const [permanent] = fileId.value;\n    const clearMetadata = algorithm.kind === \"V4R4\" && !encryptMetadata;\n    const suffixBytes = clearMetadata ? CLEAR_METADATA_BYTES : 0;"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "先に値がない場合を返すため、残りの処理では2要素が存在すると分かる。ここで取り出すのは更新の前後で変化しない永続IDだけ。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "text": "const [permanent] = fileId.value は、配列の1番目の要素に名前を付ける。"
+        }
+      ]
+    },
+    {
+      "kind": "pdf",
+      "id": "fileid",
+      "category": "PDF · 暗号化辞書",
+      "label": "文書を保存し直しても鍵が変わらない理由",
+      "gist": "暗号化辞書には方式と権限、トレイラには文書を識別する2つの値がある。",
+      "passages": [
+        {
+          "kind": "declaration",
+          "code": "% 暗号化辞書の抜粋\n5 0 obj\n<< /Filter /Standard /V 2 /R 3 /Length 64 /P -4 >>\nendobj\n% トレイラの抜粋\ntrailer << /Encrypt 5 0 R /ID [<31415926> (updated)] >>"
+        },
+        {
+          "kind": "text",
+          "text": "5 0 R は番号5、世代0のオブジェクトへの参照。二重の山括弧で囲む辞書のうち、/O と /U は省略した。/ID の最初の16進文字列が文書に固定された値で、次の丸括弧の文字列は更新ごとに変わり得る。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+            "start": 74,
+            "end": 90,
+            "text": "    const [permanent] = fileId.value;\n    const clearMetadata = algorithm.kind === \"V4R4\" && !encryptMetadata;\n    const suffixBytes = clearMetadata ? CLEAR_METADATA_BYTES : 0;\n    const padded = padPassword(password);\n    const permissionsOffset = padded.length + ownerKey.length;\n    const idOffset = permissionsOffset + PERMISSION_BYTES;\n    const input = new Uint8Array(idOffset + permanent.length + suffixBytes);\n\n    input.set(padded);\n    input.set(ownerKey, padded.length);\n    new DataView(input.buffer).setInt32(\n      permissionsOffset,\n      permissions.bits,\n      true,\n    );\n    input.set(permanent, idOffset);\n    input.fill(ALL_BITS_SET, idOffset + permanent.length);"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "権限の -4 は下位のバイトを先にして FC FF FF FF と書く。例のR3では永続IDで入力が終わる。R4でメタデータが平文のときに限り、さらに4バイトを加える。"
+        },
+        {
+          "kind": "spec",
+          "text": "ISO 32000-1:2008 §7.6.3.3 Algorithm 2。空の永続IDを受理し、項目自体の欠落をエラーにするのはpdfmodの方針。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "text": "暗号化辞書には方式と権限、トレイラには文書を識別する2つの値がある。"
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "rehash",
+      "category": "実装 · 鍵長",
+      "label": "8バイトの鍵と16バイトのハッシュ値",
+      "gist": "64ビットの鍵を使うときは、次の計算に渡す量も8バイトになる。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "ハッシュは入力から決まった長さの値を作る処理。MD5の出力は常に16バイト。辞書で指定した64ビットを8で割ると、鍵の長さは8バイトになる。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+            "start": 92,
+            "end": 101,
+            "text": "    const keyBytes = algorithm.keyLength / BITS_PER_BYTE;\n    const rounds = algorithm.kind === \"V1R2\" ? 0 : REHASH_COUNT;\n    let digest = Md5.digest(input);\n\n    // 短い鍵では各回の入力も鍵長に制限する。最後だけ切り詰めると別の鍵になる。\n    for (let round = 0; round < rounds; round += 1) {\n      digest = Md5.digest(digest.subarray(0, keyBytes));\n    }\n\n    return ok(digest.slice(0, keyBytes) as LegacyFileKey);"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "subarray は元の領域の一部を見る。0から8の手前までを次の入力に使う。反復を50回終えたら slice で8バイトを独立した領域にコピーする。"
+        },
+        {
+          "kind": "caution",
+          "text": "最後だけ8バイトに切り詰めると、途中で使う入力が異なるため別の鍵になる。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "text": "64ビットの鍵を使うときは、次の計算に渡す量も8バイトになる。"
+        }
+      ]
+    },
+    {
+      "kind": "codebase",
+      "id": "comparison",
+      "category": "テスト · 照合",
+      "label": "鍵の候補をどう確かめるか",
+      "gist": "既知の鍵との比較に加え、文書の利用者用の値を再現できるか確認する。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "R2は5バイトの鍵で規定の32バイトを変換する。比較するのは変換後の32バイト。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+            "start": 22,
+            "end": 30,
+            "text": "  const { key, userKey } = derive(entries, new Uint8Array());\n\n  assert(key.ok);\n  expect(key.value).toEqual(hex(\"0e7b66938a\"));\n\n  const cipher = Rc4.create(key.value);\n  assert(cipher.ok);\n  expect(Rc4.transform(cipher.value, padding)).toEqual(userKey);\n});"
+          }
+        },
+        {
+          "kind": "text",
+          "text": "R3とR4では照合元をハッシュで16バイトにし、鍵を各回で変えながら20回変換する。辞書の後半16バイトは任意のため、先頭だけを比較する。"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+            "start": 64,
+            "end": 73,
+            "text": "  // Algorithm 5。辞書の /U 後半は照合対象外。\n  let prefix = Md5.digest(new Uint8Array([...padding, ...hex(permanent)]));\n  for (let round = 0; round < userKeyRounds; round += 1) {\n    const cipher = Rc4.create(key.value.map((byte) => byte ^ round));\n    assert(cipher.ok);\n    prefix = Rc4.transform(cipher.value, prefix);\n  }\n\n  expect(prefix).toEqual(userKey.subarray(0, prefix.length));\n});"
+          }
+        },
+        {
+          "kind": "caution",
+          "text": "この比較はテスト内の検証で、入力された利用者パスワードを認証する処理は後続の作業。"
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+          "text": "既知の鍵との比較に加え、文書の利用者用の値を再現できるか確認する。"
+        }
+      ]
+    }
+  ]
+}

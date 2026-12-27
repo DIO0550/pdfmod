@@ -1,0 +1,538 @@
+{
+  "version": 2,
+  "pr": 820,
+  "headBranch": "feature/671-legacy-file-key",
+  "baseBranch": "main",
+  "mergeBase": "6c2f1b6a4acdc72815d45d44b881cc53ce75ed6f",
+  "head": "97d0bda761d1e2527379c9bae7959368d866e530",
+  "groups": [
+    {
+      "label": "TypeScript · core",
+      "files": [
+        {
+          "path": "packages/core/src/pdf/dictionary-reader/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypt-filters/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/error/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/key-length/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 103,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/byte-offset/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/brand/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/option/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/result/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/xref/trailer/parser/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/__tests__/fixtures/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.crypt-filter.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.validation.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 72,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 51,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.type.test-d.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 9,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 73,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/legacy-file-key/index.ts"
+        }
+      ]
+    },
+    {
+      "label": "PDF 仕様の解説",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 21,
+          "deletions": 2,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "設定・その他",
+      "files": [
+        {
+          "path": "README.md",
+          "changed": false
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "name": "/ID 自体が欠けていれば導出できない"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "name": "/O が %i バイトなら実際の長さを返す"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "name": "R%s は Algorithm 2 の対象外になる"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "name": "パスワードの33バイト目以降は鍵に影響しない"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "name": "更新後の /ID 第2要素は鍵に影響しない"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "name": "空の永続 ID は長さ0のバイト列として使う"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+        "name": "符号なしの /P 4294963904 でも -3392 と同じ鍵を得る"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+        "name": "%s の鍵が既知の値に一致し /U の先頭16バイトと照合できる"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+        "name": "R2 の空パスワードは /Length によらず5バイトの鍵で /U 全体と照合できる (#%#)"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+      "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "7ef9ff9808e7526db2403fccd2cfa6321a008e86",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-27T23:41:20+09:00",
+      "subject": "✨ [New Feature]: #671 R2〜R4 のファイル暗号鍵を導出する",
+      "body": "- 標準ハンドラと利用者パスワード、永続 ID から鍵を導出する\n- Rust と同じ辞書から得た鍵と /U の照合結果を確認する\n\n背景:\nTypeScript 側は暗号化辞書の解析と暗号プリミティブまでを備えていた。\n\n採用理由:\n方式ごとに解析済みの鍵長を再利用し、短い鍵の各反復で入力を制限する。\n導出後の鍵には専用の型を付け、辞書の /O・/U との取り違えを防ぐ。\n\n影響とトレードオフ:\n導出した鍵は未認証で、文書の読み込み経路は変えない。\n\n代替案:\n認証処理を同時に導入する案は、役割判定を別の Issue で扱うため見送った。\n\n参考:\nISO 32000-1:2008 §7.6.3.3 Algorithm 2、Rust 版 #662",
+      "files": [
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 0,
+          "patch": "@@ -17,6 +17,10 @@ export {\n } from \"./crypt-filters/index\";\n export { EncryptError } from \"./error/index\";\n export { KeyLength, KeyLengths } from \"./key-length/index\";\n+export {\n+  LegacyFileKey,\n+  type LegacyFileKeyError,\n+} from \"./legacy-file-key/index\";\n export { OwnerKey, UserKey } from \"./password-keys/index\";\n export { EncryptedPermissions, Permissions } from \"./permissions/index\";\n export {",
+          "patchLines": 11,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 72,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,72 @@\n+import { expect, test } from \"vitest\";\n+import { readHexFixture as hex } from \"../../../../__tests__/fixtures/index\";\n+import { err, ok } from \"../../../../utils/result/index\";\n+import {\n+  derive,\n+  fullPassword,\n+  permanent,\n+  r2,\n+  r3,\n+  r4,\n+} from \"./legacy-file-key.test.helpers\";\n+\n+const empty = new Uint8Array();\n+const encoder = new TextEncoder();\n+const tooShort = 31;\n+const tooLong = 33;\n+\n+test(\"符号なしの /P 4294963904 でも -3392 と同じ鍵を得る\", () => {\n+  const entries = r4.replace(\"/P -3392\", \"/P 4294963904\");\n+\n+  const { key } = derive(entries, encoder.encode(\"user\"));\n+\n+  expect(key).toEqual(ok(hex(\"2d3657bf2eed39f71c700423877a4e15\")));\n+});\n+\n+test(\"更新後の /ID 第2要素は鍵に影響しない\", () => {\n+  const { key } = derive(r2, empty, `/ID [<${permanent}> (updated)]`);\n+\n+  expect(key).toEqual(ok(hex(\"0e7b66938a\")));\n+});\n+\n+test(\"空の永続 ID は長さ0のバイト列として使う\", () => {\n+  const { key } = derive(r2, empty, \"/ID [<> ()]\");\n+\n+  expect(key).toEqual(ok(hex(\"c1dcdca02b\")));\n+});\n+\n+test(\"/ID 自体が欠けていれば導出できない\", () => {\n+  const { key } = derive(r2, empty, \"\");\n+\n+  expect(key).toEqual(err({ code: \"MISSING_FILE_ID\" }));\n+});\n+\n+test(\"パスワードの33バイト目以降は鍵に影響しない\", () => {\n+  const password = new Uint8Array([\n+    ...encoder.encode(fullPassword),\n+    ...hex(\"00ff6578747261\"),\n+  ]);\n+\n+  const { key } = derive(r3, password);\n+\n+  expect(key).toEqual(ok(hex(\"fce7f5a95137c476e4d01a9919d26e6c\")));\n+});\n+\n+test.each([\n+  tooShort,\n+  tooLong,\n+])(\"/O が %i バイトなら実際の長さを返す\", (actual) => {\n+  const entries = `/V 1 /R 2 /P -4 /O <${\"00\".repeat(actual)}> /U ()`;\n+\n+  const { key } = derive(entries, empty);\n+\n+  expect(key).toEqual(err({ code: \"INVALID_OWNER_KEY_LENGTH\", actual }));\n+});\n+\n+test.each([\"5\", \"6\"])(\"R%s は Algorithm 2 の対象外になる\", (revision) => {\n+  const entries = `/V 5 /R ${revision} /P -4 /CF << >> /O () /U () /OE () /UE () /Perms ()`;\n+\n+  const { key } = derive(entries, empty);\n+\n+  expect(key).toEqual(err({ code: \"UNSUPPORTED_REVISION\" }));\n+});",
+          "patchLines": 73,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 51,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,51 @@\n+import { assert } from \"vitest\";\n+import { fromNullable } from \"../../../../utils/option/index\";\n+import { parseTrailer } from \"../../../../xref/trailer/parser/index\";\n+import { ByteOffset } from \"../../../types/byte-offset/index\";\n+import { parseEncryption } from \"../../__tests__/encryption.test.helpers\";\n+import type { UserKey } from \"../../password-keys/index\";\n+import { LegacyFileKey } from \"../index\";\n+\n+// Rust の legacy_key/tests/vectors.rs と同じ qpdf の辞書と永続 ID。\n+export const permanent = \"31415926535897932384626433832795\";\n+export const r2 = `/V 1 /R 2 /Length 40 /P -4\n+  /O <c92422687facee686e373f10b5c7d04738053152f7e2ee30e11c69ec442576ab>\n+  /U <b3d9fa366906ef42f354c6deb74c59075eaf334eb7c04356ba0d7f3dd8b51d0a>`;\n+export const r3 = `/V 2 /R 3 /Length 128 /P -4\n+  /O <4ee1d41e94737be19102bf7b4641e524b372b64683f2beaff9f83a4acd0dbaf9>\n+  /U <3af1a0bcf5545dc6dae3e61e4dbc40e10122456a91bae5134273a6db134c87c4>`;\n+export const fullPassword = \"0123456789abcdefghijklmnopqrstuv\";\n+export const r4 = `/V 4 /R 4 /Length 128\n+  /CF << /StdCF << /AuthEvent /DocOpen /CFM /AESV2 /Length 16 >> >>\n+  /StmF /StdCF /StrF /StdCF /P -3392 /EncryptMetadata false\n+  /O <0ba3835f88f90388e74e54584125ce142be0de24c6b0d37746e075b891756671>\n+  /U <3250600e32dc6a8eae7dc501b5ba8e520122456a91bae5134273a6db134c87c4>`;\n+\n+export const derive = (\n+  entries: string,\n+  password: Uint8Array,\n+  id = `/ID [<${permanent}> <${permanent}>]`,\n+): {\n+  readonly key: ReturnType<typeof LegacyFileKey.derive>;\n+  readonly userKey: UserKey;\n+} => {\n+  const { result } = parseEncryption(`/Filter /Standard ${entries}`);\n+  assert(result.ok && result.value.type === \"Standard\");\n+  const { handler } = result.value;\n+\n+  const trailer = parseTrailer(\n+    new TextEncoder().encode(\n+      `trailer << /Root 1 0 R /Size 6 /Encrypt 5 0 R ${id} >>`,\n+    ),\n+    ByteOffset.of(0),\n+  );\n+  assert(trailer.ok);\n+\n+  const key = LegacyFileKey.derive(\n+    handler,\n+    password,\n+    fromNullable(trailer.value.id),\n+  );\n+\n+  return { key, userKey: handler.userKey };\n+};",
+          "patchLines": 52,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.type.test-d.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 9,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,9 @@\n+import { expectTypeOf, test } from \"vitest\";\n+import type { OwnerKey, UserKey } from \"../../password-keys/index\";\n+import type { LegacyFileKey } from \"../index\";\n+\n+test(\"生のバイト列や辞書の /O・/U は導出済みの鍵として扱えない\", () => {\n+  expectTypeOf<Uint8Array>().not.toExtend<LegacyFileKey>();\n+  expectTypeOf<OwnerKey>().not.toExtend<LegacyFileKey>();\n+  expectTypeOf<UserKey>().not.toExtend<LegacyFileKey>();\n+});",
+          "patchLines": 10,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 73,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,73 @@\n+import { assert, expect, test } from \"vitest\";\n+import { readHexFixture as hex } from \"../../../../__tests__/fixtures/index\";\n+import { Md5, Rc4 } from \"../../crypto/index\";\n+import {\n+  derive,\n+  fullPassword,\n+  permanent,\n+  r2,\n+  r3,\n+  r4,\n+} from \"./legacy-file-key.test.helpers\";\n+\n+const padding = hex(\n+  \"28bf4e5e4e758a4164004e56fffa01082e2e00b6d0683e802f0ca9fe6453697a\",\n+);\n+const userKeyRounds = 20;\n+\n+test.each([\n+  r2,\n+  r2.replace(\"/Length 40\", \"/Length 128\"),\n+])(\"R2 の空パスワードは /Length によらず5バイトの鍵で /U 全体と照合できる (#%#)\", (entries) => {\n+  const { key, userKey } = derive(entries, new Uint8Array());\n+\n+  assert(key.ok);\n+  expect(key.value).toEqual(hex(\"0e7b66938a\"));\n+\n+  const cipher = Rc4.create(key.value);\n+  assert(cipher.ok);\n+  expect(Rc4.transform(cipher.value, padding)).toEqual(userKey);\n+});\n+\n+// pypdf の短い鍵では、16バイト全体を再ハッシュすると照合に失敗する。\n+const short = `/V 1 /R 3 /P -4 /EncryptMetadata false\n+  /O <3c482162008fafcb228b7db3c43a1090bc5b56e9b1556e89fc0656fd291f4908>\n+  /U <d3b1553015c7d57ed4c8a35b0f084ee928bf4e5e4e758a4164004e56fffa0108>`;\n+const medium = `/V 2 /R 3 /Length 64 /P -4\n+  /O <808b6846e0e99aee3b4dec725c7deb74982fc6c0b56891fc8add0a28ba8cdfe2>\n+  /U <6a5ab84c371817650499ca0001d73d7228bf4e5e4e758a4164004e56fffa0108>`;\n+const defaultMetadata = r4\n+  .replace(\"/EncryptMetadata false\", \"\")\n+  .replace(\n+    \"3250600e32dc6a8eae7dc501b5ba8e52\",\n+    \"e250eb5d8e3c3f343517acaccb13a1bb\",\n+  );\n+\n+test.each([\n+  [\"V1R3 固定40ビット\", short, \"user\", \"01856e76cd\"],\n+  [\"V2R3 /Length 省略\", short.replace(\"/V 1\", \"/V 2\"), \"user\", \"01856e76cd\"],\n+  [\"V2R3 64ビット\", medium, \"user\", \"b633f30b9ffd9d54\"],\n+  [\"V2R3 128ビット\", r3, fullPassword, \"fce7f5a95137c476e4d01a9919d26e6c\"],\n+  [\"V4R4 メタデータ平文\", r4, \"user\", \"2d3657bf2eed39f71c700423877a4e15\"],\n+  [\n+    \"V4R4 メタデータ暗号化\",\n+    defaultMetadata,\n+    \"user\",\n+    \"087edbc70b1e23180cdbf485f82f3ab3\",\n+  ],\n+])(\"%s の鍵が既知の値に一致し /U の先頭16バイトと照合できる\", (_label, entries, password, expected) => {\n+  const { key, userKey } = derive(entries, new TextEncoder().encode(password));\n+\n+  assert(key.ok);\n+  expect(key.value).toEqual(hex(expected));\n+\n+  // Algorithm 5。辞書の /U 後半は照合対象外。\n+  let prefix = Md5.digest(new Uint8Array([...padding, ...hex(permanent)]));\n+  for (let round = 0; round < userKeyRounds; round += 1) {\n+    const cipher = Rc4.create(key.value.map((byte) => byte ^ round));\n+    assert(cipher.ok);\n+    prefix = Rc4.transform(cipher.value, prefix);\n+  }\n+\n+  expect(prefix).toEqual(userKey.subarray(0, prefix.length));\n+});",
+          "patchLines": 74,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 103,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,103 @@\n+import type { Brand } from \"../../../utils/brand/index\";\n+import type { Option } from \"../../../utils/option/index\";\n+import { err, ok, type Result } from \"../../../utils/result/index\";\n+import { Md5 } from \"../crypto/index\";\n+import type { StandardSecurityHandler } from \"../standard-security-handler/index\";\n+\n+const BITS_PER_BYTE = 8;\n+const OWNER_KEY_BYTES = 32;\n+const PERMISSION_BYTES = 4;\n+const CLEAR_METADATA_BYTES = 4;\n+const ALL_BITS_SET = 0xff;\n+const REHASH_COUNT = 50;\n+\n+// ISO 32000-1 §7.6.3.3 Algorithm 2 の標準パディング列。\n+const PASSWORD_PADDING = Uint8Array.from(\n+  `28 BF 4E 5E 4E 75 8A 41 64 00 4E 56 FF FA 01 08\n+   2E 2E 00 B6 D0 68 3E 80 2F 0C A9 FE 64 53 69 7A`.split(/\\s+/),\n+  (byte) => Number(`0x${byte}`),\n+);\n+\n+declare const LegacyFileKeyBrand: unique symbol;\n+\n+/** R2〜R4 で導出した5〜16バイトの鍵。利用者パスワードの照合は別途必要。 */\n+export type LegacyFileKey = Brand<Uint8Array, typeof LegacyFileKeyBrand>;\n+\n+export type LegacyFileKeyError =\n+  | { readonly code: \"UNSUPPORTED_REVISION\" }\n+  | { readonly code: \"MISSING_FILE_ID\" }\n+  | { readonly code: \"INVALID_OWNER_KEY_LENGTH\"; readonly actual: number };\n+\n+type FileId = readonly [permanent: Uint8Array, changing: Uint8Array];\n+\n+/** 先頭32バイトだけを使い、不足分を規定列の先頭から補う。 */\n+function padPassword(password: Uint8Array): Uint8Array {\n+  const padded = new Uint8Array(PASSWORD_PADDING.length);\n+  const prefix = password.subarray(0, padded.length);\n+\n+  padded.set(prefix);\n+  padded.set(\n+    PASSWORD_PADDING.subarray(0, padded.length - prefix.length),\n+    prefix.length,\n+  );\n+\n+  return padded;\n+}\n+\n+export const LegacyFileKey = {\n+  /**\n+   * Algorithm 2 の入力を辞書の鍵長に合わせて処理する。\n+   * @param handler 解析済みの標準セキュリティハンドラ。\n+   * @param password 文字コード変換済みの利用者パスワード。\n+   * @param fileId トレイラの /ID。更新時に変わる第2要素は使わない。\n+   * @returns 未認証のファイル暗号鍵、または導出できない理由。\n+   */\n+  derive(\n+    handler: StandardSecurityHandler,\n+    password: Uint8Array,\n+    fileId: Option<FileId>,\n+  ): Result<LegacyFileKey, LegacyFileKeyError> {\n+    const { algorithm, ownerKey, permissions, encryptMetadata } = handler;\n+\n+    if (algorithm.kind === \"V5R5\" || algorithm.kind === \"V5R6\") {\n+      return err({ code: \"UNSUPPORTED_REVISION\" });\n+    }\n+\n+    if (!fileId.some) {\n+      return err({ code: \"MISSING_FILE_ID\" });\n+    }\n+\n+    if (ownerKey.length !== OWNER_KEY_BYTES) {\n+      return err({ code: \"INVALID_OWNER_KEY_LENGTH\", actual: ownerKey.length });\n+    }\n+\n+    const [permanent] = fileId.value;\n+    const clearMetadata = algorithm.kind === \"V4R4\" && !encryptMetadata;\n+    const suffixBytes = clearMetadata ? CLEAR_METADATA_BYTES : 0;\n+    const padded = padPassword(password);\n+    const permissionsOffset = padded.length + ownerKey.length;\n+    const idOffset = permissionsOffset + PERMISSION_BYTES;\n+    const input = new Uint8Array(idOffset + permanent.length + suffixBytes);\n+\n+    input.set(padded);\n+    input.set(ownerKey, padded.length);\n+    new DataView(input.buffer).setInt32(\n+      permissionsOffset,\n+      permissions.bits,\n+      true,\n+    );\n+    input.set(permanent, idOffset);\n+    input.fill(ALL_BITS_SET, idOffset + permanent.length);\n+\n+    const keyBytes = algorithm.keyLength / BITS_PER_BYTE;\n+    const rounds = algorithm.kind === \"V1R2\" ? 0 : REHASH_COUNT;\n+    let digest = Md5.digest(input);\n+\n+    // 短い鍵では各回の入力も鍵長に制限する。最後だけ切り詰めると別の鍵になる。\n+    for (let round = 0; round < rounds; round += 1) {\n+      digest = Md5.digest(digest.subarray(0, keyBytes));\n+    }\n+\n+    return ok(digest.slice(0, keyBytes) as LegacyFileKey);\n+  },\n+} as const;",
+          "patchLines": 104,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "97d0bda761d1e2527379c9bae7959368d866e530",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-27T23:41:30+09:00",
+      "subject": "📝 [Doc]: #671 鍵の導出と利用者パスワードの照合を図で分ける",
+      "body": "- TypeScript の入力例とエラー条件を既存ガイドに追加する\n- R2 の照合対象を明確にする\n\n背景:\n導出成功だけでは、利用者が正しいパスワードを入力したか判断できない。\n\n採用理由:\n二つの入力の流れを並べ、鍵を使って計算した値の照合を説明する。\n\n影響とトレードオフ:\n実装済みの範囲とテストでのみ確かめる処理を区別する。",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -16,7 +16,7 @@ PDF機能の実装に合わせて、仕様の読み方と実装の振る舞い\n | [テキスト文字列](text-strings.html) | PDFDocEncoding・UTF-16BE・UTF-8、BOM判定、未割当バイト、サロゲート、不正入力の拒否／置換、バイト列との型境界 | [Issue #637](https://github.com/DIO0550/pdfmod/issues/637) / `rust/crates/core/src/text_string.rs` |\n | [日付文字列](date-format.html) | ISO 32000-1 / ISO 32000-2 構文、D: 接頭辞、階層的省略、タイムゾーン形式（' 区切り・Z）、うるう年・カレンダー厳格検証 | [Issue #638](https://github.com/DIO0550/pdfmod/issues/638) / `rust/crates/core/src/date.rs` |\n | [字句トークンと描画命令の境界](token-layers.html) | 字句解析と演算子の再分類、LexicalTokenとContentStreamToken、巻き戻しと画像辞書の型境界、Operator.value、正常例・未知の命令・壊れた画像 | [Issue #308](https://github.com/DIO0550/pdfmod/issues/308) / `packages/core/src/pdf/types/token/index.ts` |\n-| [暗号化辞書](encryption-dictionary.html) | Standard の6組と方式ごとの型・生成処理、crypt filter と Identity、鍵長の単位正規化、符号なし権限、未対応辞書の保持、間接参照と解析の境界、旧形式のMD5とRC4、リビジョン6のSHA-2、AESのIV・パディング・権限ブロック、[R2〜R4のファイル暗号鍵導出](encryption-dictionary.html#legacy-file-key)、[R5・R6のファイル暗号鍵と権限検証](encryption-dictionary.html#aes256-file-key)、[パスワード認証（Algorithm 6 / 7 / 11 / 12）と役割判定](encryption-dictionary.html#password-auth)、[オブジェクトの復号鍵と認証済みResolverへの適用（Algorithm 1 / 1.A）](encryption-dictionary.html#object-key)、[TypeScriptの暗号処理](encryption-dictionary.html#ts-crypto) | [Issue #651](https://github.com/DIO0550/pdfmod/issues/651) / [Issue #639](https://github.com/DIO0550/pdfmod/issues/639) / [Issue #640](https://github.com/DIO0550/pdfmod/issues/640) / [Issue #641](https://github.com/DIO0550/pdfmod/issues/641) / [Issue #642](https://github.com/DIO0550/pdfmod/issues/642) / [Issue #662](https://github.com/DIO0550/pdfmod/issues/662) / [Issue #663](https://github.com/DIO0550/pdfmod/issues/663) / [Issue #675](https://github.com/DIO0550/pdfmod/issues/675) / [Issue #676](https://github.com/DIO0550/pdfmod/issues/676) / [Issue #683](https://github.com/DIO0550/pdfmod/issues/683) / `packages/core/src/pdf/encryption/index.ts` / `rust/crates/core/src/encrypt/` / `rust/crates/core/src/resolver.rs` / [Issue #652](https://github.com/DIO0550/pdfmod/issues/652) / `packages/core/src/pdf/encryption/crypto/` |\n+| [暗号化辞書](encryption-dictionary.html) | Standard の6組と方式ごとの型・生成処理、crypt filter と Identity、鍵長の単位正規化、符号なし権限、未対応辞書の保持、間接参照と解析の境界、旧形式のMD5とRC4、リビジョン6のSHA-2、AESのIV・パディング・権限ブロック、R2〜R4のファイル暗号鍵導出（[Rust](encryption-dictionary.html#legacy-file-key)・[TypeScript](encryption-dictionary.html#ts-legacy-file-key)）、[R5・R6のファイル暗号鍵と権限検証](encryption-dictionary.html#aes256-file-key)、[パスワード認証（Algorithm 6 / 7 / 11 / 12）と役割判定](encryption-dictionary.html#password-auth)、[オブジェクトの復号鍵と認証済みResolverへの適用（Algorithm 1 / 1.A）](encryption-dictionary.html#object-key)、[TypeScriptの暗号処理](encryption-dictionary.html#ts-crypto) | [Issue #651](https://github.com/DIO0550/pdfmod/issues/651) / [Issue #639](https://github.com/DIO0550/pdfmod/issues/639) / [Issue #640](https://github.com/DIO0550/pdfmod/issues/640) / [Issue #641](https://github.com/DIO0550/pdfmod/issues/641) / [Issue #642](https://github.com/DIO0550/pdfmod/issues/642) / [Issue #662](https://github.com/DIO0550/pdfmod/issues/662) / [Issue #671](https://github.com/DIO0550/pdfmod/issues/671) / [Issue #663](https://github.com/DIO0550/pdfmod/issues/663) / [Issue #675](https://github.com/DIO0550/pdfmod/issues/675) / [Issue #676](https://github.com/DIO0550/pdfmod/issues/676) / [Issue #683](https://github.com/DIO0550/pdfmod/issues/683) / `packages/core/src/pdf/encryption/index.ts` / `rust/crates/core/src/encrypt/` / `rust/crates/core/src/resolver.rs` / [Issue #652](https://github.com/DIO0550/pdfmod/issues/652) / `packages/core/src/pdf/encryption/crypto/` |\n | [拡張グラフィックス状態](ext-gstate.html) | gs の名前解決、各パラメータ、Font の辞書指定、透明度、q/Q、警告と回復 | [Issue #667](https://github.com/DIO0550/pdfmod/issues/667) / `packages/core/src/content-stream/ext-gstate/index.ts` |\n | [パターンとシェーディング](patterns-shadings.html) | PatternType・ShadingType、着色と基底色、scn / SCN / sh、間接参照、Functionの未評価保持、警告と回復 | [Issue #677](https://github.com/DIO0550/pdfmod/issues/677) / `packages/core/src/content-stream/paint-resources/` / `packages/core/src/document/resources/pattern/` / `packages/core/src/document/resources/shading/` |\n | [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw)、[ASCII85 の末尾と数値境界](stream-filter-chain.html#ascii85)、[ASCIIHex の桁と終端](stream-filter-chain.html#asciihex)、[RunLength の長さバイト](stream-filter-chain.html#runlength)、[画像を符号化したまま渡す条件](stream-filter-chain.html#image) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / [Issue #645](https://github.com/DIO0550/pdfmod/issues/645) / [Issue #646](https://github.com/DIO0550/pdfmod/issues/646) / [Issue #647](https://github.com/DIO0550/pdfmod/issues/647) / [Issue #664](https://github.com/DIO0550/pdfmod/issues/664) / `rust/crates/core/src/filter/chain.rs` / `rust/crates/core/src/filter/ascii_hex.rs` / `rust/crates/core/src/filter/run_length.rs` |",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 21,
+          "deletions": 2,
+          "patch": "@@ -361,6 +361,25 @@ nav a { font-size: 16px; } table { font-size: 17px; } th { font-size: 15px; }\n <span class=\"keyword\">let</span> key_bytes = key.as_bytes();</code></pre>\n <p><code>b\"user\"</code> は文字列の内容をバイトで表すRustの書き方です。<code>trailer.id()</code> は <code>Option&lt;&amp;FileId&gt;</code> を返します。<code>Option</code> は値がある <code>Some</code> と欠けている <code>None</code> を表し、<code>&amp;</code> は値を借りる記号です。ここでの <code>?</code> は、成功時に鍵を取り出し、失敗時に呼び出し元へ理由を返します。</p>\n <p>導出処理は、トレイラに <code>/ID</code> がなければ <code>MissingFileId</code>、<code>/O</code> が32バイトでなければ <code>InvalidOwnerEntryLength</code> を返します。<code>/ID [&lt;&gt; &lt;&gt;]</code> は2つの要素を持つので、長さ0の永続IDとして扱います。導出した鍵を <code>/U</code> や <code>/O</code> と照合する手順は <a href=\"#password-auth\">パスワード認証</a> で扱います。</p>\n+<h3 id=\"ts-legacy-file-key\">TypeScriptで鍵を導出したら、何が分かる？</h3>\n+<p>たとえば上のR4の辞書に対して、利用者が <code>user</code> と入力したとします。暗号化辞書から読み取った <code>handler</code> とトレイラの <code>id</code> に、入力の4バイトを組み合わせます。ここでは文字コードによる違いがない英数字を例にしています。</p>\n+<pre><code><span class=\"keyword\">const</span> password = <span class=\"keyword\">new</span> <span class=\"type\">TextEncoder</span>().encode(<span class=\"string\">\"user\"</span>);\n+<span class=\"keyword\">const</span> result = <span class=\"type\">LegacyFileKey</span>.derive(\n+  handler, password, fromNullable(trailer.id),\n+);</code></pre>\n+<div class=\"card\">\n+  <div class=\"card-label\">同じPDFに2種類の入力を渡すとどうなるか</div>\n+  <div class=\"flow\">\n+    <div class=\"flow-box\"><strong>① 鍵を導出する</strong>辞書と永続IDがそろっていれば、入力したパスワードごとに鍵の候補が得られます。</div>\n+    <div class=\"flow-arrow\">↓　② 候補の鍵で照合用の値を計算する（ここからはテストで確認）</div>\n+    <div class=\"branches\">\n+      <div class=\"flow-box secondary\"><strong>正しい入力</strong>計算した値が <code>/U</code> の先頭16バイトと一致します。</div>\n+      <div class=\"flow-box\"><strong>誤った入力</strong>照合に失敗した鍵は、文書の復号には使えません。</div>\n+    </div>\n+    <p class=\"flow-caption\">R2では32バイトすべてを照合します。照合するのは鍵を使って計算した値です。鍵そのものを <code>/U</code> と比べると、R2では長さも5バイトと32バイトで異なります。</p>\n+  </div>\n+</div>\n+<p><code>result.ok</code> は①の成功を表します。<code>fromNullable</code> は、トレイラに <code>/ID</code> があればその2要素を包み、欠けていれば不在を表す値を作ります。空の永続IDはそのまま使えます。欠落時は <code>MISSING_FILE_ID</code>、<code>/O</code> が32バイト以外なら <code>INVALID_OWNER_KEY_LENGTH</code> と実際の長さを返します。別の手順を使うR5・R6は <code>UNSUPPORTED_REVISION</code> です。</p>\n <h3>分割しても同じダイジェストを得る</h3>\n <p>MD5は64バイトがそろうたびに、4バイトずつ16個の整数へ読み替えます。各ブロックでビット演算、32ビットの加算、左回転を繰り返し、4個の32ビット整数からなる状態を更新します。<code>update</code> は64バイトに満たない末尾を保持するため、下の2通りの渡し方で同じダイジェストが得られます。</p>\n <pre><code><span class=\"keyword\">let mut</span> md5 = <span class=\"type\">Md5</span>::new();\n@@ -620,7 +639,7 @@ assert_eq!(digest, <span class=\"type\">Md5</span>::digest(<span class=\"string\">b\"\n <span class=\"pdf-syntax\">trailer</span>\n <span class=\"pdf-syntax\">&lt;&lt;</span> <span class=\"key\">/Root</span> <span class=\"value\">1 0</span> <span class=\"pdf-syntax\">R</span> <span class=\"key\">/Size</span> <span class=\"value\">6</span> <span class=\"key\">/Encrypt</span> <span class=\"value\">5 0</span> <span class=\"pdf-syntax\">R</span>\n    <span class=\"key\">/ID</span> <span class=\"pdf-syntax\">[</span><span class=\"string\">&lt;31415926535897932384626433832795&gt;</span> <span class=\"string\">&lt;31415926535897932384626433832795&gt;</span><span class=\"pdf-syntax\">]</span> <span class=\"pdf-syntax\">&gt;&gt;</span></code></pre>\n-  <p><code>handler.authenticate(None, trailer.id())</code> を呼ぶと、空パスワード <code>b\"\"</code> を利用者 → 所有者の順に試し、Algorithm 6 で導出した5バイト鍵 <code>0e7b66938a</code> が <code>/U</code> の全32バイトと一致します。結果は <code>PasswordRole::User</code> 付きの <code>AuthenticatedFileKey</code> になります。</p>\n+  <p><code>handler.authenticate(None, trailer.id())</code> を呼ぶと、空パスワード <code>b\"\"</code> を利用者 → 所有者の順に試し、Algorithm 2 で導出した5バイト鍵 <code>0e7b66938a</code> で標準パディング列をRC4変換した結果が <code>/U</code> の全32バイトと一致します。結果は <code>PasswordRole::User</code> 付きの <code>AuthenticatedFileKey</code> になります。</p>\n </div>\n <div class=\"card\">\n   <h3>正常例：明示パスワードで所有者として認証する（R5・R6）</h3>\n@@ -749,7 +768,7 @@ assert_eq!(digest, <span class=\"type\">Md5</span>::digest(<span class=\"string\">b\"\n <span class=\"keyword\">if</span> (aes.ok) {\n   <span class=\"keyword\">const</span> decrypted = <span class=\"type\">Aes</span>.decryptPdfCbc(aes.value, encryptedSubject);\n }</code></pre>\n-<p>計算は Node とブラウザで共通の同期処理です。<a href=\"#legacy-md5\">MD5</a> と <a href=\"#legacy-rc4\">RC4</a> は旧式PDFの互換処理にのみ使い、<a href=\"#revision6-sha2\">SHA-2</a> はR5・R6の鍵導出で使います。この段階では計算部品のみを用意しているため、TypeScriptの文書読み込みで暗号化PDFを開けるようになるわけではありません。</p>\n+<p>計算は Node とブラウザで共通の同期処理です。<a href=\"#legacy-md5\">MD5</a> と <a href=\"#legacy-rc4\">RC4</a> は旧式PDFの互換処理にのみ使い、<a href=\"#revision6-sha2\">SHA-2</a> はR5・R6の鍵導出で使います。TypeScriptでは<a href=\"#ts-legacy-file-key\">R2〜R4の鍵の導出</a>までを実装しています。パスワードの認証と、暗号化PDFの読み込みへの組み込みは今後の作業です。</p>\n </section>\n <footer><a href=\"#top\">最上部へ</a> · <a href=\"README.md\">解説一覧</a></footer></div></main>\n </body></html>",
+          "patchLines": 44,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "README.md",
+      "status": "kept"
+    },
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "docs/guides/README.md",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.crypt-filter.test.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.validation.test.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/dictionary-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/crypt-filters/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/error/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/key-length/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/types/byte-offset/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/types/pdf-types/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+      "to": "packages/core/src/__tests__/fixtures/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+      "to": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.boundary.test.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "to": "packages/core/src/pdf/types/byte-offset/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "to": "packages/core/src/utils/option/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "to": "packages/core/src/xref/trailer/parser/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.type.test-d.ts",
+      "to": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.type.test-d.ts",
+      "to": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+      "to": "packages/core/src/__tests__/fixtures/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.vectors.test.ts",
+      "to": "packages/core/src/pdf/encryption/legacy-file-key/__tests__/legacy-file-key.test.helpers.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "to": "packages/core/src/utils/brand/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "to": "packages/core/src/utils/option/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/index.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    }
+  ]
+}
