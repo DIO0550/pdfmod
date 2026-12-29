@@ -39,6 +39,8 @@ PDF機能の実装・仕様に関わる振る舞いの変更時は、[pdf-spec-g
 
 着手時は [implementation-flow](.agents/skills/implementation-flow/SKILL.md) で計画と独立した確認、実装、実操作、レビュー、最終照合を行う。
 
+マージ後は [振り返り](.agents/skills/harness-record/SKILL.md) に記録し、再発を [改善手順](.agents/skills/harness-growth/SKILL.md) で評価する。
+
 ## PR本文
 
 PR作成・本文更新時は [pull-request](.agents/skills/pull-request/SKILL.md) に従い、[共通テンプレート](.github/pull_request_template.md) に判断の根拠と検証結果を記載する。
