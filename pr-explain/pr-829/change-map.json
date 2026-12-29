@@ -1,0 +1,330 @@
+{
+  "version": 2,
+  "pr": 829,
+  "headBranch": "harness/824-ci-report",
+  "baseBranch": "harness/823-explain-views",
+  "mergeBase": "ef425d5be6220b8d9a095aae5ea46cb0dd803af5",
+  "head": "5f08684bbd0728833bc48f233401255c7d36a361",
+  "groups": [
+    {
+      "label": "仕様・設計",
+      "files": [
+        {
+          "path": "docs/development/pr-explain.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "CI・開発支援",
+      "files": [
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "changed": false
+        },
+        {
+          "path": ".github/scripts/build-pr-change-map.py",
+          "changed": false
+        },
+        {
+          "path": ".github/scripts/comment-pr-explain.cjs",
+          "changed": false
+        },
+        {
+          "path": ".github/scripts/pr-explain-pages.sh",
+          "changed": false
+        },
+        {
+          "path": ".github/workflows/frontend.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 46,
+          "deletions": 83,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/workflows/pr-explain-check.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/workflows/pr-explain-comment.yml",
+          "changed": false
+        },
+        {
+          "path": ".github/workflows/pr-explain-deploy.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/workflows/pr-explain.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 19,
+          "deletions": 8,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "harness/tests/test_pr_change_map.py",
+          "changed": false
+        },
+        {
+          "path": "harness/tests/test_pr_explain_comment.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 10,
+          "deletions": 5,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "harness/tests/test_pr_frontend.py",
+          "status": "A",
+          "oldPath": null,
+          "additions": 70,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "設定・その他",
+      "files": [
+        {
+          "path": ".oxlintrc.json",
+          "changed": false
+        },
+        {
+          "path": "biome.json",
+          "changed": false
+        },
+        {
+          "path": "package.json",
+          "changed": false
+        },
+        {
+          "path": "pnpm-lock.yaml",
+          "changed": false
+        },
+        {
+          "path": "pnpm-workspace.yaml",
+          "changed": false
+        },
+        {
+          "path": "vitest.config.ts",
+          "changed": false
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "harness/tests/test_pr_explain_comment.py",
+        "name": "test_legacy_requests_build_after_map_only"
+      },
+      {
+        "file": "harness/tests/test_pr_frontend.py",
+        "name": "test_only_update_own_comment_on_current_revision"
+      },
+      {
+        "file": "harness/tests/test_pr_frontend.py",
+        "name": "test_pr_map_uses_default_branch"
+      },
+      {
+        "file": "harness/tests/test_pr_frontend.py",
+        "name": "test_ranking_and_threshold"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "harness/tests/test_pr_explain_comment.py",
+      "harness/tests/test_pr_frontend.py"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "acc6b4daf7fcd3860bc59ca5b5507e34ae480ee3",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-29T16:08:48+09:00",
+      "subject": "👷 [CI]: #824 CIレポートと解説の公開経路を整える",
+      "body": "- 行カバレッジ不足と遅いテストを対象版ごとに集計する\n- 既定ブランチの生成器を使い公開前に版を再確認する\n\n背景:\n解説の起動に失敗し、カバレッジ一覧から改善箇所を探しづらい。\n\n採用理由:\n公開処理を既定ブランチに限定し、集計ジョブはJSONだけを読む。\n\n影響とトレードオフ:\n生成器の変更は既定ブランチへの取り込み後に反映される。",
+      "files": [
+        {
+          "path": ".github/workflows/frontend.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 46,
+          "deletions": 83,
+          "patch": "@@ -77,7 +77,7 @@ jobs:\n         run: pnpm test:types\n \n       - name: Test with Coverage\n-        run: pnpm test:run --coverage\n+        run: pnpm test:run --coverage --reporter=default --reporter=json --outputFile.json=vitest-results.json\n \n       - name: Build\n         run: pnpm build\n@@ -87,7 +87,9 @@ jobs:\n         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1\n         with:\n           name: coverage-summary\n-          path: coverage/coverage-summary.json\n+          path: |\n+            coverage/coverage-summary.json\n+            vitest-results.json\n           retention-days: 1\n \n   coverage-comment:\n@@ -101,92 +103,53 @@ jobs:\n         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1\n         with:\n           name: coverage-summary\n-          path: coverage\n+          path: report\n \n       - name: Post Coverage Comment\n         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0\n         with:\n           script: |\n-            const fs = require('fs');\n-            const path = require('path');\n-\n-            // Read coverage data (github-script は自身のアクションディレクトリから\n-            // 実行されるため、GITHUB_WORKSPACE 基準で絶対パス化する)\n-            const workspace = process.env.GITHUB_WORKSPACE || process.cwd();\n-            const summaryPath = path.join(workspace, 'coverage', 'coverage-summary.json');\n-            if (!fs.existsSync(summaryPath)) {\n-              core.warning('coverage-summary.json not found, skipping coverage comment');\n-              return;\n+            const pr = context.payload.pull_request;\n+            const {data: live} = await github.rest.pulls.get({...context.repo, pull_number: pr.number});\n+            if (live.state !== \"open\" || live.head.sha !== pr.head.sha) return;\n+            const read = file => JSON.parse(require(\"node:fs\").readFileSync(\"report/\" + file, \"utf8\"));\n+            const {total, ...files} = read(\"coverage/coverage-summary.json\");\n+            const tests = read(\"vitest-results.json\");\n+            const marker = \"<!-- ci-coverage-report -->\";\n+            const report = [marker, \"## Frontend CI Report\", \"\", \"対象 `\" + pr.head.sha + \"`\",\n+              \"\", \"| 指標 | カバレッジ |\", \"| --- | ---: |\"];\n+            for (const key of [\"lines\", \"branches\", \"functions\", \"statements\"]) {\n+              const pct = total[key].pct;\n+              const icon = pct >= 80 ? \"🟢\" : pct >= 50 ? \"🟡\" : \"🔴\";\n+              report.push(\"| \" + key + \" | \" + icon + \" \" + pct.toFixed(2) + \"% |\");\n             }\n-            const summary = JSON.parse(fs.readFileSync(summaryPath, 'utf8'));\n-            const total = summary.total;\n-\n-            // Emoji based on coverage percentage\n-            const coverageEmoji = (pct) => {\n-              if (pct >= 80) return '🟢';\n-              if (pct >= 60) return '🟡';\n-              return '🔴';\n-            };\n-\n-            // Badge color based on coverage percentage\n-            const badgeColor = (pct) => {\n-              if (pct >= 80) return 'brightgreen';\n-              if (pct >= 60) return 'yellow';\n-              return 'red';\n-            };\n-\n-            // Summary badges\n-            const categories = ['lines', 'branches', 'functions', 'statements'];\n-            const badges = categories.map(cat => {\n-              const pct = total[cat].pct;\n-              const label = cat.charAt(0).toUpperCase() + cat.slice(1);\n-              return `![${label}](https://img.shields.io/badge/${label}-${pct}%25-${badgeColor(pct)})`;\n-            }).join(' ');\n-\n-            // Summary table\n-            const summaryTable = [\n-              '| Category | Coverage |',\n-              '|----------|----------|',\n-              ...categories.map(cat => {\n-                const pct = total[cat].pct;\n-                return `| ${cat.charAt(0).toUpperCase() + cat.slice(1)} | ${coverageEmoji(pct)} ${pct.toFixed(2)}% |`;\n-              })\n-            ].join('\\n');\n-\n-            // File details from coverage-summary.json (exclude config files, test files)\n-            const excludePatterns = [/\\.config\\./, /\\.test\\./];\n-            const fmt = (pct) => `${pct.toFixed(1)}% ${coverageEmoji(pct)}`;\n-            const fileRows = Object.entries(summary)\n-              .filter(([filePath]) => filePath !== 'total' && !excludePatterns.some(p => p.test(filePath)))\n-              .map(([filePath, data]) => {\n-                const displayPath = filePath.replace(workspace + '/', '');\n-                return `| \\`${displayPath}\\` | ${fmt(data.lines.pct)} | ${fmt(data.branches.pct)} | ${fmt(data.functions.pct)} | ${fmt(data.statements.pct)} |`;\n-              });\n-\n-            const fileDetails = fileRows.length > 0 ? [\n-              '<details>',\n-              '<summary>File Details</summary>',\n-              '',\n-              '| File | Lines | Branches | Functions | Statements |',\n-              '|------|-------|----------|-----------|------------|',\n-              ...fileRows,\n-              '',\n-              '</details>'\n-            ].join('\\n') : '';\n-\n-            const marker = '<!-- ci-coverage-report -->';\n-            const body = [\n-              marker,\n-              '## Coverage Report',\n-              '',\n-              badges,\n-              '',\n-              summaryTable,\n-              '',\n-              fileDetails,\n-              '',\n-              '> Generated by CI workflow'\n-            ].join('\\n');\n+            function cell(name) {\n+              const clean = String(name).replace(process.env.GITHUB_WORKSPACE + \"/\", \"\")\n+                .replace(/[`|\\r\\n<>@]/g, \" \").slice(0, 240).trim();\n+              return \"`\" + clean + \"`\";\n+            }\n+            const low = Object.entries(files).filter(([, f]) => f.lines.pct < 80)\n+              .sort((a, b) => a[1].lines.pct - b[1].lines.pct);\n+            report.push(\"\", \"### 行カバレッジ80%未満　\" + low.length + \"件（最大30件）\", \"\");\n+            for (const [file, data] of low.slice(0, 30)) {\n+              report.push(\"- \" + cell(file) + \"　\" + data.lines.pct.toFixed(2) + \"%\");\n+            }\n+            const suites = tests.testResults;\n+            const sum = suites.reduce((acc, f) => acc + (f.endTime - f.startTime), 0);\n+            report.push(\"\", \"### Vitest\", \"\", tests.numPassedTests + \"件成功 / \" + tests.numTotalTests +\n+              \"件、\" + suites.length + \"ファイル、実行時間の総和 \" + (sum / 1000).toFixed(2) + \"秒\");\n+            function ranking(label, rows, size) {\n+              report.push(\"\", \"#### \" + label, \"\", \"| 対象 | 時間 |\", \"| --- | ---: |\");\n+              for (const [name, ms] of rows.sort((a,b) => b[1]-a[1]).slice(0, size)) {\n+                report.push(\"| \" + name + \" | \" + ms.toFixed(1) + \" ms |\");\n+              }\n+            }\n+            ranking(\"遅いファイル Top 5\", suites.map(f => [cell(f.name), f.endTime-f.startTime]), 5);\n+            report.push(\"\", \"<details><summary>遅いテスト Top 10</summary>\");\n+            ranking(\"個別テスト\", suites.flatMap(f => f.assertionResults.filter(t => Number.isFinite(t.duration))\n+              .map(t => [cell(f.name) + \" \" + cell(t.fullName), t.duration])), 10);\n+            report.push(\"\", \"</details>\");\n+            const body = report.join(\"\\n\");\n \n             // Find existing comment with marker (paginate to handle 30+ comments)\n             const comments = await github.paginate(github.rest.issues.listComments, {\n@@ -195,7 +158,7 @@ jobs:\n               issue_number: context.issue.number,\n             });\n \n-            const existing = comments.find(c => c.body && c.body.includes(marker));\n+            const existing = comments.find(c => c.user?.login === 'github-actions[bot]' && c.body?.startsWith(marker));\n \n             if (existing) {\n               await github.rest.issues.updateComment({",
+          "patchLines": 163,
+          "truncated": false
+        },
+        {
+          "path": ".github/workflows/pr-explain-check.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 2,
+          "deletions": 0,
+          "patch": "@@ -6,6 +6,7 @@ on:\n       - '.github/scripts/**'\n       - '.github/pr-explain/**'\n       - '.github/workflows/pr-explain*.yml'\n+      - '.github/workflows/frontend.yml'\n       - 'harness/**'\n   push:\n     branches: [main]\n@@ -13,6 +14,7 @@ on:\n       - '.github/scripts/**'\n       - '.github/pr-explain/**'\n       - '.github/workflows/pr-explain*.yml'\n+      - '.github/workflows/frontend.yml'\n       - 'harness/**'\n \n permissions:",
+          "patchLines": 16,
+          "truncated": false
+        },
+        {
+          "path": ".github/workflows/pr-explain-deploy.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "patch": "@@ -25,7 +25,7 @@ jobs:\n     timeout-minutes: 10\n     permissions:\n       contents: read\n-      pages: read\n+      pages: write\n     outputs:\n       exists: ${{ steps.branch.outputs.exists }}\n     steps:\n@@ -46,6 +46,9 @@ jobs:\n             }\n             const { data: pages } = await github.rest.repos.getPages(context.repo);\n             if (pages.build_type !== 'workflow') {\n+              if (context.eventName === 'workflow_run' && pages.source?.branch === 'gh-pages') {\n+                await github.request('POST /repos/{owner}/{repo}/pages/builds', context.repo);\n+              }\n               core.setOutput('exists', 'false');\n               await core.summary.addRaw('ブランチからの Pages 公開を使用中です。pages build and deployment 完了後に PR Explain Comment がリンクを投稿します。').write();\n               return;",
+          "patchLines": 19,
+          "truncated": false
+        },
+        {
+          "path": ".github/workflows/pr-explain.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 19,
+          "deletions": 8,
+          "patch": "@@ -1,8 +1,8 @@\n name: PR Explain\n \n on:\n-  pull_request_target:\n-    types: [opened, reopened, synchronize, closed]\n+  pull_request:\n+    types: [opened, reopened, synchronize, edited, closed]\n \n permissions: {}\n \n@@ -14,6 +14,7 @@ jobs:\n   change-map:\n     if: >-\n       github.event.pull_request.head.repo.full_name == github.repository &&\n+      (github.event.action != 'edited' || github.event.changes.base != null) &&\n       github.actor != 'dependabot[bot]' &&\n       github.event.pull_request.user.login != 'dependabot[bot]'\n     runs-on: ubuntu-24.04\n@@ -30,14 +31,14 @@ jobs:\n             const eventPr = context.payload.pull_request;\n             const { data: current } = await github.rest.pulls.get({ ...context.repo, pull_number: eventPr.number });\n             const expectedState = context.payload.action === 'closed' ? 'closed' : 'open';\n-            core.setOutput('ready', current.state === expectedState && current.head.sha === eventPr.head.sha);\n+            core.setOutput('ready', current.state === expectedState && current.head.sha === eventPr.head.sha && current.base.ref === eventPr.base.ref);\n \n-      # PR のスクリプトや hook は実行しない。信頼する base の固定 SHA だけを展開する。\n-      - name: Checkout trusted base\n+      # PR のスクリプトや hook は実行しない。信頼する既定ブランチ だけを展開する。\n+      - name: Checkout trusted default branch\n         if: steps.current.outputs.ready == 'true'\n         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n         with:\n-          ref: ${{ github.event.pull_request.base.sha }}\n+          ref: ${{ github.event.repository.default_branch }}\n           fetch-depth: 0\n           persist-credentials: false\n \n@@ -68,8 +69,18 @@ jobs:\n           git -c core.hooksPath=/dev/null -c \"http.https://github.com/.extraheader=AUTHORIZATION: basic $credential\" fetch --no-tags origin \"$HEAD_SHA\"\n           python3 .github/scripts/build-pr-change-map.py --base \"$BASE_SHA\" --head \"$HEAD_SHA\" --pr \"$PR\" --head-branch \"$HEAD_BRANCH\" --base-branch \"$BASE_BRANCH\" > \"$RUNNER_TEMP/change-map.json\"\n \n-      - name: Publish map or remove closed PR\n+      - name: Check revision before publication\n+        id: latest\n         if: steps.installed.outputs.ready == 'true'\n+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0\n+        with:\n+          script: |\n+            const pr = context.payload.pull_request;\n+            const {data} = await github.rest.pulls.get({...context.repo, pull_number: pr.number});\n+            core.setOutput('ready', data.state === pr.state && data.head.sha === pr.head.sha && data.base.ref === pr.base.ref);\n+\n+      - name: Publish map or remove closed PR\n+        if: steps.latest.outputs.ready == 'true'\n         env:\n           GH_TOKEN: ${{ github.token }}\n           PR: ${{ github.event.pull_request.number }}\n@@ -90,7 +101,7 @@ jobs:\n           fi\n \n       - name: Mark existing comment as closed\n-        if: steps.installed.outputs.ready == 'true' && github.event.action == 'closed'\n+        if: steps.latest.outputs.ready == 'true' && github.event.action == 'closed'\n         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0\n         with:\n           script: |",
+          "patchLines": 67,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_explain_comment.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 10,
+          "deletions": 5,
+          "patch": "@@ -263,17 +263,17 @@ class PrExplainPublishedComments(unittest.TestCase):\n \n @unittest.skipUnless(NODE, \"Node.js がないため公開ブランチ検査は未実施\")\n class PrExplainBranchCheck(unittest.TestCase):\n-    def execute(self, status, build_type=\"workflow\"):\n+    def execute(self, status, build_type=\"workflow\", event=\"push\"):\n         runner = r\"\"\"\n const input = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));\n const calls = [];\n-const github = { rest: { git: { getRef: async args => {\n+const github = { request: async route => calls.push({operation:\"request\", route}), rest: { git: { getRef: async args => {\n   calls.push({ operation: 'getRef', ...args });\n   if (input.status !== 200) {\n     throw Object.assign(Error(`GitHub status ${input.status}`), { status: input.status });\n   }\n   return { data: { ref: 'refs/heads/gh-pages' } };\n-} }, repos: { getPages: async () => ({ data: { build_type: input.buildType } }) } } };\n+} }, repos: { getPages: async () => ({ data: { source:{branch:\"gh-pages\"}, build_type: input.buildType } }) } } };\n const core = {\n   setOutput: (name, value) => calls.push({ operation: 'output', name, value }),\n   summary: {\n@@ -283,11 +283,11 @@ const core = {\n };\n const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;\n new AsyncFunction('github', 'context', 'core', input.script)(\n-  github, { repo: { owner: 'DIO0550', repo: 'pdfmod' } }, core\n+  github, { eventName:input.event, repo: { owner: 'DIO0550', repo: 'pdfmod' } }, core\n ).then(() => process.stdout.write(JSON.stringify(calls)))\n  .catch(error => { console.error(error.message); process.exitCode = 1; });\n \"\"\"\n-        return subprocess.run([NODE, \"-e\", runner], input=json.dumps({\"status\": status, \"script\": BRANCH_SCRIPT, \"buildType\": build_type}), text=True, capture_output=True)\n+        return subprocess.run([NODE, \"-e\", runner], input=json.dumps({\"status\": status, \"script\": BRANCH_SCRIPT, \"buildType\": build_type, \"event\": event}), text=True, capture_output=True)\n \n     def test_existing_branch_allows_deploy(self):\n         result = self.execute(200)\n@@ -304,6 +304,11 @@ new AsyncFunction('github', 'context', 'core', input.script)(\n         self.assertEqual(calls[1], {\"operation\": \"output\", \"name\": \"exists\", \"value\": \"false\"})\n         self.assertIn(\"PR Explain Comment\", calls[2][\"text\"])\n \n+    def test_legacy_requests_build_after_map_only(self):\n+        result = self.execute(200, \"legacy\", \"workflow_run\")\n+        self.assertEqual(result.returncode, 0, result.stderr)\n+        self.assertEqual(json.loads(result.stdout)[1][\"route\"], \"POST /repos/{owner}/{repo}/pages/builds\")\n+\n     def test_missing_branch_skips_deploy_and_explains_first_generation(self):\n         result = self.execute(404)\n         self.assertEqual(result.returncode, 0, result.stderr)",
+          "patchLines": 47,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_frontend.py",
+          "status": "A",
+          "oldPath": null,
+          "additions": 70,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,70 @@\n+\"\"\"Workflow 内のレポート処理を GitHub への投稿なしで検査する。\"\"\"\n+import json\n+import shutil\n+import subprocess\n+import tempfile\n+import textwrap\n+import unittest\n+from pathlib import Path\n+\n+WORKFLOWS = Path(__file__).resolve().parents[2] / \".github/workflows\"\n+SOURCE = (WORKFLOWS / \"frontend.yml\").read_text()\n+SCRIPT = textwrap.dedent(SOURCE.split(\"          script: |\\n\")[-1])\n+RUNNER = r\"\"\"\n+const {script, stale, bot} = JSON.parse(require(\"node:fs\").readFileSync(0, \"utf8\"));\n+const marker = \"<!-- ci-coverage-report -->\";\n+const output = data => process.stdout.write(JSON.stringify(data));\n+const pr = {number: 2, head: {sha: \"tested\"}};\n+const context = {payload:{pull_request:pr}, issue:{number:2}, repo:{}};\n+const github = {\n+  paginate: async () => [{body:marker, user:{login:\"human\"}, id:4},\n+    ...(bot ? [{body:marker, user:{login:\"github-actions[bot]\"},id:5}] : [])],\n+  rest: {pulls:{get: async () => ({data:{state:\"open\", head:{sha:stale?\"new\":\"tested\"}}})},\n+    issues:{createComment:output, updateComment:output}}\n+};\n+const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;\n+new AsyncFunction(\"github\",\"context\",\"require\",script)(github,context,require);\n+\"\"\"\n+\n+\n+@unittest.skipUnless(shutil.which(\"node\"), \"Node.js が必要\")\n+class FrontendReport(unittest.TestCase):\n+    def execute(self, stale=False, bot=False):\n+        with tempfile.TemporaryDirectory() as work:\n+            folder = Path(work) / \"report\"\n+            (folder / \"coverage\").mkdir(parents=True)\n+            total = {key: {\"pct\": 80} for key in (\"lines\", \"branches\", \"functions\", \"statements\")}\n+            summary = {\"total\": total, \"ok.ts\": total, \"low.ts\": {\"lines\": {\"pct\": 79}}}\n+            (folder / \"coverage/coverage-summary.json\").write_text(json.dumps(summary))\n+            suites = [dict(name=f\"f{i}\", startTime=1, endTime=i+1,\n+                           assertionResults=[dict(fullName=f\"check|{i}\", duration=i)]) for i in range(12)]\n+            (folder / \"vitest-results.json\").write_text(json.dumps(dict(\n+                numPassedTests=12, numTotalTests=12, testResults=suites)))\n+            data = json.dumps(dict(script=SCRIPT, stale=stale, bot=bot))\n+            return subprocess.check_output([\"node\", \"-e\", RUNNER], cwd=work, input=data, text=True)\n+\n+    def test_ranking_and_threshold(self):\n+        created = json.loads(self.execute())\n+        self.assertEqual(created[\"issue_number\"], 2)\n+        body = created[\"body\"]\n+        self.assertIn(\"low.ts\", body)\n+        self.assertNotIn(\"ok.ts\", body)\n+        self.assertIn(\"12件成功\", body)\n+        self.assertIn(\"tested\", body)\n+        files, tests = body.split(\"<details>\")\n+        self.assertLess(files.index(\"f11\"), files.index(\"f10\"))\n+        self.assertNotIn(\"f6\", files)\n+        self.assertIn(\"check 2`\", tests)\n+        self.assertNotIn(\"check 1`\", tests)\n+\n+    def test_only_update_own_comment_on_current_revision(self):\n+        self.assertEqual(json.loads(self.execute(bot=True))[\"comment_id\"], 5)\n+        self.assertEqual(self.execute(stale=True), \"\")\n+\n+    def test_pr_map_uses_default_branch(self):\n+        source = (WORKFLOWS / \"pr-explain.yml\").read_text()\n+        self.assertIn(\"  pull_request:\", source)\n+        self.assertIn(\"ref: $\" + \"{{ github.event.repository.default_branch }}\", source)\n+        self.assertIn(\"head.repo.full_name == github.repository\", source)\n+        self.assertIn(\"data.head.sha === pr.head.sha\", source)\n+        self.assertIn(\"steps.latest.outputs.ready\", source)",
+          "patchLines": 71,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "5f08684bbd0728833bc48f233401255c7d36a361",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-29T16:08:57+09:00",
+      "subject": "📝 [Doc]: #824 公開方法ごとの導入確認を明記する",
+      "body": "- 地図の生成とPagesの公開確認を区別する\n\n背景:\n生成成功だけでは公開を判断できない。\n\n採用理由:\n公開版の確認先を手順に含める。\n\n影響とトレードオフ:\n既定ブランチへの導入後に動作確認が必要になる。",
+      "files": [
+        {
+          "path": "docs/development/pr-explain.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 1,
+          "patch": "@@ -140,6 +140,13 @@ JSONの取得が必要なので `file://` では開かない。`--explain` を\n \n ## 公開する\n \n+地図は `pull_request` で生成し、既定ブランチに導入済みのスクリプトと画面を使う。\n+生成中に head・比較先のブランチ名・開閉状態が変わった場合は、公開直前の再確認で処理を止める。\n+比較先を変えたときも再生成する。未マージのテンプレート変更はローカル生成で確認する。\n+ブランチ公開では `PR Explain Deploy` が生成成功後に gh-pages のビルドを要求する。\n+この分岐の確認は既定ブランチへの導入後に行う。ビルド要求の受理と公開成功は別々に確認する。\n+`PR Explain Comment` が成功した公開版の地図を読み、現在の PR と一致する場合だけ案内する。\n+\n PRの `PR Explain` が成功して地図が配置された後、検証した解説を公開する。\n \n ```bash\n@@ -172,7 +179,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s harness/tests -p 'test\n   テストの動的生成、別名import、マクロ展開、条件付きコンパイル、同名宣言の区別、実行件数や合否は判定しない。\n - TypeScriptの相対importを一意に解決できた場合と、Python import・明示されたパスを依存として扱う。\n   TypeScriptのaliasやRustの `use` の名前解決は行わない。不明な関係は確認して `messages` に書く。\n-- 同一リポジトリのPRだけを対象とし、forkとDependabotは公開しない。`pull_request_target` はbase SHAだけをcheckoutする。\n+- 同一リポジトリのPRだけを対象とし、forkとDependabotは公開しない。既定ブランチだけをcheckoutする。\n   headはGit objectとして読むだけで、headのスクリプト・hook・アプリ・テストを実行しない。\n - 公開器は対象PRの3ファイルだけを更新し、他のPR・既存コンテンツを保持する。デプロイはサイト全体で直列化する。\n - JSONはデータとして描画し、固定テンプレートのスクリプト1本だけをCSPハッシュで許可する。外部JS・外部フォントは使わない。",
+          "patchLines": 23,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": ".oxlintrc.json",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "biome.json",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "package.json",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "pnpm-lock.yaml",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "pnpm-workspace.yaml",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/frontend.yml",
+      "to": "vitest.config.ts",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/pr-explain-check.yml",
+      "to": ".github/workflows/frontend.yml",
+      "status": "added"
+    },
+    {
+      "from": ".github/workflows/pr-explain.yml",
+      "to": ".github/pr-explain/templates/index.html",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/pr-explain.yml",
+      "to": ".github/scripts/build-pr-change-map.py",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/pr-explain.yml",
+      "to": ".github/scripts/pr-explain-pages.sh",
+      "status": "kept"
+    },
+    {
+      "from": "harness/tests/test_pr_change_map.py",
+      "to": ".github/workflows/pr-explain.yml",
+      "status": "kept"
+    },
+    {
+      "from": "harness/tests/test_pr_explain_comment.py",
+      "to": ".github/scripts/comment-pr-explain.cjs",
+      "status": "kept"
+    },
+    {
+      "from": "harness/tests/test_pr_explain_comment.py",
+      "to": ".github/workflows/pr-explain-comment.yml",
+      "status": "kept"
+    },
+    {
+      "from": "harness/tests/test_pr_explain_comment.py",
+      "to": ".github/workflows/pr-explain-deploy.yml",
+      "status": "kept"
+    },
+    {
+      "from": "harness/tests/test_pr_explain_comment.py",
+      "to": ".github/workflows/pr-explain.yml",
+      "status": "kept"
+    }
+  ]
+}
