@@ -1,0 +1,360 @@
+{
+  "version": 2,
+  "pr": 828,
+  "headBranch": "harness/823-explain-views",
+  "baseBranch": "harness/822-implementation-flow",
+  "mergeBase": "3d0eb54ecee5870baa7643b26553dc081ffad904",
+  "head": "ef425d5be6220b8d9a095aae5ea46cb0dd803af5",
+  "groups": [
+    {
+      "label": "仕様・設計",
+      "files": [
+        {
+          "path": "docs/development/pr-explain.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 18,
+          "deletions": 3,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "CI・開発支援",
+      "files": [
+        {
+          "path": ".github/pr-explain/templates/explain.json",
+          "changed": false
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 132,
+          "deletions": 6,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/scripts/build-pr-explain-cases.sh",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/scripts/build-pr-explain-local.py",
+          "changed": false
+        },
+        {
+          "path": ".github/scripts/build-pr-explain.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/scripts/check-pr-explain-template-cases.sh",
+          "changed": false
+        },
+        {
+          "path": ".github/scripts/lib/cases-report.sh",
+          "changed": false
+        },
+        {
+          "path": ".github/scripts/lib/embedded_regions.py",
+          "changed": false
+        },
+        {
+          "path": ".github/scripts/pr-explain-core-cases.sh",
+          "status": "M",
+          "oldPath": null,
+          "additions": 10,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/scripts/pr-explain-pages-cases.sh",
+          "changed": false
+        },
+        {
+          "path": ".github/scripts/pr-explain-pages.sh",
+          "changed": false
+        },
+        {
+          "path": ".github/workflows/pr-explain.yml",
+          "changed": false
+        },
+        {
+          "path": "harness/tests/fixtures/pr-explain.json",
+          "changed": false
+        },
+        {
+          "path": "harness/tests/test_pr_explain.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "harness/tests/test_pr_story.py",
+          "changed": false
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "harness/tests/test_pr_explain.py",
+        "name": "test_renderer_core_matches_validator_and_all_nine_screens"
+      }
+    ],
+    "removed": [
+      {
+        "file": "harness/tests/test_pr_explain.py",
+        "name": "test_renderer_core_matches_validator_and_all_five_screens"
+      }
+    ],
+    "files": [
+      "harness/tests/test_pr_explain.py"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "7aeea470eaf50c2caffad30b4d90b83887db7312",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-29T16:08:22+09:00",
+      "subject": "✨ [New Feature]: #823 PR解説に仕様とテストなど4画面を追加",
+      "body": "- 前後比較、流れ図、選択式クイズを含む9画面を提供する\n\n背景:\nテストの前提と期待値を仕様ごとに追いにくかった。\n\n採用理由:\n既存の地図を再利用し、クイズだけを任意入力にする。\n\n影響とトレードオフ:\n依存の比較範囲は地図が検出できた参照に限られる。",
+      "files": [
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 132,
+          "deletions": 6,
+          "patch": "@@ -2,7 +2,7 @@\n <html lang=\"ja\">\n <head>\n <meta charset=\"utf-8\">\n-<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'sha256-AeWd3vTxXm3Rub6rtWodh+e4emc9Mg7BG4E3ciWpZPM='; style-src 'unsafe-inline'; font-src 'none'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'\">\n+<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'sha256-9GREo1q9NJOGUKJo/+vqmxkVFFygGJFR8SEqbITomqw='; style-src 'unsafe-inline'; font-src 'none'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'\">\n <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n <title>PR 解説</title>\n <style>\n@@ -783,6 +783,24 @@ button.change-item:hover { background: var(--track); }\n   /* 上に残るタブの高さと、節の上の余白を文字サイズに合わせて確保する。 */\n   .screen[data-screen=\"primer\"] .topic { scroll-margin-top: calc(64px * var(--text-scale)); }\n }\n+.lesson { overflow: auto; min-height: 0; min-width: 0; color: var(--ink); }\n+.lesson-body { margin: auto; max-width: 60rem; padding: 1rem clamp(12px, 4vw, 44px) 3rem; line-height: 1.65; overflow-wrap: anywhere; }\n+.lesson-card { margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; }\n+.lesson-card h3, .lesson-card p { margin: 0 0 .6rem; }\n+.lesson-card button { font-size: .9rem; cursor: pointer; padding: .55rem .9rem; border: 1px solid var(--line); border-radius: 8px; margin: .5rem; background: var(--panel); color: var(--accent); overflow-wrap: anywhere; max-width: 95%; }\n+.lesson-card button:disabled { opacity: .45; }\n+.lesson-card button:is(:hover:enabled,[aria-pressed=true]) { background: var(--accent); color: white; }\n+.lesson-card dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .55rem 1rem; }\n+.lesson-card dt { color: var(--accent); font-weight: 600; }\n+.lesson-card dd { margin: 0; }\n+.lesson-pair { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: .7rem; }\n+.lesson-pair div, .lesson-card li { padding: .8rem; background: var(--bg); border-radius: 8px; }\n+.lesson-pair .missing-side { border: 1px dashed var(--ink-3); color: var(--ink-2); }\n+.lesson-card ol { list-style: none; padding: 0; }\n+.lesson-card li { border-left: 4px solid var(--line); }\n+.lesson-card li.current { border-color: var(--accent); background: var(--chip); }\n+.lesson-card li + li { margin-top: 2rem; position: relative; }\n+.lesson-card li + li::before { content: \"↓\"; position: absolute; top: -2rem; color: var(--accent); }\n </style>\n </head>\n <body>\n@@ -1443,7 +1461,7 @@ button.change-item:hover { background: var(--track); }\n     },\n   });\n \n-  const Screens = Object.freeze({ Map: \"map\", Story: \"story\", Test: \"test\", Impact: \"impact\", Primer: \"primer\" });\n+  const Screens = Object.freeze({ Map: \"map\", Story: \"story\", Test: \"test\", Impact: \"impact\", Primer: \"primer\", Spec: \"spec\", Compare: \"compare\", Trace: \"trace\", Quiz: \"quiz\" });\n   const isScreen = (value) => Object.values(Screens).includes(value);\n \n   /** どの画面を開くか。 */\n@@ -2066,6 +2084,10 @@ button.change-item:hover { background: var(--track); }\n       const hasOverview = isRecord(overview) && Array.isArray(overview.before) && Array.isArray(overview.after);\n       if (typeof explain.sha !== \"string\") return \"sha\";\n       if (!hasOverview) return \"overview\";\n+      const validQuestion = (q) => isRecord(q) && isString(q.question) && isString(q.why)\n+        && isStringList(q.choices) && q.choices.length >= 2 && q.choices.includes(q.answer)\n+        && new Set(q.choices).size === q.choices.length;\n+      if (explain.quiz !== undefined && !(Array.isArray(explain.quiz) && explain.quiz.every(validQuestion))) return \"quiz\";\n       const broken = ExplainListKeys.find((key) => isBrokenList(explain[key]));\n       return broken === undefined ? ExplainShape.problemOf(explain) : broken;\n     };\n@@ -2249,7 +2271,7 @@ button.change-item:hover { background: var(--track); }\n     });\n \n     /**\n-     * 地図と解説を合わせる。解説が無い・使えないときも、地図だけで 5 画面の材料を作る。\n+     * 地図と解説を合わせる。解説が無い・使えないときも、地図だけで 9 画面の材料を作る。\n      * @param map change-map.json の中身(`isReadableMap` が真のもの)\n      * @param source 解説の読み込み結果(`readingOf` の source と同じ)\n      * @returns 画面が使う材料。解説の状態は `reading`(`explained` / `missing` と理由)と `freshness` に出る。\n@@ -2927,7 +2949,7 @@ button.change-item:hover { background: var(--track); }\n     ]);\n   };\n \n-  const ScreenLabels = { map: \"構造マップ\", story: \"変更の経緯\", test: \"テスト\", impact: \"振る舞い\", primer: \"技術の手引き\" };\n+  const ScreenLabels = { map: \"構造マップ\", story: \"変更の経緯\", test: \"テスト\", impact: \"振る舞い\", primer: \"技術の手引き\", spec: \"仕様とテスト\", compare: \"構成の前後\", trace: \"流れ図\", quiz: \"クイズ\" };\n   const ScreenStoreKey = \"prExplain.screen\";\n \n   /** 画面ごとのパネルの既定の幅。左はどの画面にもあり、右は構造マップ・テスト・振る舞い・技術の手引きにある(変更の経緯には無い)。 */\n@@ -6153,7 +6175,110 @@ button.change-item:hover { background: var(--track); }\n     return { ...screenParts, tablist: el(\"div\", { class: \"primer-tablist\", role: \"tablist\", \"aria-label\": \"技術の種類\" }, tabButtons) };\n   };\n \n-  const ScreenBuilders = { map: MapScreen, story: StoryScreen, test: TestScreen, impact: ImpactScreen, primer: PrimerScreen };\n+const heading = (text) => el(\"h3\", { text });\n+  const lineOf = (text) => el(\"p\", { text });\n+  const cardOf = (...parts) => el(\"article\", { class: \"lesson-card\" }, parts);\n+  const actionOf = (text, run) => pressable(\"button\", { text }, [], run);\n+  const lesson = (screen, intro, cards, empty) => {\n+    const body = el(\"div\", { class: \"lesson-body\" }, [\n+      el(\"h2\", { text: ScreenLabels[screen] }), lineOf(intro),\n+      ...(cards.length ? cards : [cardOf(lineOf(empty))]),\n+    ]);\n+    return { lesson: el(\"div\", { class: \"lesson\" }, [body]), controls: [], summary: [] };\n+  };\n+\n+  const SpecScreen = ({ tests }, go) => {\n+    const cards = tests.map(({ test, suite, file, name, status }) => {\n+      if (!test) return cardOf(heading(status === \"removed\" ? \"削除\" : \"追加 · 説明未記入\"), lineOf(file), lineOf(name));\n+      const fields = [[\"前提\", test.given], [\"操作\", test.when], [\"期待\", test.then], [\"理由\", test.why]];\n+      return cardOf(heading(suite?.label ?? name), lineOf(name),\n+        el(\"dl\", {}, fields.flatMap(([text, value]) => [el(\"dt\", { text }), el(\"dd\", { text: value })])),\n+        actionOf(status === \"todo\" ? \"未実装のテストを見る\" : \"テストの詳細を見る\", () => go.toTest(test.id)));\n+    });\n+    return lesson(\"spec\", \"同じ仕様でも入力や順序が変わると、何を期待するかを読み比べます。\", cards, \"対象テストはありません。\");\n+  };\n+\n+  const CompareScreen = ({ entries, entryAt, dependencies, map }) => {\n+    const original = (path) => entryAt.get(path)?.oldPath ?? path;\n+    const pair = (before, after, label) => cardOf(heading(label),\n+      el(\"div\", { class: \"lesson-pair\" }, [before, after].map((text, i) =>\n+        el(\"div\", { class: text === null ? \"missing-side\" : \"\" }, [\n+          el(\"strong\", { text: i ? \"変更後\" : \"変更前\" }), lineOf(text ?? \"該当なし\"),\n+        ]))));\n+    const files = entries.filter((f) => f.changed).map((f) =>\n+      pair(f.status === \"A\" ? null : original(f.path), f.status === \"D\" ? null : f.path,\n+        (f.conceptName ?? f.layer) + \"  +\" + f.additions + \" / −\" + f.deletions));\n+    const links = dependencies.map(({ from, to, status }) =>\n+      pair(status === \"added\" ? null : original(from) + \" → \" + original(to),\n+        status === \"removed\" ? null : from + \" → \" + to, \"参照元 → 参照先\"));\n+    return lesson(\"compare\", map.mergeBase.slice(0, 7) + \" → \" + map.head.slice(0, 7) +\n+      \"　変更ファイルと検出できた依存を比較します。\", [...files, ...links], \"構成の差分はありません。\");\n+  };\n+\n+  const TraceScreen = ({ lookup }, go) => {\n+    const nameOf = (path) => lookup.conceptNames.get(path) ?? path;\n+    const cards = [...lookup.flows.values()].map((flow) => {\n+      const steps = (Array.isArray(flow.steps) ? flow.steps : []).map((id, i) => {\n+        const msg = lookup.messages.get(id);\n+        if (!msg) return lineOf(\"対応するやりとりがありません\");\n+        return el(\"li\", {}, [\n+          el(\"strong\", { text: (i + 1) + \"　\" + msg.name }),\n+          lineOf(nameOf(msg.from) + \" → \" + nameOf(msg.to)),\n+          el(\"code\", { text: msg.code }),\n+          ...[msg.payload, msg.returns].flatMap((v, j) => v ? [lineOf((j ? \"返す値　\" : \"渡す値　\") + v)] : []),\n+        ]);\n+      });\n+      let current = 0;\n+      const show = (index) => {\n+        current = index;\n+        steps.forEach((step, i) => step.classList.toggle(\"current\", current === i));\n+        back.disabled = current === 0;\n+        next.disabled = current >= steps.length - 1;\n+        count.textContent = steps.length ? (current + 1) + \" / \" + steps.length : \"手順未記入\";\n+      };\n+      const back = actionOf(\"前へ\", () => show(current - 1));\n+      const next = actionOf(\"次へ\", () => show(current + 1));\n+      const count = el(\"span\", { role: \"status\" });\n+      show(0);\n+      return cardOf(heading(flow.label), back, count, next, el(\"ol\", {}, steps),\n+        actionOf(\"構造マップで見る\", () => go.toFlow(flow.id)));\n+    });\n+    return lesson(\"trace\", \"入力がどこを通り、何を返すかを順に追います。\", cards, \"処理の流れは未記入です。\");\n+  };\n+\n+  const QuizScreen = ({ explain }) => {\n+    const questions = explain?.quiz ?? [];\n+    const answers = new Map();\n+    const score = el(\"strong\", { role: \"status\" });\n+    const reset = [];\n+    const total = () => {\n+      score.textContent = \"正解 \" + [...answers.values()].filter(Boolean).length + \" / \" + questions.length;\n+    };\n+    const cards = questions.map((q, i) => {\n+      const feedback = el(\"p\", { role: \"status\" });\n+      const buttons = q.choices.map((choice) => actionOf(choice, () => {\n+        const correct = q.answer === choice;\n+        answers.set(i, correct);\n+        buttons.forEach((button) => button.setAttribute(\"aria-pressed\", String(button.textContent === choice)));\n+        feedback.textContent = (correct ? \"正解。 \" : \"不正解。正解は「\" + q.answer + \"」。 \") + q.why;\n+        total();\n+      }));\n+      reset.push(() => {\n+        buttons.forEach((b) => b.setAttribute(\"aria-pressed\", \"false\"));\n+        feedback.textContent = \"\";\n+      });\n+      return cardOf(heading((i + 1) + \". \" + q.question), ...buttons, feedback);\n+    });\n+    total();\n+    if (cards.length) cards.unshift(cardOf(score, actionOf(\"答えを消す\", () => {\n+      answers.clear();\n+      reset.forEach((clear) => clear());\n+      total();\n+    })));\n+    return lesson(\"quiz\", \"答えを選ぶと、判断の根拠が表示されます。\", cards, \"この解説にはまだ問題がありません。\");\n+  };\n+\n+  const ScreenBuilders = { map: MapScreen, story: StoryScreen, test: TestScreen, impact: ImpactScreen, primer: PrimerScreen, spec: SpecScreen, compare: CompareScreen, trace: TraceScreen, quiz: QuizScreen };\n \n   /** 解説が使えない理由を帯の 1 行にする。 */\n   const missingTextOf = (reason) => {\n@@ -6210,7 +6335,7 @@ button.change-item:hover { background: var(--track); }\n     );\n   };\n \n-  /** ヘッダ・帯・5 画面を組み、画面を切り替える。 */\n+  /** ヘッダ・帯・9 画面を組み、画面を切り替える。 */\n   const Frame = Object.freeze({\n     mount: (root, explained) => {\n       const pr = explained.map.pr;\n@@ -6252,6 +6377,7 @@ button.change-item:hover { background: var(--track); }\n       const branch = el(\"span\", { class: \"branch\" }, [explained.map.headBranch, el(\"span\", { class: \"arrow\", text: \"→\" }), explained.map.baseBranch]);\n       const sections = Object.values(Screens).map((screen) => {\n         const parts = built[screen];\n+        if (parts.lesson) return el(\"section\", { class: \"screen\", \"data-screen\": screen, \"aria-label\": ScreenLabels[screen] }, [parts.lesson]);\n         const tablist = parts.tablist === null ? [] : [parts.tablist];\n         const grid = el(\"section\", { class: \"screen\", \"data-screen\": screen, \"aria-label\": ScreenLabels[screen] }, [...tablist, parts.left, parts.main, ...(parts.right === null ? [] : [parts.right])]);\n         PanelResizer.attach({ screen, grid, panels: parts.right === null ? { left: parts.left } : { left: parts.left, right: parts.right } });",
+          "patchLines": 201,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": "<style>",
+              "new": "<style>"
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            }
+          ]
+        },
+        {
+          "path": ".github/scripts/build-pr-explain-cases.sh",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 0,
+          "patch": "@@ -129,6 +129,9 @@ verdict() {\n cases=\"$(cat <<'CASES'\n pass|-|sample|見本(Target の 5 つの kind をすべて使う)は通る|assert sorted(h[\"go\"][\"kind\"] for h in d[\"overview\"][\"highlights\"]) == [\"feature\", \"file\", \"flow\", \"layer\", \"message\"]\n pass|-|minimal|必須のキーだけの解説は通る|\n+pass|-|minimal|二択の問題|d[\"quiz\"]=[dict(question=\"方式は？\",choices=[\"JPEG\",\"PNG\"],answer=\"JPEG\",why=\"末尾がJPEG\")]\n+deny|shape|minimal|選択肢にない答え|d[\"quiz\"]=[dict(question=\"方式は？\",choices=[\"JPEG\",\"PNG\"],answer=\"BMP\",why=\"理由\")]\n+deny|shape|minimal|重複した選択肢|d[\"quiz\"]=[dict(question=\"方式は？\",choices=[\"JPEG\",\"JPEG\"],answer=\"JPEG\",why=\"理由\")]\n pass|-|sample|地図にしか無いもの(commitStory の sha・Note のパスと行・Target の layer / file・LayerRole・concept)は落とさない|d[\"commitStories\"][0][\"sha\"] = \"e\" * 40; d[\"tests\"][0][\"commit\"] = \"e\" * 40; d[\"commitStories\"][0][\"notes\"][0].update(path=\"no/such.ts\", start=900, end=901); d[\"overview\"][\"highlights\"][1][\"go\"][\"layer\"] = \"地図に無い層\"; d[\"overview\"][\"highlights\"][2][\"go\"][\"path\"] = \"no/such\"; d[\"layerRoles\"][0][\"layer\"] = \"地図に無い層\"; d[\"concepts\"].append({\"path\": \"no/such.ts\", \"name\": \"無い\", \"role\": \"地図に無い\"})\n deny|shape|sample|JSON として読めない|raw = \"{\"\n deny|shape|sample|version が 1 でない|d[\"version\"] = 2",
+          "patchLines": 10,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        },
+        {
+          "path": ".github/scripts/build-pr-explain.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 0,
+          "patch": "@@ -271,10 +271,17 @@ Shapes: dict[str, dict[str, Field]] = {\n         \"commitStories\": may(Many(Shape(\"CommitStory\"))),\n         \"suites\": may(Many(Shape(\"Suite\"))),\n         \"tests\": may(Many(Shape(\"Test\"))),\n+        \"quiz\": may(Many(Shape(\"Question\"))),\n         \"impact\": may(Shape(\"Impact\")),\n         \"primers\": may(Many(Variant(\"Primer\"))),\n         \"terms\": may(Many(Shape(\"Term\"))),\n     },\n+    \"Question\": {\n+        \"question\": need(Text),\n+        \"choices\": need(Many(Text, least=2, distinct=True)),\n+        \"answer\": need(Text),\n+        \"why\": need(Text),\n+    },\n     \"Overview\": {\n         \"title\": need(Text),\n         \"lead\": need(Text),\n@@ -511,6 +518,7 @@ def same_sides_problem(value: dict) -> str | None:\n \n # キーごとの形が合ったオブジェクトに、キーをまたいで当てる規則。\n CrossChecks: dict[str, tuple[Callable[[dict], str | None], ...]] = {\n+    \"Question\": (lambda q: None if q[\"answer\"] in q[\"choices\"] else \"正解が選択肢にありません\",),\n     \"Note\": (span_problem,),\n     \"Excerpt\": (span_problem, excerpt_length_problem, emphasis_problem),\n     \"LineRange\": (span_problem,),",
+          "patchLines": 26,
+          "truncated": false
+        },
+        {
+          "path": ".github/scripts/pr-explain-core-cases.sh",
+          "status": "M",
+          "oldPath": null,
+          "additions": 10,
+          "deletions": 0,
+          "patch": "@@ -830,6 +830,16 @@ const cases = [\n     actual: () => ScreenChoice.choose({ hash: \"#impact\", saved: \"test\" }),\n     expected: \"impact\",\n   },\n+  {\n+    label: \"追加4画面は直接開ける\",\n+    actual: () => [\"spec\", \"compare\", \"trace\", \"quiz\"].map((id) => ScreenChoice.choose({hash: \"#\" + id, saved: \"test\"})),\n+    expected: [\"spec\", \"compare\", \"trace\", \"quiz\"],\n+  },\n+  {\n+    label: \"壊れたクイズは描画前に区別する\",\n+    actual: () => explained(mapOf(), explainOf({ quiz: [{}] })).reading.reason,\n+    expected: {kind:\"shape\", key:\"quiz\"},\n+  },\n   {\n     label: \"ハッシュが #primer なら、保存値(テスト)より技術の手引きを優先する\",\n     actual: () => ScreenChoice.choose({ hash: \"#primer\", saved: \"test\" }),",
+          "patchLines": 17,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": "results=\"$(node - \"$template\" \"$checker\" \"$work/embeddings.json\" <<'JS'",
+              "new": "results=\"$(node - \"$template\" \"$checker\" \"$work/embeddings.json\" <<'JS'"
+            }
+          ]
+        },
+        {
+          "path": "harness/tests/test_pr_explain.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -36,7 +36,7 @@ class PrExplainRegressionCases(unittest.TestCase):\n         self.check_cases(\"check-pr-explain-template-cases.sh\")\n \n     @unittest.skipUnless(shutil.which(\"node\"), \"Node.js がないため renderer core は未実施\")\n-    def test_renderer_core_matches_validator_and_all_five_screens(self):\n+    def test_renderer_core_matches_validator_and_all_nine_screens(self):\n         self.check_cases(\"pr-explain-core-cases.sh\")\n \n     def test_bare_remote_publish_update_delete_preserves_other_prs_and_retries(self):",
+          "patchLines": 9,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "ef425d5be6220b8d9a095aae5ea46cb0dd803af5",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-29T16:08:29+09:00",
+      "subject": "📝 [Doc]: #823 追加画面のデータと操作例を示す",
+      "body": "- 旧形式とクイズ付きの確認方法を明記する\n\n背景:\n追加するJSONと自動生成されるデータを区別したい。\n\n採用理由:\n画像の例で選択肢と正解の関係を示す。\n\n影響とトレードオフ:\n既存データの書き換えは不要。",
+      "files": [
+        {
+          "path": "docs/development/pr-explain.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 18,
+          "deletions": 3,
+          "patch": "@@ -9,7 +9,7 @@ seasoning-management-iOS の仕組みを移植し、pdfmod の TypeScript / Reac\n | --- | --- | --- |\n | `change-map.json` | `PR Explain` Actions | 変更ファイル、コミット差分、テスト宣言名の増減、解決できる依存 |\n | `explain.json` | 実装担当のセッション | 目的、設計判断、前後の振る舞い、テストの意図、技術の解説 |\n-| `index.html` | 検証済み固定テンプレート | 2つのJSONを構造・経緯・テスト・振る舞い・技術の5画面へ表示 |\n+| `index.html` | 検証済み固定テンプレート | 2つのJSONを構造・経緯・テスト・仕様とテスト・振る舞い・技術・構成の前後・流れ図・クイズの9画面へ表示 |\n \n Actions は LLM を呼ばない。APIキーも不要。文章がない場合は未記入と表示し、差分から理由を推測しない。\n 文字サイズの調整、図の拡大・縮小、TypeScript / Rust のコード色分けを備える。\n@@ -117,12 +117,27 @@ python3 .github/scripts/build-pr-explain-local.py \\\n python3 -m http.server 8000 --directory /tmp/pdfmod-pr-123\n ```\n \n-`http://localhost:8000/#map` を開き、`#story` / `#test` / `#impact` / `#primer` も確認する。\n+`http://localhost:8000/#map` を開き、`#story` / `#test` / `#impact` / `#primer` と次の4画面も確認する。\n `#story` では概要だけで済ませず、コミットを1つずつ選び、全変更ファイルの注釈と対応行の強調表示を確認する。\n `#primer` では、初心者向けの構文解説から短い例を経て、差分の該当行までたどれることを確認する。\n JSONの取得が必要なので `file://` では開かない。`--explain` を省くと地図のみを作り、以前の解説は出力先から消す。\n 検査に失敗した場合、既存の出力は更新しない。\n \n+### 仕様・構成・流れ・理解の確認\n+\n+- `#spec` は `suites` ごとの仕様名と各 `tests` の前提・操作・期待・理由を並べる。「テストの詳細を見る」で対応するコードを確認する。解説のない追加・削除は宣言名を表示する。\n+- `#compare` はファイルの追加・削除・改名と、地図で検出できた依存を変更前と変更後で比較する。破線はその版にない項目。検出外の呼び出しは流れ図で補う。\n+- `#trace` は `flows[].steps` の順に `messages` の送信元・受信先・コード・入出力を示す。「次へ」で順序を確認し構造マップに移動する。\n+- `#quiz` は任意の `quiz` 配列を読む。選択肢は異なる2個以上、正解はそのうち1つにする。誤答、再回答、リセットを試す。回答はページを離れると消える。\n+\n+例えば最終段の画像を扱う変更では、次の配列を解説のトップレベルに加える。\n+\n+```json\n+{\"quiz\":[{\"question\":\"最終段がJPEGなら何を返す？\",\"choices\":[\"符号列\",\"展開済みの画素\"],\"answer\":\"符号列\",\"why\":\"前段だけを展開し、画像の変換は利用側に委ねるため。\"}]}\n+```\n+\n+過去の解説に追加項目は不要。地図のみの場合と解説ありの場合の両方で、狭い画面でも操作できることを確認する。\n+\n ## 公開する\n \n PRの `PR Explain` が成功して地図が配置された後、検証した解説を公開する。\n@@ -149,7 +164,7 @@ GitHub Actions方式では、`gh-pages` へのpushで `PR Explain Deploy` が起\n PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s harness/tests -p 'test_pr*.py' -v\n ```\n \n-`PR Explain Check` で同じ検査を行う。実Git差分、改名、抜粋と参照の検証、CSP、5画面の描画ロジック、\n+`PR Explain Check` で同じ検査を行う。実Git差分、改名、抜粋と参照の検証、CSP、9画面の描画ロジック、\n ローカルbare remoteへの配置・削除・競合時の再試行、公開後コメントを検査する。Node.jsがなければ描画・コメント検査はskipする。\n 行注釈の検査は実Git差分で追加・削除・離れた変更箇所・古い解説を確認し、説明漏れが既存のローカル出力や公開物を上書きしないことも検査する。\n ",
+          "patchLines": 47,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": ".github/pr-explain/templates/index.html",
+      "to": ".github/pr-explain/templates/explain.json",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/build-pr-explain-cases.sh",
+      "to": ".github/scripts/build-pr-explain.py",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/build-pr-explain-cases.sh",
+      "to": ".github/scripts/lib/cases-report.sh",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/build-pr-explain-cases.sh",
+      "to": "harness/tests/fixtures/pr-explain.json",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/build-pr-explain-local.py",
+      "to": ".github/pr-explain/templates/index.html",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/build-pr-explain-local.py",
+      "to": ".github/scripts/build-pr-explain.py",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/build-pr-explain.py",
+      "to": ".github/scripts/lib/embedded_regions.py",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/check-pr-explain-template-cases.sh",
+      "to": ".github/pr-explain/templates/index.html",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/pr-explain-core-cases.sh",
+      "to": ".github/pr-explain/templates/index.html",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/pr-explain-core-cases.sh",
+      "to": ".github/scripts/build-pr-explain-cases.sh",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/pr-explain-core-cases.sh",
+      "to": ".github/scripts/build-pr-explain.py",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/pr-explain-core-cases.sh",
+      "to": ".github/scripts/check-pr-explain-template-cases.sh",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/pr-explain-core-cases.sh",
+      "to": ".github/scripts/lib/cases-report.sh",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/pr-explain-pages-cases.sh",
+      "to": ".github/pr-explain/templates/index.html",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/pr-explain-pages-cases.sh",
+      "to": ".github/scripts/build-pr-explain.py",
+      "status": "kept"
+    },
+    {
+      "from": ".github/scripts/pr-explain-pages.sh",
+      "to": ".github/scripts/build-pr-explain.py",
+      "status": "kept"
+    },
+    {
+      "from": ".github/workflows/pr-explain.yml",
+      "to": ".github/pr-explain/templates/index.html",
+      "status": "kept"
+    },
+    {
+      "from": "harness/tests/test_pr_explain.py",
+      "to": ".github/scripts/build-pr-explain-local.py",
+      "status": "kept"
+    },
+    {
+      "from": "harness/tests/test_pr_story.py",
+      "to": "harness/tests/test_pr_explain.py",
+      "status": "kept"
+    }
+  ]
+}

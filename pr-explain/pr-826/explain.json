@@ -1,0 +1,245 @@
+{
+  "version": 1,
+  "pr": 826,
+  "sha": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
+  "issue": 821,
+  "overview": {
+    "title": "なぜその案を選んだのか",
+    "lead": "画像の符号列を通常の展開結果と区別する判断を例に、コミットからレビューの問いまでを追います。",
+    "before": [
+      {
+        "text": "変更理由が個々のコミットに散らばり、比較した案を探す手間がありました。"
+      }
+    ],
+    "after": [
+      {
+        "text": "変更理由と検証結果を一つの書式で読み、設計上の懸念からレビューを始められます。"
+      }
+    ]
+  },
+  "impact": {
+    "title": "なぜその案を選んだのか",
+    "lead": "画像の符号列を通常の展開結果と区別する判断を例に、コミットからレビューの問いまでを追います。",
+    "changed": {
+      "before": [
+        {
+          "text": "変更理由が個々のコミットに散らばり、比較した案を探す手間がありました。"
+        }
+      ],
+      "after": [
+        {
+          "text": "変更理由と検証結果を一つの書式で読み、設計上の懸念からレビューを始められます。"
+        }
+      ]
+    }
+  },
+  "primers": [
+    {
+      "id": "guide0",
+      "kind": "language",
+      "category": "構文の読み方",
+      "label": "YAML の引用符",
+      "gist": "設定の先頭にある名前と説明を読み分けます。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "コロンの後に空白があると、左が項目名、右が値という意味になります。説明文の中に同じ並びを含めるには、値全体を引用符で囲みます。"
+        },
+        {
+          "kind": "declaration",
+          "code": "description: \"例: 画像の扱い\""
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": ".agents/skills/commit/SKILL.md",
+            "start": 1,
+            "end": 4,
+            "text": "---\nname: commit\ndescription: \"pdfmodでgit commitするときのメッセージ形式と分割の規則。絵文字+タグ形式に統一し、Conventional Commits（feat(core): など）は使わない。コミットを作る前に必ず読む。レビュー指摘を直すコミットは本文の意思決定記録を省いてよい。\"\n---"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": ".agents/skills/commit/SKILL.md",
+          "lineRange": {
+            "start": 1,
+            "end": 4
+          },
+          "text": "設定の先頭にある名前と説明を読み分けます。"
+        }
+      ]
+    },
+    {
+      "id": "guide1",
+      "kind": "codebase",
+      "category": "設計と判断",
+      "label": "比較先と履歴",
+      "gist": "対象の変更だけを集めるには基準を決めます。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "親の作業を土台にする場合、親から分かれた後の決定だけを集めます。比較先を常に main にすると、親の判断まで今回のものに見えます。"
+        },
+        {
+          "kind": "declaration",
+          "code": "git log --reverse --format=%B origin/main..HEAD"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": ".agents/skills/pull-request/SKILL.md",
+            "start": 11,
+            "end": 15,
+            "text": "## 材料を揃える\n\n1. 通常は `main`、依存する PR では親ブランチを比較先にする。最新の比較先を取得し、対象 Issue の本文・計画・検証・却下案と差分を読む。\n2. `git log --reverse --format=%B \"origin/$base..HEAD\"` から背景・採用理由・影響・代替案を集める。`git diff \"origin/$base...HEAD\"` と照らして、後で撤回した案を採用案に混ぜない。\n3. タイトルは [コミット規則](../commit/SKILL.md) に従い、変更全体を表す。実装範囲と利用者への影響を先に書く。解説公開の経過や長いログは末尾で折り畳む。"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "lineRange": {
+            "start": 11,
+            "end": 15
+          },
+          "text": "対象の変更だけを集めるには基準を決めます。"
+        }
+      ]
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
+      "phase": "core",
+      "role": "PRの判断と検証を共通書式にする",
+      "why": "GitHubとエージェントが同じMarkdownを読むと項目のずれを防げる。",
+      "notes": [
+        {
+          "path": ".agents/skills/commit/SKILL.md",
+          "start": 3,
+          "end": 3,
+          "text": "説明文中のコロンと空白が YAML の区切りとして解釈されていたので、説明全体を引用符で囲む。コミットの書式自体は維持する。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "start": 1,
+          "end": 15,
+          "text": "比較先を決めてから履歴を読む。親の変更を二重に説明せず、この PR で採用した理由に絞れる。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "start": 16,
+          "end": 24,
+          "text": "コミットにある却下案を本文に引き継ぎ、PDF の仕様とライブラリ固有の選択を区別する。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "start": 25,
+          "end": 39,
+          "text": "自動テストと別入力での観測を分ける。公開前に親との差分量を測り、後で結果が変われば本文も直す。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pull_request_template.md",
+          "start": 1,
+          "end": 11,
+          "text": "最初に利用者が困っていた点と、維持される動作を明示する。読み手が差分を開く前に影響を判断できる。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pull_request_template.md",
+          "start": 12,
+          "end": 25,
+          "text": "採用理由だけでなく失うものと見送った範囲まで記す。処理順が変わる場合は図にする。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pull_request_template.md",
+          "start": 26,
+          "end": 44,
+          "text": "条件、入力、期待、実測と判定を並べる。見落としやすい境界は最後に確認方法を示す。",
+          "side": "new"
+        },
+        {
+          "path": "AGENTS.md",
+          "start": 38,
+          "end": 41,
+          "text": "共通の指示から作成手順と入力欄の両方へリンクする。画面からでも API からでも同じ項目に沿って書ける。",
+          "side": "new"
+        }
+      ]
+    }
+  ],
+  "tests": [],
+  "suites": [],
+  "concepts": [
+    {
+      "path": "AGENTS.md",
+      "name": "作業の入口",
+      "role": "共通の指示から作成手順と入力欄の両方へリンクする。画面からでも API からでも同じ項目に沿って書ける。"
+    },
+    {
+      "path": ".agents/skills/pull-request/SKILL.md",
+      "name": "本文の作成手順",
+      "role": "比較先を決めてから履歴を読む。親の変更を二重に説明せず、この PR で採用した理由に絞れる。"
+    },
+    {
+      "path": ".github/pull_request_template.md",
+      "name": "共通の記入欄",
+      "role": "最初に利用者が困っていた点と、維持される動作を明示する。読み手が差分を開く前に影響を判断できる。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m0",
+      "from": "AGENTS.md",
+      "to": ".agents/skills/pull-request/SKILL.md",
+      "name": "書き方を参照",
+      "kind": "cmd",
+      "via": "file",
+      "code": "作業者は比較先のブランチを決め、対象のコミットを集める。"
+    },
+    {
+      "id": "m1",
+      "from": ".agents/skills/pull-request/SKILL.md",
+      "to": ".github/pull_request_template.md",
+      "name": "判断材料を記入",
+      "kind": "cmd",
+      "via": "file",
+      "code": "背景、採用理由、代替案を一つの書式にまとめる。"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow",
+      "label": "なぜその案を選んだのか",
+      "steps": [
+        "m0",
+        "m1"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "question": "親の変更を二重に数えないため、積み上げた PR の比較先は？",
+      "answer": "直前の親ブランチ",
+      "choices": [
+        "直前の親ブランチ",
+        "常に main"
+      ],
+      "why": "親の上に追加した判断と差分が今回の範囲です。"
+    },
+    {
+      "question": "比較しなかった代替案はどう記載する？",
+      "answer": "作らず省く",
+      "choices": [
+        "仮の却下理由を補う",
+        "作らず省く"
+      ],
+      "why": "記録に残っている判断だけを伝えます。"
+    }
+  ]
+}

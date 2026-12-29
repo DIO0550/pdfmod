@@ -1,0 +1,119 @@
+{
+  "version": 2,
+  "pr": 826,
+  "headBranch": "harness/821-pr-template",
+  "baseBranch": "main",
+  "mergeBase": "a63d4f4a3ba72a099ed62d933b65d68dca5713f2",
+  "head": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
+  "groups": [
+    {
+      "label": "CI・開発支援",
+      "files": [
+        {
+          "path": ".agents/skills/commit/SKILL.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "status": "A",
+          "oldPath": null,
+          "additions": 39,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/pull_request_template.md",
+          "status": "A",
+          "oldPath": null,
+          "additions": 44,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/scripts/build-pr-change-map.py",
+          "changed": false
+        },
+        {
+          "path": "AGENTS.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [],
+    "removed": [],
+    "files": []
+  },
+  "commits": [
+    {
+      "sha": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-29T16:07:52+09:00",
+      "subject": "📝 [Doc]: #821 PRの判断と検証を共通書式にする",
+      "body": "- PR本文にコミットの根拠を引き継ぐ手順を追加する\n\n背景:\n既存のコミットに残した代替案がPRからは見えにくかった。\n\n採用理由:\nGitHubとエージェントが同じMarkdownを読むと項目のずれを防げる。\n\n影響とトレードオフ:\n記入項目が増えるため該当しない節は取り除く。",
+      "files": [
+        {
+          "path": ".agents/skills/commit/SKILL.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -1,6 +1,6 @@\n ---\n name: commit\n-description: pdfmodでgit commitするときのメッセージ形式と分割の規則。絵文字+タグ形式に統一し、Conventional Commits（feat(core): など）は使わない。コミットを作る前に必ず読む。レビュー指摘を直すコミットは本文の意思決定記録を省いてよい。\n+description: \"pdfmodでgit commitするときのメッセージ形式と分割の規則。絵文字+タグ形式に統一し、Conventional Commits（feat(core): など）は使わない。コミットを作る前に必ず読む。レビュー指摘を直すコミットは本文の意思決定記録を省いてよい。\"\n ---\n \n # コミット規則",
+          "patchLines": 8,
+          "truncated": false
+        },
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "status": "A",
+          "oldPath": null,
+          "additions": 39,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,39 @@\n+---\n+name: pull-request\n+description: pdfmod で PR を新規作成するとき、または変更に合わせて本文を更新するときに使う。Issue とコミットから設計判断と検証の根拠を引き継ぐ。\n+---\n+\n+# PR 本文を作る\n+\n+[GitHub のテンプレート](../../../.github/pull_request_template.md) を正本とする。\n+API 経由でも同じファイルを読み、記入例の文言、空欄、該当しない節、案内コメントを取り除く。\n+\n+## 材料を揃える\n+\n+1. 通常は `main`、依存する PR では親ブランチを比較先にする。最新の比較先を取得し、対象 Issue の本文・計画・検証・却下案と差分を読む。\n+2. `git log --reverse --format=%B \"origin/$base..HEAD\"` から背景・採用理由・影響・代替案を集める。`git diff \"origin/$base...HEAD\"` と照らして、後で撤回した案を採用案に混ぜない。\n+3. タイトルは [コミット規則](../commit/SKILL.md) に従い、変更全体を表す。実装範囲と利用者への影響を先に書く。解説公開の経過や長いログは末尾で折り畳む。\n+\n+## 判断を伝える\n+\n+- 何が制約だったか、どの案をなぜ選んだか、その結果失うものは何かを一続きに説明する。実際に検討した別案には却下理由を添える。比較していない案や実測値は作らない。\n+- PDF の要件には `docs/specs/` の節を添え、ライブラリ独自の方針と区別する。Rust と TypeScript の片方だけなら、もう片方の影響と未対応範囲を明記する。\n+- 処理順や境界が変わる場合は Mermaid の flowchart で入力・分岐・出力を示す。見出し変更だけなら省く。\n+- レビュー観点は変更行と判断基準を結び付ける。例えば #818 では「画像を展開済みとみなすと xref が誤読しうる。従来の decode が画像を受理しないことを確認する」。\n+\n+## 検証を伝える\n+\n+自動テストと、別に行った操作の結果を分ける。自動テストを実操作として再掲しない。\n+実装とテストは同じコミットに置き、変更前の失敗は作業中の出力から記録する。\n+表は完了条件ごとに作り、未確認なら理由と再開手順を書く。次は操作を選ぶ例で、実測欄にはその回の観測を書く。\n+\n+| 対象 | 入力と確認方法 |\n+| --- | --- |\n+| Rust・PDF | 画像が最終段と中間にある PDF を別々に渡し、返った方式または失敗した段番号を記録する |\n+| TypeScript | 公開 API に境界値を渡し、返り値とエラー種別を仕様の期待値に照らす |\n+| 文書のみ | 変更した手順を実際にたどり、リンク先や出力を確認する。製品テストを省いた理由を添える |\n+\n+## 公開前後\n+\n+- `git config \"branch.$(git branch --show-current).prBase\" \"$base\"` と `harness/hooks/pre-push --check` で比較先と規模を確認する。対象 Issue だけに `Closes` を使う。\n+- 公開の依頼範囲で PR を作成し、本文のリンク、表と図の表示、対象版の CI、[PR 解説](../../../docs/development/pr-explain.md) を確認する。変更後は該当する結果と判断を更新する。",
+          "patchLines": 40,
+          "truncated": false
+        },
+        {
+          "path": ".github/pull_request_template.md",
+          "status": "A",
+          "oldPath": null,
+          "additions": 44,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,44 @@\n+## 概要\n+\n+<!-- 誰が何に困っていたか、変更後にどうなるかを1〜3文で。案内コメントと不要な節は削除する。 -->\n+\n+## 変更の種類\n+\n+<!-- コミット規則のタグと対象（Rust / TypeScript / PDF仕様 / 開発環境など） -->\n+\n+## 変更した内容\n+\n+<!-- 追加・変更・削除と維持した動作。公開API、互換性、移行方法を含める。 -->\n+\n+## 意思決定と経緯\n+\n+<!-- Issue の計画とコミット本文を根拠に、該当する項目を記入する。 -->\n+- 背景と制約\n+- 採用理由\n+- 代替案と却下理由\n+- 影響とトレードオフ\n+- 見送った範囲と理由\n+- 参考（仕様の節、Issue、実測へのリンク）\n+\n+## システム図\n+\n+<!-- 入力から出力までの処理順や依存関係が変わる場合、Mermaid で分岐と変更点を示す。 -->\n+\n+## 関連Issue\n+\n+<!-- 完了させる Issue は Closes #番号、関連だけなら Refs #番号。積み上げ時は親PRも記載。 -->\n+\n+## テスト\n+\n+### 自動テスト\n+\n+<!-- 実行コマンド・対象版・結果。変更前に失敗した検査と修正後の結果、または省略理由と代替確認。 -->\n+\n+### 実操作\n+\n+| 完了条件 | 操作・入力 | 期待結果 | 対象版と実測・証拠 | 判定 |\n+| --- | --- | --- | --- | --- |\n+\n+## レビューポイント\n+\n+<!-- 判断に迷った箇所や壊れやすい境界を、対象ファイルと確認方法が分かる形で示す。 -->",
+          "patchLines": 45,
+          "truncated": false
+        },
+        {
+          "path": "AGENTS.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 0,
+          "patch": "@@ -35,6 +35,10 @@ pnpm モノレポで `@pdfmod/core`（PDF処理エンジン）と `@pdfmod/react\n PDF機能の実装・仕様に関わる振る舞いの変更時は、[pdf-spec-guide](.agents/skills/pdf-spec-guide/SKILL.md) スキルを読み、同じPRで `docs/guides/` の解説を追加・更新する。\n 手順とHTMLテンプレートはスキル内で管理する。PDF仕様・解説に影響しない変更では実行不要。\n \n+## PR本文\n+\n+PR作成・本文更新時は [pull-request](.agents/skills/pull-request/SKILL.md) に従い、[共通テンプレート](.github/pull_request_template.md) に判断の根拠と検証結果を記載する。\n+\n ## PRごとの解説\n \n PR作成・振る舞いが変わるpush・reopen時は [PR解説の作成手順](docs/development/pr-explain.md) に従い、",
+          "patchLines": 11,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": ".github/scripts/build-pr-change-map.py",
+      "to": "AGENTS.md",
+      "status": "kept"
+    }
+  ]
+}

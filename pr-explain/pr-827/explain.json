@@ -1,0 +1,316 @@
+{
+  "version": 1,
+  "pr": 827,
+  "sha": "3d0eb54ecee5870baa7643b26553dc081ffad904",
+  "issue": 822,
+  "overview": {
+    "title": "修正前の合格を使い回さない",
+    "lead": "画像を最終段に置いた例と途中に置いた例を別々の条件として保存したら、片方しか調べなかったときにどう気づけるでしょうか。",
+    "before": [
+      {
+        "text": "テストの総数だけでは、利用者の操作をどの版で確認したか判断できませんでした。"
+      }
+    ],
+    "after": [
+      {
+        "text": "計画と実測の行を対応させ、条件の漏れや古い結果を公開前に見つけられます。"
+      }
+    ]
+  },
+  "impact": {
+    "title": "修正前の合格を使い回さない",
+    "lead": "画像を最終段に置いた例と途中に置いた例を別々の条件として保存したら、片方しか調べなかったときにどう気づけるでしょうか。",
+    "changed": {
+      "before": [
+        {
+          "text": "テストの総数だけでは、利用者の操作をどの版で確認したか判断できませんでした。"
+        }
+      ],
+      "after": [
+        {
+          "text": "計画と実測の行を対応させ、条件の漏れや古い結果を公開前に見つけられます。"
+        }
+      ]
+    }
+  },
+  "primers": [
+    {
+      "id": "guide0",
+      "kind": "language",
+      "category": "構文の読み方",
+      "label": "辞書とキーの集合",
+      "gist": "ID から対応する記録を直接引けるようにします。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "波括弧の中では一つずつ取り出した行を ID で整理します。同じキーの二行目が一行目を上書きするため、集合だけを比較しても重複は見つかりません。"
+        },
+        {
+          "kind": "declaration",
+          "code": "{\"画像\": 1, \"画像\": 2}  →  {\"画像\": 2}"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "harness/verify.py",
+            "start": 10,
+            "end": 20,
+            "text": "        raise ValueError(\"計画と実測は配列で指定してください\")\n    for record in plan + rows:\n        if not isinstance(record, dict) or not str(record.get(\"id\") or \"\").strip():\n            raise ValueError(\"条件 ID が必要です\")\n    planned = {item[\"id\"]: item for item in plan}\n    measured = {item[\"id\"]: item for item in rows}\n    if (len(planned) != len(plan) or len(measured) != len(rows)\n            or planned.keys() != measured.keys()):\n        raise ValueError(\"条件の漏れ・重複・計画外の行があります\")\n    for key, item in planned.items():\n        row = measured[key]"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "harness/verify.py",
+          "lineRange": {
+            "start": 10,
+            "end": 20
+          },
+          "text": "ID から対応する記録を直接引けるようにします。"
+        }
+      ]
+    },
+    {
+      "id": "guide1",
+      "kind": "codebase",
+      "category": "設計と判断",
+      "label": "版を固定する理由",
+      "gist": "成功した結果が今の変更を確かめたものかを見ます。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "未保存の変更があれば、同じコミットを取り出しても同じ操作を再現できません。実行前に作業ツリーを確かめた上で、記録の版と現在の版を比べます。"
+        },
+        {
+          "kind": "declaration",
+          "code": "git rev-parse HEAD"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": "harness/verify.py",
+            "start": 21,
+            "end": 36,
+            "text": "        for source, fields in [(item, (\"id\", \"action\", \"expected\")), (row, (\"actual\", \"evidence\"))]:\n            for field in fields:\n                if not isinstance(source.get(field), str) or not source[field].strip():\n                    raise ValueError(f\"{key}: {field} が空です\")\n        if row.get(\"sha\") != head or row.get(\"status\") != \"確認済み\":\n            raise ValueError(f\"{key}: 対象版または判定を再確認してください\")\n\n\nif __name__ == \"__main__\":\n    if len(sys.argv) != 3:\n        sys.exit(\"python3 harness/verify.py PLAN.json RESULTS.json\")\n    try:\n        revision = subprocess.check_output([\"git\", \"rev-parse\", \"HEAD\"], text=True).strip()\n        if subprocess.check_output([\"git\", \"status\", \"--porcelain\"]):\n            sys.exit(\"未コミットの変更があります\")\n        check(*(json.loads(Path(p).read_text()) for p in sys.argv[1:]), revision)"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": "harness/verify.py",
+          "lineRange": {
+            "start": 21,
+            "end": 36
+          },
+          "text": "成功した結果が今の変更を確かめたものかを見ます。"
+        }
+      ]
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "3d0eb54ecee5870baa7643b26553dc081ffad904",
+      "phase": "core",
+      "role": "#822 実操作を完了条件と対象版で照合する",
+      "why": "条件IDとHEADを照合し未確認の行を特定する。",
+      "notes": [
+        {
+          "path": ".agents/skills/implementation-flow/SKILL.md",
+          "start": 1,
+          "end": 24,
+          "text": "作業種別に応じて、計画とは別の視点から正常系、境界、既存の契約を照合する。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/implementation-flow/SKILL.md",
+          "start": 25,
+          "end": 38,
+          "text": "失敗の記録とコミットを分けて考える。実装とテストを一緒に保存しつつ、前後で同じ操作を行う。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/implementation-flow/SKILL.md",
+          "start": 39,
+          "end": 48,
+          "text": "調査結果を公開条件と照合し、未確認の項目は理由と再開方法を残す。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/verify-pdfmod/SKILL.md",
+          "start": 1,
+          "end": 15,
+          "text": "計画側に入力と期待値を先に保存する。新しい入力を公開 API や実際の画面から与える。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/verify-pdfmod/SKILL.md",
+          "start": 16,
+          "end": 26,
+          "text": "実際に得た値と根拠をコミット単位で残す。変更後は検証し直してから提出する。",
+          "side": "new"
+        },
+        {
+          "path": "AGENTS.md",
+          "start": 38,
+          "end": 41,
+          "text": "着手時に計画確認から最終照合までを読めるようにする。",
+          "side": "new"
+        },
+        {
+          "path": "AGENTS.md",
+          "start": 67,
+          "end": 67,
+          "text": "実装の入口を共通手順へ移し、以前の名前への参照を外す。言語ごとの規約は引き続き使う。",
+          "side": "new"
+        },
+        {
+          "path": "harness/tests/test_pr_verify.py",
+          "start": 1,
+          "end": 16,
+          "text": "旧版で成功した実測を次の版に渡すと拒否され、再確認後に受理されることを固定する。",
+          "side": "new"
+        },
+        {
+          "path": "harness/tests/test_pr_verify.py",
+          "start": 17,
+          "end": 27,
+          "text": "行の不足、重複、根拠の空白、未確認、不一致を個別に試す。空の計画でも通る抜け道を防ぐ。",
+          "side": "new"
+        },
+        {
+          "path": "harness/verify.py",
+          "start": 1,
+          "end": 19,
+          "text": "計画と実測を ID ごとの辞書に変換する。キーの集合と行数を両方比べることで同じ行の二重提出も見分ける。",
+          "side": "new"
+        },
+        {
+          "path": "harness/verify.py",
+          "start": 20,
+          "end": 39,
+          "text": "対象版と確認済みの判定を要求する。未コミットのファイルがあれば、版と手元の状態がずれるため処理を止める。",
+          "side": "new"
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "test0",
+      "name": "test_recheck_after_change",
+      "suite": "group0",
+      "techniques": [
+        "regression"
+      ],
+      "why": "修正前の結果を使い回さないため",
+      "given": "一度成功した記録がある",
+      "when": "次の版で同じ結果を使い再確認する",
+      "then": "旧記録は拒否され再確認後に通る",
+      "excerpt": {
+        "path": "harness/tests/test_pr_verify.py",
+        "start": 11,
+        "end": 16,
+        "text": "    def test_recheck_after_change(self):\n        check(plan, [result], \"v1\")\n        with self.assertRaises(ValueError):\n            check(plan, [result], \"v2\")\n        check(plan, [dict(result, sha=\"v2\")], \"v2\")\n"
+      },
+      "commit": "3d0eb54ecee5870baa7643b26553dc081ffad904"
+    },
+    {
+      "id": "test1",
+      "name": "test_incomplete_records",
+      "suite": "group1",
+      "techniques": [
+        "regression"
+      ],
+      "why": "行数だけでは重複を見落とすため",
+      "given": "未確認または重複した行がある",
+      "when": "計画と突き合わせる",
+      "then": "不備のある結果を拒否する",
+      "excerpt": {
+        "path": "harness/tests/test_pr_verify.py",
+        "start": 17,
+        "end": 23,
+        "text": "    def test_incomplete_records(self):\n        for rows in ([], [result, result], [dict(result, id=\"別\")],\n                     [dict(result, evidence=\" \")], [dict(result, actual=None)],\n                     [dict(result, status=\"未確認\")], [dict(result, status=\"不一致\")]):\n            with self.subTest(rows=rows), self.assertRaises(ValueError):\n                check(plan, rows, \"v1\")\n"
+      },
+      "commit": "3d0eb54ecee5870baa7643b26553dc081ffad904"
+    }
+  ],
+  "suites": [
+    {
+      "id": "group0",
+      "label": "版の再確認",
+      "file": "harness/tests/test_pr_verify.py"
+    },
+    {
+      "id": "group1",
+      "label": "記録の漏れ",
+      "file": "harness/tests/test_pr_verify.py"
+    }
+  ],
+  "concepts": [
+    {
+      "path": ".agents/skills/implementation-flow/SKILL.md",
+      "name": "実装の工程",
+      "role": "作業種別に応じて、計画とは別の視点から正常系、境界、既存の契約を照合する。"
+    },
+    {
+      "path": ".agents/skills/verify-pdfmod/SKILL.md",
+      "name": "実操作の計画",
+      "role": "計画側に入力と期待値を先に保存する。新しい入力を公開 API や実際の画面から与える。"
+    },
+    {
+      "path": "harness/verify.py",
+      "name": "記録の検査",
+      "role": "計画と実測を ID ごとの辞書に変換する。キーの集合と行数を両方比べることで同じ行の二重提出も見分ける。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m0",
+      "from": ".agents/skills/implementation-flow/SKILL.md",
+      "to": ".agents/skills/verify-pdfmod/SKILL.md",
+      "name": "確認方法を決める",
+      "kind": "cmd",
+      "via": "file",
+      "code": "完了条件ごとに操作と期待値を記録する。"
+    },
+    {
+      "id": "m1",
+      "from": ".agents/skills/verify-pdfmod/SKILL.md",
+      "to": "harness/verify.py",
+      "name": "条件を照合",
+      "kind": "cmd",
+      "via": "file",
+      "code": "別の入力で得た実測と証拠を計画に突き合わせる。"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow",
+      "label": "修正前の合格を使い回さない",
+      "steps": [
+        "m0",
+        "m1"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "question": "一つの条件を二度提出し別の条件を忘れた。件数が同じなら通る？",
+      "answer": "拒否する",
+      "choices": [
+        "通す",
+        "拒否する"
+      ],
+      "why": "行数と ID 集合を両方照合します。"
+    },
+    {
+      "question": "検査コマンドに通れば観測内容の意味も保証される？",
+      "answer": "いいえ",
+      "choices": [
+        "いいえ",
+        "はい"
+      ],
+      "why": "記録の形と版は検査できますが、期待と実測の意味はレビューで確認します。"
+    }
+  ]
+}

@@ -1,0 +1,395 @@
+{
+  "version": 1,
+  "pr": 828,
+  "sha": "ef425d5be6220b8d9a095aae5ea46cb0dd803af5",
+  "issue": 823,
+  "overview": {
+    "title": "仕様からテストへ、差分から理解へ",
+    "lead": "上の「仕様とテスト」から期待値を確認し、「構成の前後」で依存を比べ、「流れ図」で処理をたどったあと「クイズ」を試せます。",
+    "before": [
+      {
+        "text": "仕様を比べるには個別のテストを開き直し、変更の前後を自分で読み解く必要がありました。"
+      }
+    ],
+    "after": [
+      {
+        "text": "仕様の比較と詳細なコードを行き来でき、処理の順序を一段ずつ追えます。"
+      }
+    ]
+  },
+  "impact": {
+    "title": "仕様からテストへ、差分から理解へ",
+    "lead": "上の「仕様とテスト」から期待値を確認し、「構成の前後」で依存を比べ、「流れ図」で処理をたどったあと「クイズ」を試せます。",
+    "changed": {
+      "before": [
+        {
+          "text": "仕様を比べるには個別のテストを開き直し、変更の前後を自分で読み解く必要がありました。"
+        }
+      ],
+      "after": [
+        {
+          "text": "仕様の比較と詳細なコードを行き来でき、処理の順序を一段ずつ追えます。"
+        }
+      ]
+    }
+  },
+  "primers": [
+    {
+      "id": "guide0",
+      "kind": "language",
+      "category": "構文の読み方",
+      "label": "回答を上書きする表",
+      "gist": "問題の番号を使って、一問に一つの判定を保存します。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "番号をキー、正誤を値として覚えるのが Map です。同じ番号への二度目の書き込みは置き換えになります。間違いを直しても回答数は増えません。"
+        },
+        {
+          "kind": "declaration",
+          "code": "const answers = new Map(); answers.set(1, false); answers.set(1, true);"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": ".github/pr-explain/templates/index.html",
+            "start": 6249,
+            "end": 6268,
+            "text": "  const QuizScreen = ({ explain }) => {\n    const questions = explain?.quiz ?? [];\n    const answers = new Map();\n    const score = el(\"strong\", { role: \"status\" });\n    const reset = [];\n    const total = () => {\n      score.textContent = \"正解 \" + [...answers.values()].filter(Boolean).length + \" / \" + questions.length;\n    };\n    const cards = questions.map((q, i) => {\n      const feedback = el(\"p\", { role: \"status\" });\n      const buttons = q.choices.map((choice) => actionOf(choice, () => {\n        const correct = q.answer === choice;\n        answers.set(i, correct);\n        buttons.forEach((button) => button.setAttribute(\"aria-pressed\", String(button.textContent === choice)));\n        feedback.textContent = (correct ? \"正解。 \" : \"不正解。正解は「\" + q.answer + \"」。 \") + q.why;\n        total();\n      }));\n      reset.push(() => {\n        buttons.forEach((b) => b.setAttribute(\"aria-pressed\", \"false\"));\n        feedback.textContent = \"\";",
+            "openingLine": "<script>"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "lineRange": {
+            "start": 6249,
+            "end": 6268
+          },
+          "text": "問題の番号を使って、一問に一つの判定を保存します。"
+        }
+      ]
+    },
+    {
+      "id": "guide1",
+      "kind": "codebase",
+      "category": "設計と判断",
+      "label": "古い解説との互換性",
+      "gist": "クイズの存在と、個々の問題に必要な欄を分けています。",
+      "passages": [
+        {
+          "kind": "text",
+          "text": "古いファイルには問題一覧がありません。その場合は未記入を表示します。問題がある場合は別で、回答できるように二つ以上の異なる選択肢と正解・理由が要ります。"
+        },
+        {
+          "kind": "declaration",
+          "code": "{\"choices\":[\"符号列\",\"画素\"], \"answer\":\"符号列\"}"
+        },
+        {
+          "kind": "excerpt",
+          "excerpt": {
+            "path": ".github/scripts/build-pr-explain.py",
+            "start": 272,
+            "end": 284,
+            "text": "        \"suites\": may(Many(Shape(\"Suite\"))),\n        \"tests\": may(Many(Shape(\"Test\"))),\n        \"quiz\": may(Many(Shape(\"Question\"))),\n        \"impact\": may(Shape(\"Impact\")),\n        \"primers\": may(Many(Variant(\"Primer\"))),\n        \"terms\": may(Many(Shape(\"Term\"))),\n    },\n    \"Question\": {\n        \"question\": need(Text),\n        \"choices\": need(Many(Text, least=2, distinct=True)),\n        \"answer\": need(Text),\n        \"why\": need(Text),\n    },"
+          }
+        }
+      ],
+      "occurrences": [
+        {
+          "path": ".github/scripts/build-pr-explain.py",
+          "lineRange": {
+            "start": 272,
+            "end": 284
+          },
+          "text": "クイズの存在と、個々の問題に必要な欄を分けています。"
+        }
+      ]
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "7aeea470eaf50c2caffad30b4d90b83887db7312",
+      "phase": "core",
+      "role": "#823 PR解説に仕様とテストなど4画面を追加",
+      "why": "既存の地図を再利用し、クイズだけを任意入力にする。",
+      "notes": [
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 5,
+          "end": 5,
+          "text": "固定スクリプトの内容が変わったので許可するハッシュを再計算する。別のスクリプトを実行できる範囲は広げない。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 786,
+          "end": 803,
+          "text": "比較の左右の列は狭い画面で上下に並ぶ。流れ図の現在位置を色で、片側に存在しない要素を破線で区別する。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 1464,
+          "end": 1464,
+          "text": "新しい四つの画面名を登録する。URL から直接開く場合にも同じ名前を使う。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 2087,
+          "end": 2090,
+          "text": "問題・選択肢・正解・理由を確認し、異常な選択肢を描画処理に渡さない。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 2274,
+          "end": 2274,
+          "text": "解説がないときにも地図から画面を組み立てられることを九画面の説明に反映する。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 2952,
+          "end": 2952,
+          "text": "固定の画面名を日本語のナビゲーションに対応させる。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 6178,
+          "end": 6199,
+          "text": "既存のテスト情報を前提、操作、期待、理由に分け、詳細へ戻るボタンを付ける。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 6200,
+          "end": 6216,
+          "text": "変更前後のファイル名を対応付ける。追加・削除では片側を空にし、依存の向きも示す。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 6217,
+          "end": 6247,
+          "text": "やりとりの識別子から送信元と受信先を引き、現在位置を前後に動かす。最初と最後では範囲外へのボタンを無効にする。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 6248,
+          "end": 6279,
+          "text": "回答は問題ごとに上書きして正解数を再計算する。再回答しても同じ問題を二重加点しない。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 6280,
+          "end": 6281,
+          "text": "画面を生成する関数を一覧に登録し、既存のタブ切り替えから呼び出す。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 6338,
+          "end": 6338,
+          "text": "全体の枠が扱う画面数を実装に合わせる。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "start": 6380,
+          "end": 6380,
+          "text": "新しい画面は一列の読み物として配置する。既存の左右パネルの幅を調節する処理とは分ける。",
+          "side": "new"
+        },
+        {
+          "path": ".github/scripts/build-pr-explain-cases.sh",
+          "start": 132,
+          "end": 134,
+          "text": "正しい二択は通し、選択肢に正解がない問題と答えが重複する問題は生成時に止める。",
+          "side": "new"
+        },
+        {
+          "path": ".github/scripts/build-pr-explain.py",
+          "start": 274,
+          "end": 284,
+          "text": "問題は省略できるようにする。選択肢は二つ以上で重複を認めず、正解と理由を必須にする。",
+          "side": "new"
+        },
+        {
+          "path": ".github/scripts/build-pr-explain.py",
+          "start": 521,
+          "end": 521,
+          "text": "個々の欄が正しくても、正解が選択肢に入っていなければ回答できないので拒否する。",
+          "side": "new"
+        },
+        {
+          "path": ".github/scripts/pr-explain-core-cases.sh",
+          "start": 833,
+          "end": 842,
+          "text": "保存済みの画面があっても URL が優先されることと、不正な問題を描画前に検出できることを確認する。",
+          "side": "new"
+        },
+        {
+          "path": "harness/tests/test_pr_explain.py",
+          "start": 39,
+          "end": 39,
+          "text": "テスト名が九画面を対象とする判定表の範囲を示すようにする。",
+          "side": "new"
+        }
+      ]
+    },
+    {
+      "sha": "ef425d5be6220b8d9a095aae5ea46cb0dd803af5",
+      "phase": "fin",
+      "role": "追加画面のデータと操作例を示す",
+      "why": "画像の例で選択肢と正解の関係を示す。",
+      "notes": [
+        {
+          "path": "docs/development/pr-explain.md",
+          "start": 12,
+          "end": 12,
+          "text": "自動で作る地図と書き手が用意する解説を、九画面がどう利用するかを示す。",
+          "side": "new"
+        },
+        {
+          "path": "docs/development/pr-explain.md",
+          "start": 120,
+          "end": 140,
+          "text": "追加した画面で見るデータと操作を、画像の符号列を例に説明する。以前の解説には追記を要求しない。",
+          "side": "new"
+        },
+        {
+          "path": "docs/development/pr-explain.md",
+          "start": 167,
+          "end": 167,
+          "text": "公開前に確認する範囲を九画面に合わせる。",
+          "side": "new"
+        }
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "test0",
+      "name": "test_validator_accepts_example_and_rejects_invalid_shape_refs_and_excerpts",
+      "suite": "group0",
+      "techniques": [
+        "regression"
+      ],
+      "why": "選べない答えを公開しないため",
+      "given": "二択と誤った選択肢を含む入力例",
+      "when": "生成器の判定表を実行",
+      "then": "正しい二択だけを許可",
+      "excerpt": {
+        "path": "harness/tests/test_pr_explain.py",
+        "start": 32,
+        "end": 33,
+        "text": "    def test_validator_accepts_example_and_rejects_invalid_shape_refs_and_excerpts(self):\n        self.check_cases(\"build-pr-explain-cases.sh\")"
+      },
+      "commit": "7aeea470eaf50c2caffad30b4d90b83887db7312"
+    },
+    {
+      "id": "test1",
+      "name": "test_renderer_core_matches_validator_and_all_nine_screens",
+      "suite": "group1",
+      "techniques": [
+        "regression"
+      ],
+      "why": "共有した画面へ直接移動するため",
+      "given": "以前に開いたタブが保存済み",
+      "when": "追加画面を指定したリンクを開く判定を試す",
+      "then": "リンクの指定が優先される",
+      "excerpt": {
+        "path": "harness/tests/test_pr_explain.py",
+        "start": 39,
+        "end": 40,
+        "text": "    def test_renderer_core_matches_validator_and_all_nine_screens(self):\n        self.check_cases(\"pr-explain-core-cases.sh\")"
+      },
+      "commit": "7aeea470eaf50c2caffad30b4d90b83887db7312"
+    }
+  ],
+  "suites": [
+    {
+      "id": "group0",
+      "label": "問題の検査",
+      "file": "harness/tests/test_pr_explain.py"
+    },
+    {
+      "id": "group1",
+      "label": "画面への移動",
+      "file": "harness/tests/test_pr_explain.py"
+    }
+  ],
+  "concepts": [
+    {
+      "path": ".github/scripts/build-pr-explain-cases.sh",
+      "name": "問題の入力例",
+      "role": "正しい二択は通し、選択肢に正解がない問題と答えが重複する問題は生成時に止める。"
+    },
+    {
+      "path": ".github/scripts/build-pr-explain.py",
+      "name": "解説の検査",
+      "role": "問題は省略できるようにする。選択肢は二つ以上で重複を認めず、正解と理由を必須にする。"
+    },
+    {
+      "path": ".github/pr-explain/templates/index.html",
+      "name": "九画面の表示",
+      "role": "固定スクリプトの内容が変わったので許可するハッシュを再計算する。別のスクリプトを実行できる範囲は広げない。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m0",
+      "from": ".github/scripts/build-pr-explain-cases.sh",
+      "to": ".github/scripts/build-pr-explain.py",
+      "name": "形式を確認",
+      "kind": "cmd",
+      "via": "file",
+      "code": "選択肢の重複や正解の欠落を含む例を検査する。"
+    },
+    {
+      "id": "m1",
+      "from": ".github/scripts/build-pr-explain.py",
+      "to": ".github/pr-explain/templates/index.html",
+      "name": "問題を表示",
+      "kind": "cmd",
+      "via": "file",
+      "code": "書き出したデータを固定の表示処理が読み、正誤を判定する。"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow",
+      "label": "仕様からテストへ、差分から理解へ",
+      "steps": [
+        "m0",
+        "m1"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "question": "問題がない旧形式の解説を開くと？",
+      "answer": "他の画面は使える",
+      "choices": [
+        "他の画面は使える",
+        "ページ全体が失敗する"
+      ],
+      "why": "問題一覧は任意の入力です。"
+    },
+    {
+      "question": "同じ問題で誤答した後、正しい答えを選ぶと？",
+      "answer": "正解は一問分",
+      "choices": [
+        "二問分の回答として数える",
+        "正解は一問分"
+      ],
+      "why": "問題ごとに現在の回答を保持します。"
+    }
+  ]
+}

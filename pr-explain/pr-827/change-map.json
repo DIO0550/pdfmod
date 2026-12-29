@@ -1,0 +1,153 @@
+{
+  "version": 2,
+  "pr": 827,
+  "headBranch": "harness/822-implementation-flow",
+  "baseBranch": "harness/821-pr-template",
+  "mergeBase": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
+  "head": "3d0eb54ecee5870baa7643b26553dc081ffad904",
+  "groups": [
+    {
+      "label": "CI・開発支援",
+      "files": [
+        {
+          "path": ".agents/skills/implementation-flow/SKILL.md",
+          "status": "A",
+          "oldPath": null,
+          "additions": 48,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".agents/skills/verify-pdfmod/SKILL.md",
+          "status": "A",
+          "oldPath": null,
+          "additions": 26,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": ".github/scripts/build-pr-change-map.py",
+          "changed": false
+        },
+        {
+          "path": "AGENTS.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "harness/verify.py",
+          "status": "A",
+          "oldPath": null,
+          "additions": 39,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "harness/tests/test_pr_verify.py",
+          "status": "A",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "harness/tests/test_pr_verify.py",
+        "name": "test_incomplete_records"
+      },
+      {
+        "file": "harness/tests/test_pr_verify.py",
+        "name": "test_plan_needs_conditions"
+      },
+      {
+        "file": "harness/tests/test_pr_verify.py",
+        "name": "test_recheck_after_change"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "harness/tests/test_pr_verify.py"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "3d0eb54ecee5870baa7643b26553dc081ffad904",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-29T16:08:07+09:00",
+      "subject": "✨ [New Feature]: #822 実操作を完了条件と対象版で照合する",
+      "body": "- 計画と観測を分けて検査し、PRまでの手順をつなぐ\n\n背景:\n版の異なる検証結果をそのまま使うと修正後の回帰を見逃す。\n\n採用理由:\n条件IDとHEADを照合し未確認の行を特定する。\n\n影響とトレードオフ:\n再実行が必要になる。実測内容の妥当性は人が判断する。",
+      "files": [
+        {
+          "path": ".agents/skills/implementation-flow/SKILL.md",
+          "status": "A",
+          "oldPath": null,
+          "additions": 48,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,48 @@\n+---\n+name: implementation-flow\n+description: pdfmod の機能追加、修正、リファクタリング、性能改善、開発手順の変更を計画し、検証とレビューを経て PR に引き継ぐ。\n+---\n+\n+# Issue から PR まで\n+\n+## 1 目的と分割\n+\n+依頼、Issue 本文・コメント、既存 PR、規約を読む。対象、維持する動作、対象外、完了条件を確定する。\n+作業種別は既存の `flow:*` ラベルを優先し、無ければ目的から選ぶ。調査だけなら根拠・未確認事項を報告して終える。\n+重複作業とファイルの競合を調べ、実装・設定400行以内で責務ごとに分ける。依存する PR は親を比較先にする。\n+\n+## 2 計画と独立した確認\n+\n+計画担当が変更ファイルと理由、代替案・却下理由、互換性、テストと[実操作計画](../verify-pdfmod/SKILL.md)を作る。\n+別の計画レビュアーに Issue と現行コードから条件を列挙してもらい、計画と突き合わせる。\n+分担できない環境では先に要件から確認表を作り、別工程で計画と照合して自己確認と記す。\n+\n+| 種別 | 計画レビューの問い |\n+| --- | --- |\n+| feature | 正常・境界・未対応・公開APIへの影響を区別できるか |\n+| bugfix | 元の版で再現し、隣接する正常系を壊さないか |\n+| refactor | 移動前後の同じ入力で出力とエラーが変わらないか |\n+| perf | 入力、実行環境、反復回数、比較指標と正しさの基準が同じか |\n+| 文書・CI | 初見での手順、権限、失敗・再実行時の影響を確認できるか |\n+\n+指摘ごとに根拠と採否を記録し、条件の漏れを修正して再確認する。Issue への投稿が依頼範囲なら\n+「計画」「代替案」「検証と採否」を追記し、それ以外は作業記録に保持する。未解決の仕様判断は実装前に確認する。\n+\n+## 3 実装と自動テスト\n+\n+1. 機能・修正では期待値を先に固定し、変更前の失敗と理由、変更後の同じコマンドと結果を残す。失敗を作れない変更は理由と代替確認を書く。[コミット規則](../commit/SKILL.md)に従い、実装とテストは一緒にコミットする。\n+2. TypeScript は `pnpm run typecheck`、`lint`、`test:types`、`test:run`、`build`、Rust は `rust/` で `cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test`、`cargo build`。両実装に関わる仕様は共通入力で比較する。\n+3. PDF の振る舞いが変わるなら[仕様ガイド](../pdf-spec-guide/SKILL.md)を更新する。開発手順は該当する判定表・リンク・生成物を検査する。\n+\n+## 4 実操作とレビュー\n+\n+自動テスト後に[実操作](../verify-pdfmod/SKILL.md)を行う。実装担当から独立して操作できる人に依頼し、単独の場合も別入力で実行する。\n+その後、計画との一致、ドメイン型と依存方向、PDF 仕様・互換性、異常系・テスト漏れを観点別にレビューする。\n+境界や条件分岐の見逃しが疑われる場合は使い捨てコピーで比較演算や分岐を一つ変え、テストが失敗し復元後に通るか調べる。\n+生き残った変更が仕様違反ならテストを補う。修正後は自動テスト・実操作・該当レビューへ戻る。\n+\n+## 5 最終照合と公開\n+\n+Issue の完了条件と計画を再度突き合わせる。実測と期待を人が照合し、対象版・行の漏れは検査コマンドでも確認する。\n+不一致は修正へ、未確認は理由・再開手順を記録して該当操作へ戻す。未確認を完了扱いしない。\n+変更量を確認し、[PR 作成](../pull-request/SKILL.md)へ渡す。公開後は CI・外部レビュー・解説ページの状態を対象 SHA ごとに確認し、失敗や有効な指摘は修正・再検証する。マージは依頼範囲に従う。",
+          "patchLines": 49,
+          "truncated": false
+        },
+        {
+          "path": ".agents/skills/verify-pdfmod/SKILL.md",
+          "status": "A",
+          "oldPath": null,
+          "additions": 26,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,26 @@\n+---\n+name: verify-pdfmod\n+description: pdfmod の公開 API、UI、開発手順の完了条件を利用者の操作で検証し、実測と対象版を照合する。\n+---\n+\n+# 実操作の計画と照合\n+\n+作業ツリー外に計画と結果を別々の JSON 配列で保存する。計画は実装前に固定し、Issue の条件を一つずつ ID に対応させる。\n+複数の入口や副作用がある場合は行を分ける。下記の値は形式例なので実際の入力・観測で置き換える。\n+\n+```json\n+[{\"id\":\"最終段\",\"action\":\"公開APIにFlate→JPEGの画像を渡す\",\"expected\":\"JPEGの符号列と方式が返る\"}]\n+```\n+\n+- PDF は自作した最小入力と壊した入力を使い、公開 API の値・エラー・出力の再読込を観測する。秘密や実文書を載せない。\n+- React は対象版の Storybook 等で操作前後と再描画を確認する。文書は記載コマンドとリンク、CI は分離した入力で成功・失敗・再実行を試す。ローカル再現と GitHub 上の確認を区別する。\n+- 自動テストのログ、コードの読解、別担当の報告だけでは未確認。操作後は用意したプロセスと一時データを片付ける。\n+\n+```json\n+[{\"id\":\"最終段\",\"sha\":\"対象コミットの完全なSHA\",\"actual\":\"JPEG、符号列一致\",\"evidence\":\"サンプル名と出力の該当箇所\",\"status\":\"確認済み\"}]\n+```\n+\n+`python3 harness/verify.py /tmp/plan.json /tmp/results.json` をコミット後のクリーンなツリーで実行する。\n+検査するのは行・記入・版・判定。根拠が期待を直接示すかはレビューで確認する。\n+各行を「確認済み」「不一致」「未確認」で判定し、PR の実操作表に転記する。\n+修正、競合解消、引き継ぎで版が変わったら再実行する。SHA の書き換えだけで済ませない。",
+          "patchLines": 27,
+          "truncated": false
+        },
+        {
+          "path": "AGENTS.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 1,
+          "patch": "@@ -35,6 +35,10 @@ pnpm モノレポで `@pdfmod/core`（PDF処理エンジン）と `@pdfmod/react\n PDF機能の実装・仕様に関わる振る舞いの変更時は、[pdf-spec-guide](.agents/skills/pdf-spec-guide/SKILL.md) スキルを読み、同じPRで `docs/guides/` の解説を追加・更新する。\n 手順とHTMLテンプレートはスキル内で管理する。PDF仕様・解説に影響しない変更では実行不要。\n \n+## 実装の進め方\n+\n+着手時は [implementation-flow](.agents/skills/implementation-flow/SKILL.md) で計画と独立した確認、実装、実操作、レビュー、最終照合を行う。\n+\n ## PR本文\n \n PR作成・本文更新時は [pull-request](.agents/skills/pull-request/SKILL.md) に従い、[共通テンプレート](.github/pull_request_template.md) に判断の根拠と検証結果を記載する。\n@@ -60,7 +64,7 @@ PR作成・振る舞いが変わるpush・reopen時は [PR解説の作成手順]\n TypeScript を変更する作業では、以下を **Skill ツールで実行**する（memory があっても省略せず最新版を読み込む）。\n **スキルと `rules/` が食い違ったら `rules/` を優先し、その食い違いを報告する。**\n \n-`implementation-workflow`（実装開始時）/ `coding-standards`（コーディング中）/ `tdd`・`testing`（テスト作成時）/\n+`coding-standards`（コーディング中）/ `tdd`・`testing`（テスト作成時）/\n `typescript-code-review-skill`（レビュー時）/ `typescript-performance-review-skill`（パフォーマンス確認時）\n \n ## Commands",
+          "patchLines": 20,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_verify.py",
+          "status": "A",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,27 @@\n+import runpy\n+import unittest\n+from pathlib import Path\n+\n+check = runpy.run_path(str(Path(__file__).parents[1] / \"verify.py\"))[\"check\"]\n+plan = [{\"id\": \"画像\", \"action\": \"画像を読む\", \"expected\": \"JPEG\"}]\n+result = dict(id=\"画像\", sha=\"v1\", actual=\"JPEG\", evidence=\"方式を表示したログ\", status=\"確認済み\")\n+\n+\n+class EvidenceTest(unittest.TestCase):\n+    def test_recheck_after_change(self):\n+        check(plan, [result], \"v1\")\n+        with self.assertRaises(ValueError):\n+            check(plan, [result], \"v2\")\n+        check(plan, [dict(result, sha=\"v2\")], \"v2\")\n+\n+    def test_incomplete_records(self):\n+        for rows in ([], [result, result], [dict(result, id=\"別\")],\n+                     [dict(result, evidence=\" \")], [dict(result, actual=None)],\n+                     [dict(result, status=\"未確認\")], [dict(result, status=\"不一致\")]):\n+            with self.subTest(rows=rows), self.assertRaises(ValueError):\n+                check(plan, rows, \"v1\")\n+\n+    def test_plan_needs_conditions(self):\n+        for items in ([], plan * 2, [dict(plan[0], expected=\"\")]):\n+            with self.assertRaises(ValueError):\n+                check(items, [result], \"v1\")",
+          "patchLines": 28,
+          "truncated": false
+        },
+        {
+          "path": "harness/verify.py",
+          "status": "A",
+          "oldPath": null,
+          "additions": 39,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,39 @@\n+\"\"\"PR の実操作記録を現在のコミットと照合する。\"\"\"\n+import json\n+import subprocess\n+import sys\n+from pathlib import Path\n+\n+\n+def check(plan, rows, head):\n+    if not isinstance(plan, list) or not plan or not isinstance(rows, list):\n+        raise ValueError(\"計画と実測は配列で指定してください\")\n+    for record in plan + rows:\n+        if not isinstance(record, dict) or not str(record.get(\"id\") or \"\").strip():\n+            raise ValueError(\"条件 ID が必要です\")\n+    planned = {item[\"id\"]: item for item in plan}\n+    measured = {item[\"id\"]: item for item in rows}\n+    if (len(planned) != len(plan) or len(measured) != len(rows)\n+            or planned.keys() != measured.keys()):\n+        raise ValueError(\"条件の漏れ・重複・計画外の行があります\")\n+    for key, item in planned.items():\n+        row = measured[key]\n+        for source, fields in [(item, (\"id\", \"action\", \"expected\")), (row, (\"actual\", \"evidence\"))]:\n+            for field in fields:\n+                if not isinstance(source.get(field), str) or not source[field].strip():\n+                    raise ValueError(f\"{key}: {field} が空です\")\n+        if row.get(\"sha\") != head or row.get(\"status\") != \"確認済み\":\n+            raise ValueError(f\"{key}: 対象版または判定を再確認してください\")\n+\n+\n+if __name__ == \"__main__\":\n+    if len(sys.argv) != 3:\n+        sys.exit(\"python3 harness/verify.py PLAN.json RESULTS.json\")\n+    try:\n+        revision = subprocess.check_output([\"git\", \"rev-parse\", \"HEAD\"], text=True).strip()\n+        if subprocess.check_output([\"git\", \"status\", \"--porcelain\"]):\n+            sys.exit(\"未コミットの変更があります\")\n+        check(*(json.loads(Path(p).read_text()) for p in sys.argv[1:]), revision)\n+        print(f\"{revision} 実操作の条件・版・記録欄が揃っています\")\n+    except (OSError, ValueError, TypeError) as error:\n+        sys.exit(str(error))",
+          "patchLines": 40,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": ".github/scripts/build-pr-change-map.py",
+      "to": "AGENTS.md",
+      "status": "kept"
+    }
+  ]
+}
