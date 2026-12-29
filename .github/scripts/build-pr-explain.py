@@ -271,9 +271,16 @@ Shapes: dict[str, dict[str, Field]] = {
         "commitStories": may(Many(Shape("CommitStory"))),
         "suites": may(Many(Shape("Suite"))),
         "tests": may(Many(Shape("Test"))),
+        "quiz": may(Many(Shape("Question"))),
         "impact": may(Shape("Impact")),
         "primers": may(Many(Variant("Primer"))),
         "terms": may(Many(Shape("Term"))),
+    },
+    "Question": {
+        "question": need(Text),
+        "choices": need(Many(Text, least=2, distinct=True)),
+        "answer": need(Text),
+        "why": need(Text),
     },
     "Overview": {
         "title": need(Text),
@@ -511,6 +518,7 @@ def same_sides_problem(value: dict) -> str | None:
 
 # キーごとの形が合ったオブジェクトに、キーをまたいで当てる規則。
 CrossChecks: dict[str, tuple[Callable[[dict], str | None], ...]] = {
+    "Question": (lambda q: None if q["answer"] in q["choices"] else "正解が選択肢にありません",),
     "Note": (span_problem,),
     "Excerpt": (span_problem, excerpt_length_problem, emphasis_problem),
     "LineRange": (span_problem,),

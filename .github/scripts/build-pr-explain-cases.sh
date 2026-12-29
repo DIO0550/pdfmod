@@ -129,6 +129,9 @@ verdict() {
 cases="$(cat <<'CASES'
 pass|-|sample|見本(Target の 5 つの kind をすべて使う)は通る|assert sorted(h["go"]["kind"] for h in d["overview"]["highlights"]) == ["feature", "file", "flow", "layer", "message"]
 pass|-|minimal|必須のキーだけの解説は通る|
+pass|-|minimal|二択の問題|d["quiz"]=[dict(question="方式は？",choices=["JPEG","PNG"],answer="JPEG",why="末尾がJPEG")]
+deny|shape|minimal|選択肢にない答え|d["quiz"]=[dict(question="方式は？",choices=["JPEG","PNG"],answer="BMP",why="理由")]
+deny|shape|minimal|重複した選択肢|d["quiz"]=[dict(question="方式は？",choices=["JPEG","JPEG"],answer="JPEG",why="理由")]
 pass|-|sample|地図にしか無いもの(commitStory の sha・Note のパスと行・Target の layer / file・LayerRole・concept)は落とさない|d["commitStories"][0]["sha"] = "e" * 40; d["tests"][0]["commit"] = "e" * 40; d["commitStories"][0]["notes"][0].update(path="no/such.ts", start=900, end=901); d["overview"]["highlights"][1]["go"]["layer"] = "地図に無い層"; d["overview"]["highlights"][2]["go"]["path"] = "no/such"; d["layerRoles"][0]["layer"] = "地図に無い層"; d["concepts"].append({"path": "no/such.ts", "name": "無い", "role": "地図に無い"})
 deny|shape|sample|JSON として読めない|raw = "{"
 deny|shape|sample|version が 1 でない|d["version"] = 2

@@ -831,6 +831,16 @@ const cases = [
     expected: "impact",
   },
   {
+    label: "追加4画面は直接開ける",
+    actual: () => ["spec", "compare", "trace", "quiz"].map((id) => ScreenChoice.choose({hash: "#" + id, saved: "test"})),
+    expected: ["spec", "compare", "trace", "quiz"],
+  },
+  {
+    label: "壊れたクイズは描画前に区別する",
+    actual: () => explained(mapOf(), explainOf({ quiz: [{}] })).reading.reason,
+    expected: {kind:"shape", key:"quiz"},
+  },
+  {
     label: "ハッシュが #primer なら、保存値(テスト)より技術の手引きを優先する",
     actual: () => ScreenChoice.choose({ hash: "#primer", saved: "test" }),
     expected: "primer",
