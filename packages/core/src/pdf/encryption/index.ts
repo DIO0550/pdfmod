@@ -17,6 +17,10 @@ export {
 } from "./crypt-filters/index";
 export { EncryptError } from "./error/index";
 export { KeyLength, KeyLengths } from "./key-length/index";
+export {
+  LegacyFileKey,
+  type LegacyFileKeyError,
+} from "./legacy-file-key/index";
 export { OwnerKey, UserKey } from "./password-keys/index";
 export { EncryptedPermissions, Permissions } from "./permissions/index";
 export {

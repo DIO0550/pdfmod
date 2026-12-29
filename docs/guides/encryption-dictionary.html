@@ -361,6 +361,25 @@ nav a { font-size: 16px; } table { font-size: 17px; } th { font-size: 15px; }
 <span class="keyword">let</span> key_bytes = key.as_bytes();</code></pre>
 <p><code>b"user"</code> は文字列の内容をバイトで表すRustの書き方です。<code>trailer.id()</code> は <code>Option&lt;&amp;FileId&gt;</code> を返します。<code>Option</code> は値がある <code>Some</code> と欠けている <code>None</code> を表し、<code>&amp;</code> は値を借りる記号です。ここでの <code>?</code> は、成功時に鍵を取り出し、失敗時に呼び出し元へ理由を返します。</p>
 <p>導出処理は、トレイラに <code>/ID</code> がなければ <code>MissingFileId</code>、<code>/O</code> が32バイトでなければ <code>InvalidOwnerEntryLength</code> を返します。<code>/ID [&lt;&gt; &lt;&gt;]</code> は2つの要素を持つので、長さ0の永続IDとして扱います。導出した鍵を <code>/U</code> や <code>/O</code> と照合する手順は <a href="#password-auth">パスワード認証</a> で扱います。</p>
+<h3 id="ts-legacy-file-key">TypeScriptで鍵を導出したら、何が分かる？</h3>
+<p>たとえば上のR4の辞書に対して、利用者が <code>user</code> と入力したとします。暗号化辞書から読み取った <code>handler</code> とトレイラの <code>id</code> に、入力の4バイトを組み合わせます。ここでは文字コードによる違いがない英数字を例にしています。</p>
+<pre><code><span class="keyword">const</span> password = <span class="keyword">new</span> <span class="type">TextEncoder</span>().encode(<span class="string">"user"</span>);
+<span class="keyword">const</span> result = <span class="type">LegacyFileKey</span>.derive(
+  handler, password, fromNullable(trailer.id),
+);</code></pre>
+<div class="card">
+  <div class="card-label">同じPDFに2種類の入力を渡すとどうなるか</div>
+  <div class="flow">
+    <div class="flow-box"><strong>① 鍵を導出する</strong>辞書と永続IDがそろっていれば、入力したパスワードごとに鍵の候補が得られます。</div>
+    <div class="flow-arrow">↓　② 候補の鍵で照合用の値を計算する（ここからはテストで確認）</div>
+    <div class="branches">
+      <div class="flow-box secondary"><strong>正しい入力</strong>計算した値が <code>/U</code> の先頭16バイトと一致します。</div>
+      <div class="flow-box"><strong>誤った入力</strong>照合に失敗した鍵は、文書の復号には使えません。</div>
+    </div>
+    <p class="flow-caption">R2では32バイトすべてを照合します。照合するのは鍵を使って計算した値です。鍵そのものを <code>/U</code> と比べると、R2では長さも5バイトと32バイトで異なります。</p>
+  </div>
+</div>
+<p><code>result.ok</code> は①の成功を表します。<code>fromNullable</code> は、トレイラに <code>/ID</code> があればその2要素を包み、欠けていれば不在を表す値を作ります。空の永続IDはそのまま使えます。欠落時は <code>MISSING_FILE_ID</code>、<code>/O</code> が32バイト以外なら <code>INVALID_OWNER_KEY_LENGTH</code> と実際の長さを返します。別の手順を使うR5・R6は <code>UNSUPPORTED_REVISION</code> です。</p>
 <h3>分割しても同じダイジェストを得る</h3>
 <p>MD5は64バイトがそろうたびに、4バイトずつ16個の整数へ読み替えます。各ブロックでビット演算、32ビットの加算、左回転を繰り返し、4個の32ビット整数からなる状態を更新します。<code>update</code> は64バイトに満たない末尾を保持するため、下の2通りの渡し方で同じダイジェストが得られます。</p>
 <pre><code><span class="keyword">let mut</span> md5 = <span class="type">Md5</span>::new();
@@ -620,7 +639,7 @@ assert_eq!(digest, <span class="type">Md5</span>::digest(<span class="string">b"
 <span class="pdf-syntax">trailer</span>
 <span class="pdf-syntax">&lt;&lt;</span> <span class="key">/Root</span> <span class="value">1 0</span> <span class="pdf-syntax">R</span> <span class="key">/Size</span> <span class="value">6</span> <span class="key">/Encrypt</span> <span class="value">5 0</span> <span class="pdf-syntax">R</span>
    <span class="key">/ID</span> <span class="pdf-syntax">[</span><span class="string">&lt;31415926535897932384626433832795&gt;</span> <span class="string">&lt;31415926535897932384626433832795&gt;</span><span class="pdf-syntax">]</span> <span class="pdf-syntax">&gt;&gt;</span></code></pre>
-  <p><code>handler.authenticate(None, trailer.id())</code> を呼ぶと、空パスワード <code>b""</code> を利用者 → 所有者の順に試し、Algorithm 6 で導出した5バイト鍵 <code>0e7b66938a</code> が <code>/U</code> の全32バイトと一致します。結果は <code>PasswordRole::User</code> 付きの <code>AuthenticatedFileKey</code> になります。</p>
+  <p><code>handler.authenticate(None, trailer.id())</code> を呼ぶと、空パスワード <code>b""</code> を利用者 → 所有者の順に試し、Algorithm 2 で導出した5バイト鍵 <code>0e7b66938a</code> で標準パディング列をRC4変換した結果が <code>/U</code> の全32バイトと一致します。結果は <code>PasswordRole::User</code> 付きの <code>AuthenticatedFileKey</code> になります。</p>
 </div>
 <div class="card">
   <h3>正常例：明示パスワードで所有者として認証する（R5・R6）</h3>
@@ -749,7 +768,7 @@ assert_eq!(digest, <span class="type">Md5</span>::digest(<span class="string">b"
 <span class="keyword">if</span> (aes.ok) {
   <span class="keyword">const</span> decrypted = <span class="type">Aes</span>.decryptPdfCbc(aes.value, encryptedSubject);
 }</code></pre>
-<p>計算は Node とブラウザで共通の同期処理です。<a href="#legacy-md5">MD5</a> と <a href="#legacy-rc4">RC4</a> は旧式PDFの互換処理にのみ使い、<a href="#revision6-sha2">SHA-2</a> はR5・R6の鍵導出で使います。この段階では計算部品のみを用意しているため、TypeScriptの文書読み込みで暗号化PDFを開けるようになるわけではありません。</p>
+<p>計算は Node とブラウザで共通の同期処理です。<a href="#legacy-md5">MD5</a> と <a href="#legacy-rc4">RC4</a> は旧式PDFの互換処理にのみ使い、<a href="#revision6-sha2">SHA-2</a> はR5・R6の鍵導出で使います。TypeScriptでは<a href="#ts-legacy-file-key">R2〜R4の鍵の導出</a>までを実装しています。パスワードの認証と、暗号化PDFの読み込みへの組み込みは今後の作業です。</p>
 </section>
 <footer><a href="#top">最上部へ</a> · <a href="README.md">解説一覧</a></footer></div></main>
 </body></html>
