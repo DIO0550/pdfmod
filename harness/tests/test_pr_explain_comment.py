@@ -263,17 +263,17 @@ class PrExplainPublishedComments(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "Node.js がないため公開ブランチ検査は未実施")
 class PrExplainBranchCheck(unittest.TestCase):
-    def execute(self, status, build_type="workflow"):
+    def execute(self, status, build_type="workflow", event="push"):
         runner = r"""
 const input = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
 const calls = [];
-const github = { rest: { git: { getRef: async args => {
+const github = { request: async route => calls.push({operation:"request", route}), rest: { git: { getRef: async args => {
   calls.push({ operation: 'getRef', ...args });
   if (input.status !== 200) {
     throw Object.assign(Error(`GitHub status ${input.status}`), { status: input.status });
   }
   return { data: { ref: 'refs/heads/gh-pages' } };
-} }, repos: { getPages: async () => ({ data: { build_type: input.buildType } }) } } };
+} }, repos: { getPages: async () => ({ data: { source:{branch:"gh-pages"}, build_type: input.buildType } }) } } };
 const core = {
   setOutput: (name, value) => calls.push({ operation: 'output', name, value }),
   summary: {
@@ -283,11 +283,11 @@ const core = {
 };
 const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
 new AsyncFunction('github', 'context', 'core', input.script)(
-  github, { repo: { owner: 'DIO0550', repo: 'pdfmod' } }, core
+  github, { eventName:input.event, repo: { owner: 'DIO0550', repo: 'pdfmod' } }, core
 ).then(() => process.stdout.write(JSON.stringify(calls)))
  .catch(error => { console.error(error.message); process.exitCode = 1; });
 """
-        return subprocess.run([NODE, "-e", runner], input=json.dumps({"status": status, "script": BRANCH_SCRIPT, "buildType": build_type}), text=True, capture_output=True)
+        return subprocess.run([NODE, "-e", runner], input=json.dumps({"status": status, "script": BRANCH_SCRIPT, "buildType": build_type, "event": event}), text=True, capture_output=True)
 
     def test_existing_branch_allows_deploy(self):
         result = self.execute(200)
@@ -303,6 +303,11 @@ new AsyncFunction('github', 'context', 'core', input.script)(
         calls = json.loads(result.stdout)
         self.assertEqual(calls[1], {"operation": "output", "name": "exists", "value": "false"})
         self.assertIn("PR Explain Comment", calls[2]["text"])
+
+    def test_legacy_requests_build_after_map_only(self):
+        result = self.execute(200, "legacy", "workflow_run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)[1]["route"], "POST /repos/{owner}/{repo}/pages/builds")
 
     def test_missing_branch_skips_deploy_and_explains_first_generation(self):
         result = self.execute(404)

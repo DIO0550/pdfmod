@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      pages: read
+      pages: write
     outputs:
       exists: ${{ steps.branch.outputs.exists }}
     steps:
@@ -46,6 +46,9 @@ jobs:
             }
             const { data: pages } = await github.rest.repos.getPages(context.repo);
             if (pages.build_type !== 'workflow') {
+              if (context.eventName === 'workflow_run' && pages.source?.branch === 'gh-pages') {
+                await github.request('POST /repos/{owner}/{repo}/pages/builds', context.repo);
+              }
               core.setOutput('exists', 'false');
               await core.summary.addRaw('ブランチからの Pages 公開を使用中です。pages build and deployment 完了後に PR Explain Comment がリンクを投稿します。').write();
               return;
