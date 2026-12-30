@@ -140,6 +140,16 @@ JSONの取得が必要なので `file://` では開かない。`--explain` を�
 
 ## 公開する
 
+`PR Explain Request` は `pull_request` で起動し、書き込み権限を持たない。
+既定ブランチの `PR Explain` が `workflow_run` で完了を受け取り、GitHub API から PR を引き直す。
+同じリポジトリのブランチと head SHA を照合し、対象が確定した後にだけ PR ごとの公開待ちに入る。
+タイトルや本文だけの編集は待ち行列に入らない。地図は既定ブランチのコードで生成し、PR は Git オブジェクトとして読む。
+生成中に head・比較先のブランチ名・開閉状態が変わった場合は、公開直前の再確認で処理を止める。
+比較先を変えたときも再生成する。未マージのテンプレート変更はローカル生成で確認する。
+ブランチ公開では `PR Explain Deploy` が生成成功後に gh-pages のビルドを要求する。
+この分岐の確認は既定ブランチへの導入後に行う。ビルド要求の受理と公開成功は別々に確認する。
+`PR Explain Comment` が成功した公開版の地図を読み、現在の PR の head SHA と比較先名が両方一致する場合だけ案内する。
+
 PRの `PR Explain` が成功して地図が配置された後、検証した解説を公開する。
 
 ```bash
@@ -172,7 +182,7 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s harness/tests -p 'test
   テストの動的生成、別名import、マクロ展開、条件付きコンパイル、同名宣言の区別、実行件数や合否は判定しない。
 - TypeScriptの相対importを一意に解決できた場合と、Python import・明示されたパスを依存として扱う。
   TypeScriptのaliasやRustの `use` の名前解決は行わない。不明な関係は確認して `messages` に書く。
-- 同一リポジトリのPRだけを対象とし、forkとDependabotは公開しない。`pull_request_target` はbase SHAだけをcheckoutする。
+- 同一リポジトリのPRだけを対象とし、forkとDependabotは公開しない。既定ブランチだけをcheckoutする。
   headはGit objectとして読むだけで、headのスクリプト・hook・アプリ・テストを実行しない。
 - 公開器は対象PRの3ファイルだけを更新し、他のPR・既存コンテンツを保持する。デプロイはサイト全体で直列化する。
 - JSONはデータとして描画し、固定テンプレートのスクリプト1本だけをCSPハッシュで許可する。外部JS・外部フォントは使わない。

@@ -65,8 +65,8 @@ const github = {
 };
 const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
 (async () => {
-  await new AsyncFunction('github', 'context', 'require', input.script)(
-    github, input.context, require
+  await new AsyncFunction('github', 'context', 'require', 'core', input.script)(
+    github, input.context, require, {setOutput: (key, value) => calls.push({key, value})}
   );
   process.stdout.write(JSON.stringify(calls));
 })().catch(error => { console.error(error); process.exitCode = 1; });
@@ -111,7 +111,7 @@ class PrExplainCommentWiring(unittest.TestCase):
             self.assertIn("trusted/.github/scripts/comment-pr-explain.cjs", source)
 
     def test_map_workflow_only_updates_existing_comment_when_pr_is_closed(self):
-        self.assertIn("github.event.action == 'closed'", CLOSE_STEP)
+        self.assertIn("needs.identify.outputs.state == 'closed'", CLOSE_STEP)
         self.assertNotIn("createComment", PR_WORKFLOW_SOURCE)
         self.assertNotIn("PR の解説]", PR_WORKFLOW_SOURCE)
 
@@ -130,7 +130,7 @@ class PrExplainPublishedComments(unittest.TestCase):
         self.write_page(1)
 
     def pr(self, *, sha=SHA, state="open", repository="DIO0550/pdfmod", author="DIO0550"):
-        return {"state": state, "head": {"sha": sha, "repo": {"full_name": repository}}, "user": {"login": author}}
+        return {"state": state, "base": {"ref": "main"}, "head": {"sha": sha, "repo": {"full_name": repository}}, "user": {"login": author}}
 
     def write_page(self, number, *, data=None, raw=None, index=True):
         folder = self.root / "site/pr-explain" / f"pr-{number}"
@@ -139,14 +139,14 @@ class PrExplainPublishedComments(unittest.TestCase):
             (folder / "index.html").write_text("<p>公開済み</p>", encoding="utf-8")
         if raw is None:
             if data is None:
-                data = {"version": 2, "pr": number, "head": SHA}
+                data = {"version": 2, "pr": number, "head": SHA, "baseBranch": "main"}
             raw = json.dumps(data)
         (folder / "change-map.json").write_text(raw, encoding="utf-8")
         return folder
 
     def execute(self, *, script=SCRIPT, comment_error=None):
         payload = {"script": script, "context": self.context, "prs": self.prs, "comments": self.comments, "errors": self.errors, "commentError": comment_error}
-        return subprocess.run([NODE, "-e", RUNNER], cwd=self.root, env={**os.environ, "PR_EXPLAIN_PAGE_URL": self.page_url}, input=json.dumps(payload), text=True, capture_output=True)
+        return subprocess.run([NODE, "-e", RUNNER], cwd=self.root, env={**os.environ, "PR_EXPLAIN_PAGE_URL": self.page_url, "PR": "1", "HEAD_SHA": SHA}, input=json.dumps(payload), text=True, capture_output=True)
 
     def operations(self, *, script=SCRIPT):
         result = self.execute(script=script)
@@ -218,7 +218,7 @@ class PrExplainPublishedComments(unittest.TestCase):
         shutil.rmtree(self.root / "site/pr-explain")
         self.assertEqual(self.operations(), [])
         for name, number in (("0", 0), ("01", 1), ("-1", -1), ("9007199254740992", 9007199254740992), ("1-extra", 1), ("1\n", 1)):
-            self.write_page(name, data={"version": 2, "pr": number, "head": SHA})
+            self.write_page(name, data={"version": 2, "pr": number, "head": SHA, "baseBranch": "main"})
         self.assertEqual(self.operations(), [])
 
     def test_nonexistent_pr_is_skipped_but_permission_or_comment_failure_is_not_hidden(self):
@@ -243,14 +243,40 @@ class PrExplainPublishedComments(unittest.TestCase):
 
     def test_published_html_and_json_strings_are_data_and_never_executed(self):
         payload = "require('node:fs').writeFileSync('executed', 'bad')"
-        folder = self.write_page(1, data={"version": 2, "pr": 1, "head": SHA, "payload": payload})
+        folder = self.write_page(1, data={"version": 2, "pr": 1, "head": SHA, "baseBranch": "main", "payload": payload})
         (folder / "index.html").write_text(f"<script>{payload}</script>", encoding="utf-8")
         (folder / "payload.js").write_text(payload, encoding="utf-8")
         self.assertEqual(len(self.mutations(self.operations())), 1)
         self.assertFalse((self.root / "executed").exists())
 
+    def test_request_only_identifies_the_same_repo_branch_and_head(self):
+        script = PR_WORKFLOW_SOURCE.split("          script: |\n", 1)[1].split("\n  change-map:")[0]
+        repo = {"full_name": "DIO0550/pdfmod"}
+        self.prs["1"]["head"]["ref"] = "topic"
+        self.prs["1"]["base"].update(repo=repo, sha="b" * 40)
+        run = dict(display_title="PR 1", head_sha=SHA, head_branch="topic", pull_requests=[])
+        self.context["payload"] = dict(repository=repo, workflow_run=run)
+
+        def outputs():
+            return {c["key"]: c["value"] for c in self.operations(script=script) if "key" in c}
+
+        self.assertEqual(outputs(), dict(number=1, state="open", base="b" * 40, target="main"))
+        for change in [dict(display_title="Metadata only"), dict(head_sha="old"),
+                       dict(head_branch="other"), dict(pull_requests=[{"number": 2}])]:
+            self.context["payload"]["workflow_run"] = {**run, **change}
+            self.assertEqual(outputs(), {})
+        self.context["payload"]["workflow_run"] = run
+        self.prs["1"]["head"]["repo"] = {"full_name": "someone/fork"}
+        self.assertEqual(outputs(), {})
+
+    def test_same_sha_with_wrong_or_missing_base_never_creates_or_updates(self):
+        for extra in ({"baseBranch": "parent"}, {}):
+            self.write_page(1, data={"version": 2, "pr": 1, "head": SHA, **extra})
+            for comments in ([], [{"id": 6, "user": {"login": "github-actions[bot]"}, "body": MARKER}]):
+                self.comments["1"] = comments
+                self.assertEqual(self.mutations(self.operations()), [])
+
     def test_close_only_updates_existing_comment_and_ignores_reopened_pr(self):
-        self.context["payload"] = {"pull_request": {"number": 1, "head": {"sha": SHA}}}
         self.prs["1"] = self.pr(state="closed")
         self.assertEqual(self.mutations(self.operations(script=CLOSE_SCRIPT)), [])
         self.comments["1"] = [{"id": 6, "user": {"login": "github-actions[bot]"}, "body": MARKER + "\n公開URL"}]
@@ -263,17 +289,17 @@ class PrExplainPublishedComments(unittest.TestCase):
 
 @unittest.skipUnless(NODE, "Node.js がないため公開ブランチ検査は未実施")
 class PrExplainBranchCheck(unittest.TestCase):
-    def execute(self, status, build_type="workflow"):
+    def execute(self, status, build_type="workflow", event="push"):
         runner = r"""
 const input = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
 const calls = [];
-const github = { rest: { git: { getRef: async args => {
+const github = { request: async route => calls.push({operation:"request", route}), rest: { git: { getRef: async args => {
   calls.push({ operation: 'getRef', ...args });
   if (input.status !== 200) {
     throw Object.assign(Error(`GitHub status ${input.status}`), { status: input.status });
   }
   return { data: { ref: 'refs/heads/gh-pages' } };
-} }, repos: { getPages: async () => ({ data: { build_type: input.buildType } }) } } };
+} }, repos: { getPages: async () => ({ data: { source:{branch:"gh-pages"}, build_type: input.buildType } }) } } };
 const core = {
   setOutput: (name, value) => calls.push({ operation: 'output', name, value }),
   summary: {
@@ -283,11 +309,11 @@ const core = {
 };
 const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;
 new AsyncFunction('github', 'context', 'core', input.script)(
-  github, { repo: { owner: 'DIO0550', repo: 'pdfmod' } }, core
+  github, { eventName:input.event, repo: { owner: 'DIO0550', repo: 'pdfmod' } }, core
 ).then(() => process.stdout.write(JSON.stringify(calls)))
  .catch(error => { console.error(error.message); process.exitCode = 1; });
 """
-        return subprocess.run([NODE, "-e", runner], input=json.dumps({"status": status, "script": BRANCH_SCRIPT, "buildType": build_type}), text=True, capture_output=True)
+        return subprocess.run([NODE, "-e", runner], input=json.dumps({"status": status, "script": BRANCH_SCRIPT, "buildType": build_type, "event": event}), text=True, capture_output=True)
 
     def test_existing_branch_allows_deploy(self):
         result = self.execute(200)
@@ -303,6 +329,11 @@ new AsyncFunction('github', 'context', 'core', input.script)(
         calls = json.loads(result.stdout)
         self.assertEqual(calls[1], {"operation": "output", "name": "exists", "value": "false"})
         self.assertIn("PR Explain Comment", calls[2]["text"])
+
+    def test_legacy_requests_build_after_map_only(self):
+        result = self.execute(200, "legacy", "workflow_run")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)[1]["route"], "POST /repos/{owner}/{repo}/pages/builds")
 
     def test_missing_branch_skips_deploy_and_explains_first_generation(self):
         result = self.execute(404)
