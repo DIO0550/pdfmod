@@ -35,6 +35,10 @@ pnpm モノレポで `@pdfmod/core`（PDF処理エンジン）と `@pdfmod/react
 PDF機能の実装・仕様に関わる振る舞いの変更時は、[pdf-spec-guide](.agents/skills/pdf-spec-guide/SKILL.md) スキルを読み、同じPRで `docs/guides/` の解説を追加・更新する。
 手順とHTMLテンプレートはスキル内で管理する。PDF仕様・解説に影響しない変更では実行不要。
 
+## 実装の進め方
+
+着手時は [implementation-flow](.agents/skills/implementation-flow/SKILL.md) で計画と独立した確認、実装、実操作、レビュー、最終照合を行う。
+
 ## PR本文
 
 PR作成・本文更新時は [pull-request](.agents/skills/pull-request/SKILL.md) に従い、[共通テンプレート](.github/pull_request_template.md) に判断の根拠と検証結果を記載する。
@@ -60,7 +64,7 @@ PR作成・振る舞いが変わるpush・reopen時は [PR解説の作成手順]
 TypeScript を変更する作業では、以下を **Skill ツールで実行**する（memory があっても省略せず最新版を読み込む）。
 **スキルと `rules/` が食い違ったら `rules/` を優先し、その食い違いを報告する。**
 
-`implementation-workflow`（実装開始時）/ `coding-standards`（コーディング中）/ `tdd`・`testing`（テスト作成時）/
+`coding-standards`（コーディング中）/ `tdd`・`testing`（テスト作成時）/
 `typescript-code-review-skill`（レビュー時）/ `typescript-performance-review-skill`（パフォーマンス確認時）
 
 ## Commands
