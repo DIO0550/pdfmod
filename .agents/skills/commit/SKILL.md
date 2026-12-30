@@ -1,6 +1,6 @@
 ---
 name: commit
-description: pdfmodでgit commitするときのメッセージ形式と分割の規則。絵文字+タグ形式に統一し、Conventional Commits（feat(core): など）は使わない。コミットを作る前に必ず読む。レビュー指摘を直すコミットは本文の意思決定記録を省いてよい。
+description: "pdfmodでgit commitするときのメッセージ形式と分割の規則。絵文字+タグ形式に統一し、Conventional Commits（feat(core): など）は使わない。コミットを作る前に必ず読む。レビュー指摘を直すコミットは本文の意思決定記録を省いてよい。"
 ---
 
 # コミット規則
