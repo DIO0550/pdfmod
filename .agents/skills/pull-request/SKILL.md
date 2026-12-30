@@ -35,5 +35,7 @@ API 経由でも同じファイルを読み、記入例の文言、空欄、該�
 
 ## 公開前後
 
-- `git config "branch.$(git branch --show-current).prBase" "$base"` と `harness/hooks/pre-push --check` で比較先と規模を確認する。対象 Issue だけに `Closes` を使う。
+- [PR を積み重ねる場合](../../../README.md#pr-を積み重ねる場合) は `git config --local "branch.$(git branch --show-current).prBase" "$base"` で現在のブランチに親を設定し、`harness/hooks/pre-push --check` で規模を確認する。
+- `git push origin HEAD:feature/child` のように別名で送るときは、push 前に `git config --local branch.feature/child.prBase "$base"` も実行する。送信時のフックは送信先名を使う。比較先を main に戻したら両方の設定を外す。
+- 対象 Issue だけに `Closes` を使う。
 - 公開の依頼範囲で PR を作成し、本文のリンク、表と図の表示、対象版の CI、[PR 解説](../../../docs/development/pr-explain.md) を確認する。変更後は該当する結果と判断を更新する。
