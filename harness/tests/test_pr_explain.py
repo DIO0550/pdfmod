@@ -36,7 +36,7 @@ class PrExplainRegressionCases(unittest.TestCase):
         self.check_cases("check-pr-explain-template-cases.sh")
 
     @unittest.skipUnless(shutil.which("node"), "Node.js がないため renderer core は未実施")
-    def test_renderer_core_matches_validator_and_all_five_screens(self):
+    def test_renderer_core_matches_validator_and_all_nine_screens(self):
         self.check_cases("pr-explain-core-cases.sh")
 
     def test_bare_remote_publish_update_delete_preserves_other_prs_and_retries(self):

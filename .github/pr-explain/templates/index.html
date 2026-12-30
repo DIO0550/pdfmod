@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-AeWd3vTxXm3Rub6rtWodh+e4emc9Mg7BG4E3ciWpZPM='; style-src 'unsafe-inline'; font-src 'none'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3ylPcgWHCWLDE74RNc6WMvZKFTvP5q+sTb7tzEHf9ZI='; style-src 'unsafe-inline'; font-src 'none'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PR 解説</title>
 <style>
@@ -783,6 +783,24 @@ button.change-item:hover { background: var(--track); }
   /* 上に残るタブの高さと、節の上の余白を文字サイズに合わせて確保する。 */
   .screen[data-screen="primer"] .topic { scroll-margin-top: calc(64px * var(--text-scale)); }
 }
+.lesson { overflow: auto; min-height: 0; min-width: 0; color: var(--ink); }
+.lesson-body { margin: auto; max-width: 60rem; padding: 1rem clamp(12px, 4vw, 44px) 3rem; line-height: 1.65; overflow-wrap: anywhere; }
+.lesson-card { margin: 1rem 0; padding: 1rem; border: 1px solid var(--line); background: var(--surface); border-radius: 12px; }
+.lesson-card h3, .lesson-card p { margin: 0 0 .6rem; }
+.lesson-card button { font-size: .9rem; cursor: pointer; padding: .55rem .9rem; border: 1px solid var(--line); border-radius: 8px; margin: .5rem; background: var(--panel); color: var(--accent); overflow-wrap: anywhere; max-width: 95%; }
+.lesson-card button:disabled { opacity: .45; }
+.lesson-card button:is(:hover:enabled,[aria-pressed=true]) { background: var(--accent); color: white; }
+.lesson-card dl { display: grid; grid-template-columns: auto minmax(0,1fr); gap: .55rem 1rem; }
+.lesson-card dt { color: var(--accent); font-weight: 600; }
+.lesson-card dd { margin: 0; }
+.lesson-pair { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,18rem),1fr)); gap: .7rem; }
+.lesson-pair div, .lesson-card li { padding: .8rem; background: var(--bg); border-radius: 8px; }
+.lesson-pair .missing-side { border: 1px dashed var(--ink-3); color: var(--ink-2); }
+.lesson-card ol { list-style: none; padding: 0; }
+.lesson-card li { border-left: 4px solid var(--line); }
+.lesson-card li.current { border-color: var(--accent); background: var(--chip); }
+.lesson-card li + li { margin-top: 2rem; position: relative; }
+.lesson-card li + li::before { content: "↓"; position: absolute; top: -2rem; color: var(--accent); }
 </style>
 </head>
 <body>
@@ -1443,7 +1461,7 @@ button.change-item:hover { background: var(--track); }
     },
   });
 
-  const Screens = Object.freeze({ Map: "map", Story: "story", Test: "test", Impact: "impact", Primer: "primer" });
+  const Screens = Object.freeze({ Map: "map", Story: "story", Test: "test", Impact: "impact", Primer: "primer", Spec: "spec", Compare: "compare", Trace: "trace", Quiz: "quiz" });
   const isScreen = (value) => Object.values(Screens).includes(value);
 
   /** どの画面を開くか。 */
@@ -2066,6 +2084,14 @@ button.change-item:hover { background: var(--track); }
       const hasOverview = isRecord(overview) && Array.isArray(overview.before) && Array.isArray(overview.after);
       if (typeof explain.sha !== "string") return "sha";
       if (!hasOverview) return "overview";
+      const distinctLabels = (choices) => {
+        const labels = choices.map((choice) => choice.trim().replace(/\s+/g, " "));
+        return !labels.includes("") && new Set(labels).size === labels.length;
+      };
+      const validQuestion = (q) => isRecord(q) && isString(q.question) && isString(q.why)
+        && isStringList(q.choices) && q.choices.length >= 2 && q.choices.includes(q.answer)
+        && distinctLabels(q.choices);
+      if (explain.quiz !== undefined && !(Array.isArray(explain.quiz) && explain.quiz.every(validQuestion))) return "quiz";
       const broken = ExplainListKeys.find((key) => isBrokenList(explain[key]));
       return broken === undefined ? ExplainShape.problemOf(explain) : broken;
     };
@@ -2249,7 +2275,7 @@ button.change-item:hover { background: var(--track); }
     });
 
     /**
-     * 地図と解説を合わせる。解説が無い・使えないときも、地図だけで 5 画面の材料を作る。
+     * 地図と解説を合わせる。解説が無い・使えないときも、地図だけで 9 画面の材料を作る。
      * @param map change-map.json の中身(`isReadableMap` が真のもの)
      * @param source 解説の読み込み結果(`readingOf` の source と同じ)
      * @returns 画面が使う材料。解説の状態は `reading`(`explained` / `missing` と理由)と `freshness` に出る。
@@ -2812,7 +2838,8 @@ button.change-item:hover { background: var(--track); }
   })();
 
   /** DOM に触らない部分(核)。判定表が node の vm で評価して叩く。 */
-  const core = Object.freeze({ ExplainedMap, ExplainShape, ImpactTopics, PrimerTopics, CodeSpans, TermMarks, ExcerptRows, TopicScroll, ScreenChoice, TextScale, ReviewCheck, Tokenizer, CommitDiff, GraphLayout, ConnectionSentences, SelectionHistory, Vocabulary, Target });
+  const changeSize = (file) => file.additions === null || file.deletions === null ? "バイナリ" : "+" + file.additions + " / −" + file.deletions;
+  const core = Object.freeze({ changeSize, ExplainedMap, ExplainShape, ImpactTopics, PrimerTopics, CodeSpans, TermMarks, ExcerptRows, TopicScroll, ScreenChoice, TextScale, ReviewCheck, Tokenizer, CommitDiff, GraphLayout, ConnectionSentences, SelectionHistory, Vocabulary, Target });
   if (typeof document === "undefined") {
     globalThis.prExplainCore = core;
     return;
@@ -2927,7 +2954,7 @@ button.change-item:hover { background: var(--track); }
     ]);
   };
 
-  const ScreenLabels = { map: "構造マップ", story: "変更の経緯", test: "テスト", impact: "振る舞い", primer: "技術の手引き" };
+  const ScreenLabels = { map: "構造マップ", story: "変更の経緯", test: "テスト", impact: "振る舞い", primer: "技術の手引き", spec: "仕様とテスト", compare: "構成の前後", trace: "流れ図", quiz: "クイズ" };
   const ScreenStoreKey = "prExplain.screen";
 
   /** 画面ごとのパネルの既定の幅。左はどの画面にもあり、右は構造マップ・テスト・振る舞い・技術の手引きにある(変更の経緯には無い)。 */
@@ -6153,7 +6180,110 @@ button.change-item:hover { background: var(--track); }
     return { ...screenParts, tablist: el("div", { class: "primer-tablist", role: "tablist", "aria-label": "技術の種類" }, tabButtons) };
   };
 
-  const ScreenBuilders = { map: MapScreen, story: StoryScreen, test: TestScreen, impact: ImpactScreen, primer: PrimerScreen };
+const heading = (text) => el("h3", { text });
+  const lineOf = (text) => el("p", { text });
+  const cardOf = (...parts) => el("article", { class: "lesson-card" }, parts);
+  const actionOf = (text, run) => pressable("button", { text }, [], run);
+  const lesson = (screen, intro, cards, empty) => {
+    const body = el("div", { class: "lesson-body" }, [
+      el("h2", { text: ScreenLabels[screen] }), lineOf(intro),
+      ...(cards.length ? cards : [cardOf(lineOf(empty))]),
+    ]);
+    return { lesson: el("div", { class: "lesson" }, [body]), controls: [], summary: [] };
+  };
+
+  const SpecScreen = ({ tests }, go) => {
+    const cards = tests.map(({ test, suite, file, name, status }) => {
+      if (!test) return cardOf(heading(status === "removed" ? "削除" : "追加 · 説明未記入"), lineOf(file), lineOf(name));
+      const fields = [["前提", test.given], ["操作", test.when], ["期待", test.then], ["理由", test.why]];
+      return cardOf(heading(suite?.label ?? name), lineOf(name),
+        el("dl", {}, fields.flatMap(([text, value]) => [el("dt", { text }), el("dd", { text: value })])),
+        actionOf(status === "todo" ? "未実装のテストを見る" : "テストの詳細を見る", () => go.toTest(test.id)));
+    });
+    return lesson("spec", "同じ仕様でも入力や順序が変わると、何を期待するかを読み比べます。", cards, "対象テストはありません。");
+  };
+
+  const CompareScreen = ({ entries, entryAt, dependencies, map }) => {
+    const original = (path) => entryAt.get(path)?.oldPath ?? path;
+    const pair = (before, after, label) => cardOf(heading(label),
+      el("div", { class: "lesson-pair" }, [before, after].map((text, i) =>
+        el("div", { class: text === null ? "missing-side" : "" }, [
+          el("strong", { text: i ? "変更後" : "変更前" }), lineOf(text ?? "該当なし"),
+        ]))));
+    const files = entries.filter((f) => f.changed).map((f) =>
+      pair(f.status === "A" ? null : original(f.path), f.status === "D" ? null : f.path,
+        (f.conceptName ?? f.layer) + "  " + changeSize(f)));
+    const links = dependencies.map(({ from, to, status }) =>
+      pair(status === "added" ? null : original(from) + " → " + original(to),
+        status === "removed" ? null : from + " → " + to, "参照元 → 参照先"));
+    return lesson("compare", map.mergeBase.slice(0, 7) + " → " + map.head.slice(0, 7) +
+      "　変更ファイルと検出できた依存を比較します。", [...files, ...links], "構成の差分はありません。");
+  };
+
+  const TraceScreen = ({ lookup }, go) => {
+    const nameOf = (path) => lookup.conceptNames.get(path) ?? path;
+    const cards = [...lookup.flows.values()].map((flow) => {
+      const steps = (Array.isArray(flow.steps) ? flow.steps : []).map((id, i) => {
+        const msg = lookup.messages.get(id);
+        if (!msg) return lineOf("対応するやりとりがありません");
+        return el("li", {}, [
+          el("strong", { text: (i + 1) + "　" + msg.name }),
+          lineOf(nameOf(msg.from) + " → " + nameOf(msg.to)),
+          el("code", { text: msg.code }),
+          ...[msg.payload, msg.returns].flatMap((v, j) => v ? [lineOf((j ? "返す値　" : "渡す値　") + v)] : []),
+        ]);
+      });
+      let current = 0;
+      const show = (index) => {
+        current = index;
+        steps.forEach((step, i) => step.classList.toggle("current", current === i));
+        back.disabled = current === 0;
+        next.disabled = current >= steps.length - 1;
+        count.textContent = steps.length ? (current + 1) + " / " + steps.length : "手順未記入";
+      };
+      const back = actionOf("前へ", () => show(current - 1));
+      const next = actionOf("次へ", () => show(current + 1));
+      const count = el("span", { role: "status" });
+      show(0);
+      return cardOf(heading(flow.label), back, count, next, el("ol", {}, steps),
+        actionOf("構造マップで見る", () => go.toFlow(flow.id)));
+    });
+    return lesson("trace", "入力がどこを通り、何を返すかを順に追います。", cards, "処理の流れは未記入です。");
+  };
+
+  const QuizScreen = ({ explain }) => {
+    const questions = explain?.quiz ?? [];
+    const answers = new Map();
+    const score = el("strong", { role: "status" });
+    const reset = [];
+    const total = () => {
+      score.textContent = "正解 " + [...answers.values()].filter(Boolean).length + " / " + questions.length;
+    };
+    const cards = questions.map((q, i) => {
+      const feedback = el("p", { role: "status" });
+      const buttons = q.choices.map((choice) => actionOf(choice, () => {
+        const correct = q.answer === choice;
+        answers.set(i, correct);
+        buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.textContent === choice)));
+        feedback.textContent = (correct ? "正解。 " : "不正解。正解は「" + q.answer + "」。 ") + q.why;
+        total();
+      }));
+      reset.push(() => {
+        buttons.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        feedback.textContent = "";
+      });
+      return cardOf(heading((i + 1) + ". " + q.question), ...buttons, feedback);
+    });
+    total();
+    if (cards.length) cards.unshift(cardOf(score, actionOf("答えを消す", () => {
+      answers.clear();
+      reset.forEach((clear) => clear());
+      total();
+    })));
+    return lesson("quiz", "答えを選ぶと、判断の根拠が表示されます。", cards, "この解説にはまだ問題がありません。");
+  };
+
+  const ScreenBuilders = { map: MapScreen, story: StoryScreen, test: TestScreen, impact: ImpactScreen, primer: PrimerScreen, spec: SpecScreen, compare: CompareScreen, trace: TraceScreen, quiz: QuizScreen };
 
   /** 解説が使えない理由を帯の 1 行にする。 */
   const missingTextOf = (reason) => {
@@ -6210,7 +6340,7 @@ button.change-item:hover { background: var(--track); }
     );
   };
 
-  /** ヘッダ・帯・5 画面を組み、画面を切り替える。 */
+  /** ヘッダ・帯・9 画面を組み、画面を切り替える。 */
   const Frame = Object.freeze({
     mount: (root, explained) => {
       const pr = explained.map.pr;
@@ -6252,6 +6382,7 @@ button.change-item:hover { background: var(--track); }
       const branch = el("span", { class: "branch" }, [explained.map.headBranch, el("span", { class: "arrow", text: "→" }), explained.map.baseBranch]);
       const sections = Object.values(Screens).map((screen) => {
         const parts = built[screen];
+        if (parts.lesson) return el("section", { class: "screen", "data-screen": screen, "aria-label": ScreenLabels[screen] }, [parts.lesson]);
         const tablist = parts.tablist === null ? [] : [parts.tablist];
         const grid = el("section", { class: "screen", "data-screen": screen, "aria-label": ScreenLabels[screen] }, [...tablist, parts.left, parts.main, ...(parts.right === null ? [] : [parts.right])]);
         PanelResizer.attach({ screen, grid, panels: parts.right === null ? { left: parts.left } : { left: parts.left, right: parts.right } });

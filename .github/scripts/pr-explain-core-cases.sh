@@ -831,6 +831,27 @@ const cases = [
     expected: "impact",
   },
   {
+    label: "追加4画面は直接開ける",
+    actual: () => ["spec", "compare", "trace", "quiz"].map((id) => ScreenChoice.choose({hash: "#" + id, saved: "test"})),
+    expected: ["spec", "compare", "trace", "quiz"],
+  },
+  {
+    label: "表示上重なる選択肢と空欄を拒否する",
+    actual: () => [["JPEG", "JPEG "], ["JPEG", "   "], ["画像 A", "画像  A"]].map(choices =>
+      explained(mapOf(), explainOf({quiz: [{question:"方式", choices, answer:choices[0], why:"理由"}]})).reading.kind),
+    expected: ["missing", "missing", "missing"],
+  },
+  {
+    label: "変更行のない改名とバイナリを区別する",
+    actual: () => [null, 0].map(n => core.changeSize({additions:n, deletions:n})),
+    expected: ["バイナリ", "+0 / −0"],
+  },
+  {
+    label: "壊れたクイズは描画前に区別する",
+    actual: () => explained(mapOf(), explainOf({ quiz: [{}] })).reading.reason,
+    expected: {kind:"shape", key:"quiz"},
+  },
+  {
     label: "ハッシュが #primer なら、保存値(テスト)より技術の手引きを優先する",
     actual: () => ScreenChoice.choose({ hash: "#primer", saved: "test" }),
     expected: "primer",
