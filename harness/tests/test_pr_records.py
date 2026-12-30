@@ -1,4 +1,8 @@
+import contextlib
+import io
+import json
 import runpy
+import tempfile
 from pathlib import Path
 import unittest
 
@@ -55,3 +59,23 @@ class Records(unittest.TestCase):
 
     def test_repository_records_are_valid(self):
         records["report"](records["ROOT"], None)
+
+    def test_similar_file_name_is_not_a_record(self):
+        pr = dict(number=3, mergedAt="2026-01-03T00:00:00Z")
+        record = dict(path="harness/records/pr-1.json")
+        for name in ("pr-validator.py", "pr-01.json", "pr-2.json.bak"):
+            other = dict(path="harness/records/" + name)
+            for files in ([other], [record, other]):
+                with self.subTest(files=files):
+                    self.assertEqual(draft(dict(pr, files=files))["pr"], 3)
+
+    def test_report_selects_candidate_on_second_occurrence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for number, expected in [(1, "なし"), (2, "type")]:
+                row = sample(number, findings=[finding()])
+                (root / f"pr-{number}.json").write_text(json.dumps(row))
+                output = io.StringIO()
+                with contextlib.redirect_stdout(output):
+                    records["report"](root, None)
+                self.assertEqual(output.getvalue().splitlines()[-1], "改善候補 " + expected)

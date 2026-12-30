@@ -3,6 +3,7 @@ import argparse
 from collections import defaultdict
 from datetime import datetime, timezone
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -23,7 +24,9 @@ def timestamp(value):
 def draft(pr):
     if not pr["mergedAt"]:
         raise ValueError("未マージの PR です")
-    if not pr["files"] or all(f["path"].startswith("harness/records/pr-") for f in pr["files"]):
+    if not pr["files"] or all(
+        re.fullmatch(r"harness/records/pr-[1-9][0-9]*\.json", f["path"]) for f in pr["files"]
+    ):
         raise ValueError("記録専用または変更のない PR は対象外です")
     return dict(pr=pr["number"], mergedAt=pr["mergedAt"], measured=False,
                 evidence="", findings=[], interventions=[])
