@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 827,
-  "sha": "3d0eb54ecee5870baa7643b26553dc081ffad904",
+  "sha": "c3f972e22a93df2d38205e71636f5db730c2c188",
   "issue": 822,
   "overview": {
     "title": "修正前の合格を使い回さない",
@@ -91,7 +91,7 @@
             "path": "harness/verify.py",
             "start": 21,
             "end": 36,
-            "text": "        for source, fields in [(item, (\"id\", \"action\", \"expected\")), (row, (\"actual\", \"evidence\"))]:\n            for field in fields:\n                if not isinstance(source.get(field), str) or not source[field].strip():\n                    raise ValueError(f\"{key}: {field} が空です\")\n        if row.get(\"sha\") != head or row.get(\"status\") != \"確認済み\":\n            raise ValueError(f\"{key}: 対象版または判定を再確認してください\")\n\n\nif __name__ == \"__main__\":\n    if len(sys.argv) != 3:\n        sys.exit(\"python3 harness/verify.py PLAN.json RESULTS.json\")\n    try:\n        revision = subprocess.check_output([\"git\", \"rev-parse\", \"HEAD\"], text=True).strip()\n        if subprocess.check_output([\"git\", \"status\", \"--porcelain\"]):\n            sys.exit(\"未コミットの変更があります\")\n        check(*(json.loads(Path(p).read_text()) for p in sys.argv[1:]), revision)"
+            "text": "        for source, fields in [(item, (\"id\", \"action\", \"expected\")), (row, (\"actual\", \"evidence\"))]:\n            for field in fields:\n                if not isinstance(source.get(field), str) or not source[field].strip():\n                    raise ValueError(f\"{key}: {field} が空です\")\n        if row.get(\"sha\") != head or row.get(\"status\") != \"確認済み\":\n            raise ValueError(f\"{key}: 対象版または判定を再確認してください\")\n\n\nif __name__ == \"__main__\":\n    if len(sys.argv) != 3:\n        sys.exit(\"python3 harness/verify.py PLAN.json RESULTS.json\")\n    try:\n        revision = subprocess.check_output([\"git\", \"rev-parse\", \"HEAD\"], text=True).strip()\n        if subprocess.check_output([\"git\", \"status\", \"--porcelain\", \"--untracked-files=normal\"]):\n            sys.exit(\"未コミットの変更があります\")\n        check(*(json.loads(Path(p).read_text()) for p in sys.argv[1:]), revision)"
           }
         }
       ],
@@ -105,6 +105,158 @@
           "text": "成功した結果が今の変更を確かめたものかを見ます。"
         }
       ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "test0",
+      "name": "test_recheck_after_change",
+      "suite": "group0",
+      "techniques": [
+        "regression"
+      ],
+      "why": "修正前の結果を使い回さないため",
+      "given": "一度成功した記録がある",
+      "when": "次の版で同じ結果を使い再確認する",
+      "then": "旧記録は拒否され再確認後に通る",
+      "excerpt": {
+        "path": "harness/tests/test_pr_verify.py",
+        "start": 15,
+        "end": 20,
+        "text": "    def test_recheck_after_change(self):\n        check(plan, [result], \"v1\")\n        with self.assertRaises(ValueError):\n            check(plan, [result], \"v2\")\n        check(plan, [dict(result, sha=\"v2\")], \"v2\")\n"
+      },
+      "commit": "3d0eb54ecee5870baa7643b26553dc081ffad904"
+    },
+    {
+      "id": "test1",
+      "name": "test_incomplete_records",
+      "suite": "group1",
+      "techniques": [
+        "regression"
+      ],
+      "why": "行数だけでは重複を見落とすため",
+      "given": "未確認または重複した行がある",
+      "when": "計画と突き合わせる",
+      "then": "不備のある結果を拒否する",
+      "excerpt": {
+        "path": "harness/tests/test_pr_verify.py",
+        "start": 21,
+        "end": 27,
+        "text": "    def test_incomplete_records(self):\n        for rows in ([], [result, result], [dict(result, id=\"別\")],\n                     [dict(result, evidence=\" \")], [dict(result, actual=None)],\n                     [dict(result, status=\"未確認\")], [dict(result, status=\"不一致\")]):\n            with self.subTest(rows=rows), self.assertRaises(ValueError):\n                check(plan, rows, \"v1\")\n"
+      },
+      "commit": "3d0eb54ecee5870baa7643b26553dc081ffad904"
+    },
+    {
+      "id": "test2",
+      "name": "test_cli_rejects_untracked_files_even_when_hidden_by_git_config",
+      "suite": "group2",
+      "techniques": [
+        "regression"
+      ],
+      "why": "同じ版での再現性を守るため",
+      "given": "未追跡の項目が見えない設定",
+      "when": "新規ファイルを置いて検査し、消して再検査する",
+      "then": "一度目は失敗し、二度目は成功する",
+      "excerpt": {
+        "path": "harness/tests/test_pr_verify.py",
+        "start": 33,
+        "end": 55,
+        "text": "    def test_cli_rejects_untracked_files_even_when_hidden_by_git_config(self):\n        script = Path(__file__).resolve().parents[1] / \"verify.py\"\n        with tempfile.TemporaryDirectory() as folder:\n            root = Path(folder)\n            repo = root / \"repo\"\n            subprocess.run([\"git\", \"init\", \"-q\", repo], check=True)\n\n            def git(*args):\n                return subprocess.check_output([\"git\", *args], cwd=repo, text=True).strip()\n\n            git(\"-c\", \"user.name=Test\", \"-c\", \"user.email=test@example.org\",\n                \"commit\", \"--allow-empty\", \"-qm\", \"base\")\n            git(\"config\", \"status.showUntrackedFiles\", \"no\")\n            (root / \"plan\").write_text(json.dumps(plan))\n            (root / \"result\").write_text(json.dumps([dict(result, sha=git(\"rev-parse\", \"HEAD\"))]))\n            command = [sys.executable, script, root / \"plan\", root / \"result\"]\n            extra = repo / \"untracked.ts\"\n            extra.touch()\n            rejected = subprocess.run(command, cwd=repo, capture_output=True, text=True)\n            self.assertEqual(rejected.returncode, 1)\n            self.assertIn(\"未コミット\", rejected.stderr)\n            extra.unlink()\n            subprocess.run(command, cwd=repo, check=True, capture_output=True)"
+      },
+      "commit": "e5c828762a40b02c9bc504c3fbdc0374df711fb7"
+    }
+  ],
+  "suites": [
+    {
+      "id": "group0",
+      "label": "版の再確認",
+      "file": "harness/tests/test_pr_verify.py"
+    },
+    {
+      "id": "group1",
+      "label": "記録の漏れ",
+      "file": "harness/tests/test_pr_verify.py"
+    },
+    {
+      "id": "group2",
+      "label": "未追跡ファイルの確認",
+      "file": "harness/tests/test_pr_verify.py"
+    }
+  ],
+  "concepts": [
+    {
+      "path": ".agents/skills/implementation-flow/SKILL.md",
+      "name": "実装の工程",
+      "role": "作業種別に応じて、計画とは別の視点から正常系、境界、既存の契約を照合する。"
+    },
+    {
+      "path": ".agents/skills/verify-pdfmod/SKILL.md",
+      "name": "実操作の計画",
+      "role": "計画側に入力と期待値を先に保存する。新しい入力を公開 API や実際の画面から与える。"
+    },
+    {
+      "path": "harness/verify.py",
+      "name": "記録の検査",
+      "role": "計画と実測を ID ごとの辞書に変換する。キーの集合と行数を両方比べることで同じ行の二重提出も見分ける。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "m0",
+      "from": ".agents/skills/implementation-flow/SKILL.md",
+      "to": ".agents/skills/verify-pdfmod/SKILL.md",
+      "name": "確認方法を決める",
+      "kind": "cmd",
+      "via": "file",
+      "code": "完了条件ごとに操作と期待値を記録する。"
+    },
+    {
+      "id": "m1",
+      "from": ".agents/skills/verify-pdfmod/SKILL.md",
+      "to": "harness/verify.py",
+      "name": "条件を照合",
+      "kind": "cmd",
+      "via": "file",
+      "code": "別の入力で得た実測と証拠を計画に突き合わせる。"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow",
+      "label": "修正前の合格を使い回さない",
+      "steps": [
+        "m0",
+        "m1"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "question": "一つの条件を二度提出し別の条件を忘れた。件数が同じなら通る？",
+      "answer": "拒否する",
+      "choices": [
+        "通す",
+        "拒否する"
+      ],
+      "why": "行数と ID 集合を両方照合します。"
+    },
+    {
+      "question": "検査コマンドに通れば観測内容の意味も保証される？",
+      "answer": "いいえ",
+      "choices": [
+        "いいえ",
+        "はい"
+      ],
+      "why": "記録の形と版は検査できますが、期待と実測の意味はレビューで確認します。"
+    },
+    {
+      "question": "未追跡のファイルを隠す設定で新規ファイルが残っているときは？",
+      "answer": "検証を差し戻す",
+      "choices": [
+        "検証を差し戻す",
+        "検証を受理する"
+      ],
+      "why": "同じ版を別の場所で取得しても新規ファイルは付いてきません。"
     }
   ],
   "commitStories": [
@@ -192,125 +344,35 @@
           "side": "new"
         }
       ]
-    }
-  ],
-  "tests": [
-    {
-      "id": "test0",
-      "name": "test_recheck_after_change",
-      "suite": "group0",
-      "techniques": [
-        "regression"
-      ],
-      "why": "修正前の結果を使い回さないため",
-      "given": "一度成功した記録がある",
-      "when": "次の版で同じ結果を使い再確認する",
-      "then": "旧記録は拒否され再確認後に通る",
-      "excerpt": {
-        "path": "harness/tests/test_pr_verify.py",
-        "start": 11,
-        "end": 16,
-        "text": "    def test_recheck_after_change(self):\n        check(plan, [result], \"v1\")\n        with self.assertRaises(ValueError):\n            check(plan, [result], \"v2\")\n        check(plan, [dict(result, sha=\"v2\")], \"v2\")\n"
-      },
-      "commit": "3d0eb54ecee5870baa7643b26553dc081ffad904"
     },
     {
-      "id": "test1",
-      "name": "test_incomplete_records",
-      "suite": "group1",
-      "techniques": [
-        "regression"
-      ],
-      "why": "行数だけでは重複を見落とすため",
-      "given": "未確認または重複した行がある",
-      "when": "計画と突き合わせる",
-      "then": "不備のある結果を拒否する",
-      "excerpt": {
-        "path": "harness/tests/test_pr_verify.py",
-        "start": 17,
-        "end": 23,
-        "text": "    def test_incomplete_records(self):\n        for rows in ([], [result, result], [dict(result, id=\"別\")],\n                     [dict(result, evidence=\" \")], [dict(result, actual=None)],\n                     [dict(result, status=\"未確認\")], [dict(result, status=\"不一致\")]):\n            with self.subTest(rows=rows), self.assertRaises(ValueError):\n                check(plan, rows, \"v1\")\n"
-      },
-      "commit": "3d0eb54ecee5870baa7643b26553dc081ffad904"
-    }
-  ],
-  "suites": [
-    {
-      "id": "group0",
-      "label": "版の再確認",
-      "file": "harness/tests/test_pr_verify.py"
-    },
-    {
-      "id": "group1",
-      "label": "記録の漏れ",
-      "file": "harness/tests/test_pr_verify.py"
-    }
-  ],
-  "concepts": [
-    {
-      "path": ".agents/skills/implementation-flow/SKILL.md",
-      "name": "実装の工程",
-      "role": "作業種別に応じて、計画とは別の視点から正常系、境界、既存の契約を照合する。"
-    },
-    {
-      "path": ".agents/skills/verify-pdfmod/SKILL.md",
-      "name": "実操作の計画",
-      "role": "計画側に入力と期待値を先に保存する。新しい入力を公開 API や実際の画面から与える。"
-    },
-    {
-      "path": "harness/verify.py",
-      "name": "記録の検査",
-      "role": "計画と実測を ID ごとの辞書に変換する。キーの集合と行数を両方比べることで同じ行の二重提出も見分ける。"
-    }
-  ],
-  "messages": [
-    {
-      "id": "m0",
-      "from": ".agents/skills/implementation-flow/SKILL.md",
-      "to": ".agents/skills/verify-pdfmod/SKILL.md",
-      "name": "確認方法を決める",
-      "kind": "cmd",
-      "via": "file",
-      "code": "完了条件ごとに操作と期待値を記録する。"
-    },
-    {
-      "id": "m1",
-      "from": ".agents/skills/verify-pdfmod/SKILL.md",
-      "to": "harness/verify.py",
-      "name": "条件を照合",
-      "kind": "cmd",
-      "via": "file",
-      "code": "別の入力で得た実測と証拠を計画に突き合わせる。"
-    }
-  ],
-  "flows": [
-    {
-      "id": "flow",
-      "label": "修正前の合格を使い回さない",
-      "steps": [
-        "m0",
-        "m1"
+      "sha": "e5c828762a40b02c9bc504c3fbdc0374df711fb7",
+      "role": "未追跡のファイルが残る検証を差し戻す",
+      "why": "手元だけにあるファイルを使うと、同じ版を取得した人が結果を再現できない。",
+      "phase": "revise",
+      "notes": [
+        {
+          "path": "harness/tests/test_pr_verify.py",
+          "side": "new",
+          "start": 1,
+          "end": 5,
+          "text": "一時フォルダー内に独立したリポジトリを作り、実際のコマンドを呼ぶ道具を読み込む。"
+        },
+        {
+          "path": "harness/tests/test_pr_verify.py",
+          "side": "new",
+          "start": 32,
+          "end": 55,
+          "text": "未追跡ファイルを普段は隠す設定にする。同じ記録を使い、ファイルがあるときに失敗し、削除すると成功することを確かめる。"
+        },
+        {
+          "path": "harness/verify.py",
+          "side": "new",
+          "start": 34,
+          "end": 34,
+          "text": "設定が no でも、今回の状態確認では未追跡の項目を一覧に含める。一つでも残れば版と記録の照合に進まない。"
+        }
       ]
-    }
-  ],
-  "quiz": [
-    {
-      "question": "一つの条件を二度提出し別の条件を忘れた。件数が同じなら通る？",
-      "answer": "拒否する",
-      "choices": [
-        "通す",
-        "拒否する"
-      ],
-      "why": "行数と ID 集合を両方照合します。"
-    },
-    {
-      "question": "検査コマンドに通れば観測内容の意味も保証される？",
-      "answer": "いいえ",
-      "choices": [
-        "いいえ",
-        "はい"
-      ],
-      "why": "記録の形と版は検査できますが、期待と実測の意味はレビューで確認します。"
     }
   ]
 }

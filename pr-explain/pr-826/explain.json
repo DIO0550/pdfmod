@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 826,
-  "sha": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
+  "sha": "946ed87ed503388f715464354af82ba1120df212",
   "issue": 821,
   "overview": {
     "title": "なぜその案を選んだのか",
@@ -107,72 +107,6 @@
       ]
     }
   ],
-  "commitStories": [
-    {
-      "sha": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
-      "phase": "core",
-      "role": "PRの判断と検証を共通書式にする",
-      "why": "GitHubとエージェントが同じMarkdownを読むと項目のずれを防げる。",
-      "notes": [
-        {
-          "path": ".agents/skills/commit/SKILL.md",
-          "start": 3,
-          "end": 3,
-          "text": "説明文中のコロンと空白が YAML の区切りとして解釈されていたので、説明全体を引用符で囲む。コミットの書式自体は維持する。",
-          "side": "new"
-        },
-        {
-          "path": ".agents/skills/pull-request/SKILL.md",
-          "start": 1,
-          "end": 15,
-          "text": "比較先を決めてから履歴を読む。親の変更を二重に説明せず、この PR で採用した理由に絞れる。",
-          "side": "new"
-        },
-        {
-          "path": ".agents/skills/pull-request/SKILL.md",
-          "start": 16,
-          "end": 24,
-          "text": "コミットにある却下案を本文に引き継ぎ、PDF の仕様とライブラリ固有の選択を区別する。",
-          "side": "new"
-        },
-        {
-          "path": ".agents/skills/pull-request/SKILL.md",
-          "start": 25,
-          "end": 39,
-          "text": "自動テストと別入力での観測を分ける。公開前に親との差分量を測り、後で結果が変われば本文も直す。",
-          "side": "new"
-        },
-        {
-          "path": ".github/pull_request_template.md",
-          "start": 1,
-          "end": 11,
-          "text": "最初に利用者が困っていた点と、維持される動作を明示する。読み手が差分を開く前に影響を判断できる。",
-          "side": "new"
-        },
-        {
-          "path": ".github/pull_request_template.md",
-          "start": 12,
-          "end": 25,
-          "text": "採用理由だけでなく失うものと見送った範囲まで記す。処理順が変わる場合は図にする。",
-          "side": "new"
-        },
-        {
-          "path": ".github/pull_request_template.md",
-          "start": 26,
-          "end": 44,
-          "text": "条件、入力、期待、実測と判定を並べる。見落としやすい境界は最後に確認方法を示す。",
-          "side": "new"
-        },
-        {
-          "path": "AGENTS.md",
-          "start": 38,
-          "end": 41,
-          "text": "共通の指示から作成手順と入力欄の両方へリンクする。画面からでも API からでも同じ項目に沿って書ける。",
-          "side": "new"
-        }
-      ]
-    }
-  ],
   "tests": [],
   "suites": [],
   "concepts": [
@@ -240,6 +174,96 @@
         "作らず省く"
       ],
       "why": "記録に残っている判断だけを伝えます。"
+    },
+    {
+      "question": "別名で送る場合、送信時の検査が見る名前は？",
+      "answer": "送信先の名前",
+      "choices": [
+        "手元の名前",
+        "送信先の名前"
+      ],
+      "why": "手元の名前は事前検査で使います。両方に親を設定します。"
+    }
+  ],
+  "commitStories": [
+    {
+      "sha": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
+      "phase": "core",
+      "role": "PRの判断と検証を共通書式にする",
+      "why": "GitHubとエージェントが同じMarkdownを読むと項目のずれを防げる。",
+      "notes": [
+        {
+          "path": ".agents/skills/commit/SKILL.md",
+          "start": 3,
+          "end": 3,
+          "text": "説明文中のコロンと空白が YAML の区切りとして解釈されていたので、説明全体を引用符で囲む。コミットの書式自体は維持する。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "start": 1,
+          "end": 15,
+          "text": "比較先を決めてから履歴を読む。親の変更を二重に説明せず、この PR で採用した理由に絞れる。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "start": 16,
+          "end": 24,
+          "text": "コミットにある却下案を本文に引き継ぎ、PDF の仕様とライブラリ固有の選択を区別する。",
+          "side": "new"
+        },
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "start": 25,
+          "end": 39,
+          "text": "自動テストと別入力での観測を分ける。公開前に親との差分量を測り、後で結果が変われば本文も直す。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pull_request_template.md",
+          "start": 1,
+          "end": 11,
+          "text": "最初に利用者が困っていた点と、維持される動作を明示する。読み手が差分を開く前に影響を判断できる。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pull_request_template.md",
+          "start": 12,
+          "end": 25,
+          "text": "採用理由だけでなく失うものと見送った範囲まで記す。処理順が変わる場合は図にする。",
+          "side": "new"
+        },
+        {
+          "path": ".github/pull_request_template.md",
+          "start": 26,
+          "end": 44,
+          "text": "条件、入力、期待、実測と判定を並べる。見落としやすい境界は最後に確認方法を示す。",
+          "side": "new"
+        },
+        {
+          "path": "AGENTS.md",
+          "start": 38,
+          "end": 41,
+          "text": "共通の指示から作成手順と入力欄の両方へリンクする。画面からでも API からでも同じ項目に沿って書ける。",
+          "side": "new"
+        }
+      ]
+    },
+    {
+      "sha": "946ed87ed503388f715464354af82ba1120df212",
+      "role": "別名で送るときにも同じ比較先を使う",
+      "why": "事前検査と送信時では、親を調べる際に使うブランチ名が異なる。",
+      "phase": "revise",
+      "notes": [
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "side": "new",
+          "start": 38,
+          "end": 40,
+          "text": "手元の work を feature/child という名前で送る場合、事前検査は work、送信時の検査は feature/child の設定を読む。両方に同じ親を登録すると、親の行数を二度数えずに済む。"
+        }
+      ]
     }
   ]
 }

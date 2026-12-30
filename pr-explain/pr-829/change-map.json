@@ -3,8 +3,8 @@
   "pr": 829,
   "headBranch": "harness/824-ci-report",
   "baseBranch": "harness/823-explain-views",
-  "mergeBase": "ef425d5be6220b8d9a095aae5ea46cb0dd803af5",
-  "head": "5f08684bbd0728833bc48f233401255c7d36a361",
+  "mergeBase": "771e880f0068182deca1f652fffc697c80435e9d",
+  "head": "0064066477b1ae651e954f11a725143d4bb02f96",
   "groups": [
     {
       "label": "仕様・設計",
@@ -13,7 +13,7 @@
           "path": "docs/development/pr-explain.md",
           "status": "M",
           "oldPath": null,
-          "additions": 8,
+          "additions": 11,
           "deletions": 1,
           "changed": true,
           "target": null
@@ -33,7 +33,12 @@
         },
         {
           "path": ".github/scripts/comment-pr-explain.cjs",
-          "changed": false
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 0,
+          "changed": true,
+          "target": null
         },
         {
           "path": ".github/scripts/pr-explain-pages.sh",
@@ -71,11 +76,20 @@
           "target": null
         },
         {
+          "path": ".github/workflows/pr-explain-request.yml",
+          "status": "A",
+          "oldPath": null,
+          "additions": 22,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
           "path": ".github/workflows/pr-explain.yml",
           "status": "M",
           "oldPath": null,
-          "additions": 19,
-          "deletions": 8,
+          "additions": 70,
+          "deletions": 47,
           "changed": true,
           "target": null
         },
@@ -87,8 +101,8 @@
           "path": "harness/tests/test_pr_explain_comment.py",
           "status": "M",
           "oldPath": null,
-          "additions": 10,
-          "deletions": 5,
+          "additions": 45,
+          "deletions": 14,
           "changed": true,
           "target": null
         },
@@ -96,7 +110,7 @@
           "path": "harness/tests/test_pr_frontend.py",
           "status": "A",
           "oldPath": null,
-          "additions": 70,
+          "additions": 79,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -138,6 +152,14 @@
       {
         "file": "harness/tests/test_pr_explain_comment.py",
         "name": "test_legacy_requests_build_after_map_only"
+      },
+      {
+        "file": "harness/tests/test_pr_explain_comment.py",
+        "name": "test_request_only_identifies_the_same_repo_branch_and_head"
+      },
+      {
+        "file": "harness/tests/test_pr_explain_comment.py",
+        "name": "test_same_sha_with_wrong_or_missing_base_never_creates_or_updates"
       },
       {
         "file": "harness/tests/test_pr_frontend.py",
@@ -248,6 +270,95 @@
           "truncated": false
         }
       ]
+    },
+    {
+      "sha": "391340bb30191f3781845e82baf635432166372f",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:10:43+09:00",
+      "subject": "👷 [CI]: #824 PR の起動と既定ブランチの公開処理を分離する",
+      "body": "- PR の番号、リポジトリ、ブランチ、版を照合してから公開待ちに入れる。\n- 本文だけの編集を除き、公開後の案内にも比較先の一致を求める。",
+      "files": [
+        {
+          "path": ".github/scripts/comment-pr-explain.cjs",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 0,
+          "patch": "@@ -70,6 +70,9 @@ module.exports = async ({ github, context }) => {\n     if (pr.state !== 'open' || pr.head?.repo?.full_name !== repository) {\n       return;\n     }\n+    if (typeof map.baseBranch !== 'string' || map.baseBranch !== pr.base?.ref) {\n+      return;\n+    }\n     if (pr.user?.login === 'dependabot[bot]' || pr.head.sha !== map.head) {\n       return;\n     }",
+          "patchLines": 10,
+          "truncated": false
+        },
+        {
+          "path": ".github/workflows/pr-explain-request.yml",
+          "status": "A",
+          "oldPath": null,
+          "additions": 22,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,22 @@\n+name: PR Explain Request\n+run-name: >-\n+  ${{ github.event.action == 'edited' && github.event.changes.base == null\n+      && 'Metadata only' || format('PR {0}', github.event.number) }}\n+\n+on:\n+  pull_request:\n+    types: [opened, reopened, synchronize, edited, closed]\n+\n+permissions: {}\n+\n+jobs:\n+  request:\n+    if: >-\n+      github.event.pull_request.head.repo.full_name == github.repository &&\n+      (github.event.action != 'edited' || github.event.changes.base != null) &&\n+      github.actor != 'dependabot[bot]' &&\n+      github.event.pull_request.user.login != 'dependabot[bot]'\n+    runs-on: ubuntu-24.04\n+    timeout-minutes: 2\n+    steps:\n+      - run: echo \"Request PR explanation\"",
+          "patchLines": 23,
+          "truncated": false
+        },
+        {
+          "path": ".github/workflows/pr-explain.yml",
+          "status": "M",
+          "oldPath": null,
+          "additions": 62,
+          "deletions": 50,
+          "patch": "@@ -1,67 +1,82 @@\n name: PR Explain\n \n on:\n-  pull_request:\n-    types: [opened, reopened, synchronize, edited, closed]\n+  workflow_run:\n+    workflows: [PR Explain Request]\n+    types: [completed]\n \n permissions: {}\n \n-concurrency:\n-  group: pr-explain-${{ github.event.pull_request.number }}\n-  cancel-in-progress: false\n-\n jobs:\n-  change-map:\n+  identify:\n     if: >-\n-      github.event.pull_request.head.repo.full_name == github.repository &&\n-      (github.event.action != 'edited' || github.event.changes.base != null) &&\n-      github.actor != 'dependabot[bot]' &&\n-      github.event.pull_request.user.login != 'dependabot[bot]'\n+      github.event.workflow_run.event == 'pull_request' &&\n+      github.event.workflow_run.path == '.github/workflows/pr-explain-request.yml' &&\n+      github.event.workflow_run.conclusion == 'success' &&\n+      github.event.workflow_run.head_repository.full_name == github.repository &&\n+      github.event.workflow_run.actor.login != 'dependabot[bot]' &&\n+      github.event.workflow_run.display_title != 'Metadata only'\n     runs-on: ubuntu-24.04\n-    timeout-minutes: 10\n+    timeout-minutes: 2\n     permissions:\n-      contents: write\n-      pull-requests: write\n+      pull-requests: read\n+    outputs:\n+      number: ${{ steps.current.outputs.number }}\n+      state: ${{ steps.current.outputs.state }}\n+      base: ${{ steps.current.outputs.base }}\n+      target: ${{ steps.current.outputs.target }}\n     steps:\n-      - name: Ignore outdated PR events\n+      - name: Identify current PR from GitHub\n         id: current\n         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0\n         with:\n           script: |\n-            const eventPr = context.payload.pull_request;\n-            const { data: current } = await github.rest.pulls.get({ ...context.repo, pull_number: eventPr.number });\n-            const expectedState = context.payload.action === 'closed' ? 'closed' : 'open';\n-            core.setOutput('ready', current.state === expectedState && current.head.sha === eventPr.head.sha && current.base.ref === eventPr.base.ref);\n+            const run = context.payload.workflow_run;\n+            const match = /^PR ([1-9][0-9]*)$/.exec(run.display_title);\n+            if (!match) return;\n+            const number = Number(match[1]);\n+            if (!Number.isSafeInteger(number)) return;\n+            if (run.pull_requests.length && !run.pull_requests.some(pr => pr.number === number)) return;\n+            const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: number});\n+            const repo = context.payload.repository.full_name;\n+            if (pr.head.repo?.full_name !== repo || pr.base.repo.full_name !== repo) return;\n+            if (pr.user.login === 'dependabot[bot]' || pr.head.sha !== run.head_sha || pr.head.ref !== run.head_branch) return;\n+            core.setOutput('number', number);\n+            core.setOutput('state', pr.state);\n+            core.setOutput('base', pr.base.sha);\n+            core.setOutput('target', pr.base.ref);\n \n-      # PR のスクリプトや hook は実行しない。信頼する既定ブランチ だけを展開する。\n+  change-map:\n+    needs: identify\n+    if: needs.identify.outputs.number != ''\n+    concurrency:\n+      group: pr-explain-${{ needs.identify.outputs.number }}\n+      cancel-in-progress: false\n+    runs-on: ubuntu-24.04\n+    timeout-minutes: 10\n+    permissions:\n+      contents: write\n+      pull-requests: write\n+    env:\n+      PR: ${{ needs.identify.outputs.number }}\n+      ACTION: ${{ needs.identify.outputs.state }}\n+      BASE_SHA: ${{ needs.identify.outputs.base }}\n+      BASE_BRANCH: ${{ needs.identify.outputs.target }}\n+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}\n+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}\n+    steps:\n+      # PR のコード・成果物・キャッシュは実行しない。\n       - name: Checkout trusted default branch\n-        if: steps.current.outputs.ready == 'true'\n         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n         with:\n-          ref: ${{ github.event.repository.default_branch }}\n+          ref: ${{ github.sha }}\n           fetch-depth: 0\n           persist-credentials: false\n \n-      - name: Check installed mechanism\n-        if: steps.current.outputs.ready == 'true'\n-        id: installed\n-        run: |\n-          if [ -f .github/scripts/build-pr-change-map.py ] && [ -f .github/scripts/pr-explain-pages.sh ]; then\n-            echo 'ready=true' >> \"$GITHUB_OUTPUT\"\n-          else\n-            echo 'ready=false' >> \"$GITHUB_OUTPUT\"\n-            echo 'Trusted base has no PR Explain mechanism. The first installation PR is not published.' >> \"$GITHUB_STEP_SUMMARY\"\n-          fi\n-\n       - name: Fetch head as Git objects and build map\n-        if: steps.installed.outputs.ready == 'true' && github.event.action != 'closed'\n+        if: needs.identify.outputs.state == 'open'\n         env:\n           GH_TOKEN: ${{ github.token }}\n-          BASE_SHA: ${{ github.event.pull_request.base.sha }}\n-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}\n-          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}\n-          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}\n-          PR: ${{ github.event.pull_request.number }}\n           PYTHONDONTWRITEBYTECODE: '1'\n         run: |\n           credential=\"$(printf 'x-access-token:%s' \"$GH_TOKEN\" | base64 -w0)\"\n@@ -71,20 +86,17 @@ jobs:\n \n       - name: Check revision before publication\n         id: latest\n-        if: steps.installed.outputs.ready == 'true'\n         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0\n         with:\n           script: |\n-            const pr = context.payload.pull_request;\n-            const {data} = await github.rest.pulls.get({...context.repo, pull_number: pr.number});\n-            core.setOutput('ready', data.state === pr.state && data.head.sha === pr.head.sha && data.base.ref === pr.base.ref);\n+            const {PR, ACTION, HEAD_SHA, BASE_BRANCH} = process.env;\n+            const {data} = await github.rest.pulls.get({...context.repo, pull_number: Number(PR)});\n+            core.setOutput('ready', data.state === ACTION && data.head.sha === HEAD_SHA && data.base.ref === BASE_BRANCH);\n \n       - name: Publish map or remove closed PR\n         if: steps.latest.outputs.ready == 'true'\n         env:\n           GH_TOKEN: ${{ github.token }}\n-          PR: ${{ github.event.pull_request.number }}\n-          ACTION: ${{ github.event.action }}\n           PYTHONDONTWRITEBYTECODE: '1'\n         run: |\n           credential=\"$(printf 'x-access-token:%s' \"$GH_TOKEN\" | base64 -w0)\"\n@@ -101,18 +113,18 @@ jobs:\n           fi\n \n       - name: Mark existing comment as closed\n-        if: steps.latest.outputs.ready == 'true' && github.event.action == 'closed'\n+        if: steps.latest.outputs.ready == 'true' && needs.identify.outputs.state == 'closed'\n         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0\n         with:\n           script: |\n             const marker = '<!-- pdfmod-pr-explain -->';\n-            const pr = context.payload.pull_request;\n-            const { data: current } = await github.rest.pulls.get({ ...context.repo, pull_number: pr.number });\n-            if (current.state !== 'closed' || current.head.sha !== pr.head.sha) {\n+            const number = Number(process.env.PR);\n+            const { data: current } = await github.rest.pulls.get({ ...context.repo, pull_number: number });\n+            if (current.state !== 'closed' || current.head.sha !== process.env.HEAD_SHA) {\n               return;\n             }\n \n-            const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: pr.number, per_page: 100 });\n+            const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: number, per_page: 100 });\n             const previous = comments.find(comment => comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker));\n             const body = `${marker}\\nPR を閉じたため、解説ページを削除しました。`;\n             if (previous && previous.body !== body) {",
+          "patchLines": 170,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_explain_comment.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 35,
+          "deletions": 9,
+          "patch": "@@ -65,8 +65,8 @@ const github = {\n };\n const AsyncFunction = Object.getPrototypeOf(async function() {}).constructor;\n (async () => {\n-  await new AsyncFunction('github', 'context', 'require', input.script)(\n-    github, input.context, require\n+  await new AsyncFunction('github', 'context', 'require', 'core', input.script)(\n+    github, input.context, require, {setOutput: (key, value) => calls.push({key, value})}\n   );\n   process.stdout.write(JSON.stringify(calls));\n })().catch(error => { console.error(error); process.exitCode = 1; });\n@@ -111,7 +111,7 @@ class PrExplainCommentWiring(unittest.TestCase):\n             self.assertIn(\"trusted/.github/scripts/comment-pr-explain.cjs\", source)\n \n     def test_map_workflow_only_updates_existing_comment_when_pr_is_closed(self):\n-        self.assertIn(\"github.event.action == 'closed'\", CLOSE_STEP)\n+        self.assertIn(\"needs.identify.outputs.state == 'closed'\", CLOSE_STEP)\n         self.assertNotIn(\"createComment\", PR_WORKFLOW_SOURCE)\n         self.assertNotIn(\"PR の解説]\", PR_WORKFLOW_SOURCE)\n \n@@ -130,7 +130,7 @@ class PrExplainPublishedComments(unittest.TestCase):\n         self.write_page(1)\n \n     def pr(self, *, sha=SHA, state=\"open\", repository=\"DIO0550/pdfmod\", author=\"DIO0550\"):\n-        return {\"state\": state, \"head\": {\"sha\": sha, \"repo\": {\"full_name\": repository}}, \"user\": {\"login\": author}}\n+        return {\"state\": state, \"base\": {\"ref\": \"main\"}, \"head\": {\"sha\": sha, \"repo\": {\"full_name\": repository}}, \"user\": {\"login\": author}}\n \n     def write_page(self, number, *, data=None, raw=None, index=True):\n         folder = self.root / \"site/pr-explain\" / f\"pr-{number}\"\n@@ -139,14 +139,14 @@ class PrExplainPublishedComments(unittest.TestCase):\n             (folder / \"index.html\").write_text(\"<p>公開済み</p>\", encoding=\"utf-8\")\n         if raw is None:\n             if data is None:\n-                data = {\"version\": 2, \"pr\": number, \"head\": SHA}\n+                data = {\"version\": 2, \"pr\": number, \"head\": SHA, \"baseBranch\": \"main\"}\n             raw = json.dumps(data)\n         (folder / \"change-map.json\").write_text(raw, encoding=\"utf-8\")\n         return folder\n \n     def execute(self, *, script=SCRIPT, comment_error=None):\n         payload = {\"script\": script, \"context\": self.context, \"prs\": self.prs, \"comments\": self.comments, \"errors\": self.errors, \"commentError\": comment_error}\n-        return subprocess.run([NODE, \"-e\", RUNNER], cwd=self.root, env={**os.environ, \"PR_EXPLAIN_PAGE_URL\": self.page_url}, input=json.dumps(payload), text=True, capture_output=True)\n+        return subprocess.run([NODE, \"-e\", RUNNER], cwd=self.root, env={**os.environ, \"PR_EXPLAIN_PAGE_URL\": self.page_url, \"PR\": \"1\", \"HEAD_SHA\": SHA}, input=json.dumps(payload), text=True, capture_output=True)\n \n     def operations(self, *, script=SCRIPT):\n         result = self.execute(script=script)\n@@ -218,7 +218,7 @@ class PrExplainPublishedComments(unittest.TestCase):\n         shutil.rmtree(self.root / \"site/pr-explain\")\n         self.assertEqual(self.operations(), [])\n         for name, number in ((\"0\", 0), (\"01\", 1), (\"-1\", -1), (\"9007199254740992\", 9007199254740992), (\"1-extra\", 1), (\"1\\n\", 1)):\n-            self.write_page(name, data={\"version\": 2, \"pr\": number, \"head\": SHA})\n+            self.write_page(name, data={\"version\": 2, \"pr\": number, \"head\": SHA, \"baseBranch\": \"main\"})\n         self.assertEqual(self.operations(), [])\n \n     def test_nonexistent_pr_is_skipped_but_permission_or_comment_failure_is_not_hidden(self):\n@@ -243,14 +243,40 @@ class PrExplainPublishedComments(unittest.TestCase):\n \n     def test_published_html_and_json_strings_are_data_and_never_executed(self):\n         payload = \"require('node:fs').writeFileSync('executed', 'bad')\"\n-        folder = self.write_page(1, data={\"version\": 2, \"pr\": 1, \"head\": SHA, \"payload\": payload})\n+        folder = self.write_page(1, data={\"version\": 2, \"pr\": 1, \"head\": SHA, \"baseBranch\": \"main\", \"payload\": payload})\n         (folder / \"index.html\").write_text(f\"<script>{payload}</script>\", encoding=\"utf-8\")\n         (folder / \"payload.js\").write_text(payload, encoding=\"utf-8\")\n         self.assertEqual(len(self.mutations(self.operations())), 1)\n         self.assertFalse((self.root / \"executed\").exists())\n \n+    def test_request_only_identifies_the_same_repo_branch_and_head(self):\n+        script = PR_WORKFLOW_SOURCE.split(\"          script: |\\n\", 1)[1].split(\"\\n  change-map:\")[0]\n+        repo = {\"full_name\": \"DIO0550/pdfmod\"}\n+        self.prs[\"1\"][\"head\"][\"ref\"] = \"topic\"\n+        self.prs[\"1\"][\"base\"].update(repo=repo, sha=\"b\" * 40)\n+        run = dict(display_title=\"PR 1\", head_sha=SHA, head_branch=\"topic\", pull_requests=[])\n+        self.context[\"payload\"] = dict(repository=repo, workflow_run=run)\n+\n+        def outputs():\n+            return {c[\"key\"]: c[\"value\"] for c in self.operations(script=script) if \"key\" in c}\n+\n+        self.assertEqual(outputs(), dict(number=1, state=\"open\", base=\"b\" * 40, target=\"main\"))\n+        for change in [dict(display_title=\"Metadata only\"), dict(head_sha=\"old\"),\n+                       dict(head_branch=\"other\"), dict(pull_requests=[{\"number\": 2}])]:\n+            self.context[\"payload\"][\"workflow_run\"] = {**run, **change}\n+            self.assertEqual(outputs(), {})\n+        self.context[\"payload\"][\"workflow_run\"] = run\n+        self.prs[\"1\"][\"head\"][\"repo\"] = {\"full_name\": \"someone/fork\"}\n+        self.assertEqual(outputs(), {})\n+\n+    def test_same_sha_with_wrong_or_missing_base_never_creates_or_updates(self):\n+        for extra in ({\"baseBranch\": \"parent\"}, {}):\n+            self.write_page(1, data={\"version\": 2, \"pr\": 1, \"head\": SHA, **extra})\n+            for comments in ([], [{\"id\": 6, \"user\": {\"login\": \"github-actions[bot]\"}, \"body\": MARKER}]):\n+                self.comments[\"1\"] = comments\n+                self.assertEqual(self.mutations(self.operations()), [])\n+\n     def test_close_only_updates_existing_comment_and_ignores_reopened_pr(self):\n-        self.context[\"payload\"] = {\"pull_request\": {\"number\": 1, \"head\": {\"sha\": SHA}}}\n         self.prs[\"1\"] = self.pr(state=\"closed\")\n         self.assertEqual(self.mutations(self.operations(script=CLOSE_SCRIPT)), [])\n         self.comments[\"1\"] = [{\"id\": 6, \"user\": {\"login\": \"github-actions[bot]\"}, \"body\": MARKER + \"\\n公開URL\"}]",
+          "patchLines": 98,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_frontend.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 13,
+          "deletions": 4,
+          "patch": "@@ -63,8 +63,17 @@ class FrontendReport(unittest.TestCase):\n \n     def test_pr_map_uses_default_branch(self):\n         source = (WORKFLOWS / \"pr-explain.yml\").read_text()\n-        self.assertIn(\"  pull_request:\", source)\n-        self.assertIn(\"ref: $\" + \"{{ github.event.repository.default_branch }}\", source)\n-        self.assertIn(\"head.repo.full_name == github.repository\", source)\n-        self.assertIn(\"data.head.sha === pr.head.sha\", source)\n+        request = (WORKFLOWS / \"pr-explain-request.yml\").read_text()\n+        self.assertIn(\"  pull_request:\", request)\n+        self.assertIn(\"permissions: {}\", request)\n+        self.assertNotIn(\": write\", request)\n+        self.assertNotIn(\"concurrency:\", request)\n+        self.assertIn(\"github.event.changes.base == null\", request)\n+        self.assertIn(\"workflows: [PR Explain Request]\", source)\n+        self.assertNotIn(\"  pull_request:\", source)\n+        self.assertIn(\"display_title != 'Metadata only'\", source)\n+        self.assertIn(\"head_repository.full_name == github.repository\", source)\n+        self.assertIn(\"ref: $\" + \"{{ github.sha }}\", source)\n+        self.assertNotIn(\"concurrency:\", source.split(\"  change-map:\")[0])\n+        self.assertIn(\"data.head.sha === HEAD_SHA && data.base.ref === BASE_BRANCH\", source)\n         self.assertIn(\"steps.latest.outputs.ready\", source)",
+          "patchLines": 22,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "0eafbc8cbd52577ffca5648f2cb4588228d7cb37",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:10:53+09:00",
+      "subject": "📝 [Doc]: #824 公開権限と比較先の再確認を説明する",
+      "body": "- 二つのワークフローの責務と、公開後に通知する条件を記載する。",
+      "files": [
+        {
+          "path": "docs/development/pr-explain.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 2,
+          "patch": "@@ -140,12 +140,15 @@ JSONの取得が必要なので `file://` では開かない。`--explain` を\n \n ## 公開する\n \n-地図は `pull_request` で生成し、既定ブランチに導入済みのスクリプトと画面を使う。\n+`PR Explain Request` は `pull_request` で起動し、書き込み権限を持たない。\n+既定ブランチの `PR Explain` が `workflow_run` で完了を受け取り、GitHub API から PR を引き直す。\n+同じリポジトリのブランチと head SHA を照合し、対象が確定した後にだけ PR ごとの公開待ちに入る。\n+タイトルや本文だけの編集は待ち行列に入らない。地図は既定ブランチのコードで生成し、PR は Git オブジェクトとして読む。\n 生成中に head・比較先のブランチ名・開閉状態が変わった場合は、公開直前の再確認で処理を止める。\n 比較先を変えたときも再生成する。未マージのテンプレート変更はローカル生成で確認する。\n ブランチ公開では `PR Explain Deploy` が生成成功後に gh-pages のビルドを要求する。\n この分岐の確認は既定ブランチへの導入後に行う。ビルド要求の受理と公開成功は別々に確認する。\n-`PR Explain Comment` が成功した公開版の地図を読み、現在の PR と一致する場合だけ案内する。\n+`PR Explain Comment` が成功した公開版の地図を読み、現在の PR の head SHA と比較先名が両方一致する場合だけ案内する。\n \n PRの `PR Explain` が成功して地図が配置された後、検証した解説を公開する。\n ",
+          "patchLines": 18,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "0064066477b1ae651e954f11a725143d4bb02f96",
+      "merge": true,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:11:01+09:00",
+      "subject": "🔧 [Config]: #824 親 PR #828 のレビュー修正を取り込む",
+      "body": "",
+      "files": []
     }
   ],
   "dependencies": [
@@ -300,6 +411,11 @@
       "from": ".github/workflows/pr-explain.yml",
       "to": ".github/scripts/pr-explain-pages.sh",
       "status": "kept"
+    },
+    {
+      "from": ".github/workflows/pr-explain.yml",
+      "to": ".github/workflows/pr-explain-request.yml",
+      "status": "added"
     },
     {
       "from": "harness/tests/test_pr_change_map.py",

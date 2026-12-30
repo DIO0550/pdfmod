@@ -3,8 +3,8 @@
   "pr": 828,
   "headBranch": "harness/823-explain-views",
   "baseBranch": "harness/822-implementation-flow",
-  "mergeBase": "3d0eb54ecee5870baa7643b26553dc081ffad904",
-  "head": "ef425d5be6220b8d9a095aae5ea46cb0dd803af5",
+  "mergeBase": "c3f972e22a93df2d38205e71636f5db730c2c188",
+  "head": "771e880f0068182deca1f652fffc697c80435e9d",
   "groups": [
     {
       "label": "仕様・設計",
@@ -31,8 +31,8 @@
           "path": ".github/pr-explain/templates/index.html",
           "status": "M",
           "oldPath": null,
-          "additions": 132,
-          "deletions": 6,
+          "additions": 138,
+          "deletions": 7,
           "changed": true,
           "target": null
         },
@@ -40,7 +40,7 @@
           "path": ".github/scripts/build-pr-explain-cases.sh",
           "status": "M",
           "oldPath": null,
-          "additions": 3,
+          "additions": 6,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -53,7 +53,7 @@
           "path": ".github/scripts/build-pr-explain.py",
           "status": "M",
           "oldPath": null,
-          "additions": 8,
+          "additions": 15,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -74,7 +74,7 @@
           "path": ".github/scripts/pr-explain-core-cases.sh",
           "status": "M",
           "oldPath": null,
-          "additions": 10,
+          "additions": 21,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -258,6 +258,95 @@
           "truncated": false
         }
       ]
+    },
+    {
+      "sha": "dd8f7e7e0596323b8abdadc566237b5feb705961",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:10:17+09:00",
+      "subject": "🐛 [Bug Fix]: #823 クイズの空白とバイナリの行数表示を直す",
+      "body": "- 表示上同じ選択肢と空欄を生成と読込の両方で拒否する。\n- バイナリと行数ゼロの改名を区別する。",
+      "files": [
+        {
+          "path": ".github/pr-explain/templates/index.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 9,
+          "deletions": 4,
+          "patch": "@@ -2,7 +2,7 @@\n <html lang=\"ja\">\n <head>\n <meta charset=\"utf-8\">\n-<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'sha256-9GREo1q9NJOGUKJo/+vqmxkVFFygGJFR8SEqbITomqw='; style-src 'unsafe-inline'; font-src 'none'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'\">\n+<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'sha256-3ylPcgWHCWLDE74RNc6WMvZKFTvP5q+sTb7tzEHf9ZI='; style-src 'unsafe-inline'; font-src 'none'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'\">\n <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n <title>PR 解説</title>\n <style>\n@@ -2084,9 +2084,13 @@ button.change-item:hover { background: var(--track); }\n       const hasOverview = isRecord(overview) && Array.isArray(overview.before) && Array.isArray(overview.after);\n       if (typeof explain.sha !== \"string\") return \"sha\";\n       if (!hasOverview) return \"overview\";\n+      const distinctLabels = (choices) => {\n+        const labels = choices.map((choice) => choice.trim().replace(/\\s+/g, \" \"));\n+        return !labels.includes(\"\") && new Set(labels).size === labels.length;\n+      };\n       const validQuestion = (q) => isRecord(q) && isString(q.question) && isString(q.why)\n         && isStringList(q.choices) && q.choices.length >= 2 && q.choices.includes(q.answer)\n-        && new Set(q.choices).size === q.choices.length;\n+        && distinctLabels(q.choices);\n       if (explain.quiz !== undefined && !(Array.isArray(explain.quiz) && explain.quiz.every(validQuestion))) return \"quiz\";\n       const broken = ExplainListKeys.find((key) => isBrokenList(explain[key]));\n       return broken === undefined ? ExplainShape.problemOf(explain) : broken;\n@@ -2834,7 +2838,8 @@ button.change-item:hover { background: var(--track); }\n   })();\n \n   /** DOM に触らない部分(核)。判定表が node の vm で評価して叩く。 */\n-  const core = Object.freeze({ ExplainedMap, ExplainShape, ImpactTopics, PrimerTopics, CodeSpans, TermMarks, ExcerptRows, TopicScroll, ScreenChoice, TextScale, ReviewCheck, Tokenizer, CommitDiff, GraphLayout, ConnectionSentences, SelectionHistory, Vocabulary, Target });\n+  const changeSize = (file) => file.additions === null || file.deletions === null ? \"バイナリ\" : \"+\" + file.additions + \" / −\" + file.deletions;\n+  const core = Object.freeze({ changeSize, ExplainedMap, ExplainShape, ImpactTopics, PrimerTopics, CodeSpans, TermMarks, ExcerptRows, TopicScroll, ScreenChoice, TextScale, ReviewCheck, Tokenizer, CommitDiff, GraphLayout, ConnectionSentences, SelectionHistory, Vocabulary, Target });\n   if (typeof document === \"undefined\") {\n     globalThis.prExplainCore = core;\n     return;\n@@ -6207,7 +6212,7 @@ const heading = (text) => el(\"h3\", { text });\n         ]))));\n     const files = entries.filter((f) => f.changed).map((f) =>\n       pair(f.status === \"A\" ? null : original(f.path), f.status === \"D\" ? null : f.path,\n-        (f.conceptName ?? f.layer) + \"  +\" + f.additions + \" / −\" + f.deletions));\n+        (f.conceptName ?? f.layer) + \"  \" + changeSize(f)));\n     const links = dependencies.map(({ from, to, status }) =>\n       pair(status === \"added\" ? null : original(from) + \" → \" + original(to),\n         status === \"removed\" ? null : from + \" → \" + to, \"参照元 → 参照先\"));",
+          "patchLines": 43,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            },
+            {
+              "old": "<script>",
+              "new": "<script>"
+            }
+          ]
+        },
+        {
+          "path": ".github/scripts/build-pr-explain-cases.sh",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 0,
+          "patch": "@@ -131,6 +131,9 @@ pass|-|sample|見本(Target の 5 つの kind をすべて使う)は通る|asser\n pass|-|minimal|必須のキーだけの解説は通る|\n pass|-|minimal|二択の問題|d[\"quiz\"]=[dict(question=\"方式は？\",choices=[\"JPEG\",\"PNG\"],answer=\"JPEG\",why=\"末尾がJPEG\")]\n deny|shape|minimal|選択肢にない答え|d[\"quiz\"]=[dict(question=\"方式は？\",choices=[\"JPEG\",\"PNG\"],answer=\"BMP\",why=\"理由\")]\n+deny|shape|minimal|末尾の空白で同じ表示|d[\"quiz\"]=[dict(question=\"方式は？\",choices=[\"JPEG\",\"JPEG \"],answer=\"JPEG \",why=\"理由\")]\n+deny|shape|minimal|空白だけの選択肢|d[\"quiz\"]=[dict(question=\"方式は？\",choices=[\"JPEG\",\"   \"],answer=\"JPEG\",why=\"理由\")]\n+deny|shape|minimal|連続する空白で同じ表示|d[\"quiz\"]=[dict(question=\"方式は？\",choices=[\"画像 A\",\"画像  A\"],answer=\"画像 A\",why=\"理由\")]\n deny|shape|minimal|重複した選択肢|d[\"quiz\"]=[dict(question=\"方式は？\",choices=[\"JPEG\",\"JPEG\"],answer=\"JPEG\",why=\"理由\")]\n pass|-|sample|地図にしか無いもの(commitStory の sha・Note のパスと行・Target の layer / file・LayerRole・concept)は落とさない|d[\"commitStories\"][0][\"sha\"] = \"e\" * 40; d[\"tests\"][0][\"commit\"] = \"e\" * 40; d[\"commitStories\"][0][\"notes\"][0].update(path=\"no/such.ts\", start=900, end=901); d[\"overview\"][\"highlights\"][1][\"go\"][\"layer\"] = \"地図に無い層\"; d[\"overview\"][\"highlights\"][2][\"go\"][\"path\"] = \"no/such\"; d[\"layerRoles\"][0][\"layer\"] = \"地図に無い層\"; d[\"concepts\"].append({\"path\": \"no/such.ts\", \"name\": \"無い\", \"role\": \"地図に無い\"})\n deny|shape|sample|JSON として読めない|raw = \"{\"",
+          "patchLines": 10,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        },
+        {
+          "path": ".github/scripts/build-pr-explain.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 1,
+          "patch": "@@ -516,9 +516,16 @@ def same_sides_problem(value: dict) -> str | None:\n     return None\n \n \n+def question_problem(q: dict) -> str | None:\n+    labels = [\" \".join(choice.split()) for choice in q[\"choices\"]]\n+    if \"\" in labels or len(set(labels)) != len(labels):\n+        return \"選択肢の表示が空欄または重複しています\"\n+    return None if q[\"answer\"] in q[\"choices\"] else \"正解が選択肢にありません\"\n+\n+\n # キーごとの形が合ったオブジェクトに、キーをまたいで当てる規則。\n CrossChecks: dict[str, tuple[Callable[[dict], str | None], ...]] = {\n-    \"Question\": (lambda q: None if q[\"answer\"] in q[\"choices\"] else \"正解が選択肢にありません\",),\n+    \"Question\": (question_problem,),\n     \"Note\": (span_problem,),\n     \"Excerpt\": (span_problem, excerpt_length_problem, emphasis_problem),\n     \"LineRange\": (span_problem,),",
+          "patchLines": 18,
+          "truncated": false
+        },
+        {
+          "path": ".github/scripts/pr-explain-core-cases.sh",
+          "status": "M",
+          "oldPath": null,
+          "additions": 11,
+          "deletions": 0,
+          "patch": "@@ -835,6 +835,17 @@ const cases = [\n     actual: () => [\"spec\", \"compare\", \"trace\", \"quiz\"].map((id) => ScreenChoice.choose({hash: \"#\" + id, saved: \"test\"})),\n     expected: [\"spec\", \"compare\", \"trace\", \"quiz\"],\n   },\n+  {\n+    label: \"表示上重なる選択肢と空欄を拒否する\",\n+    actual: () => [[\"JPEG\", \"JPEG \"], [\"JPEG\", \"   \"], [\"画像 A\", \"画像  A\"]].map(choices =>\n+      explained(mapOf(), explainOf({quiz: [{question:\"方式\", choices, answer:choices[0], why:\"理由\"}]})).reading.kind),\n+    expected: [\"missing\", \"missing\", \"missing\"],\n+  },\n+  {\n+    label: \"変更行のない改名とバイナリを区別する\",\n+    actual: () => [null, 0].map(n => core.changeSize({additions:n, deletions:n})),\n+    expected: [\"バイナリ\", \"+0 / −0\"],\n+  },\n   {\n     label: \"壊れたクイズは描画前に区別する\",\n     actual: () => explained(mapOf(), explainOf({ quiz: [{}] })).reading.reason,",
+          "patchLines": 18,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": "results=\"$(node - \"$template\" \"$checker\" \"$work/embeddings.json\" <<'JS'",
+              "new": "results=\"$(node - \"$template\" \"$checker\" \"$work/embeddings.json\" <<'JS'"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sha": "771e880f0068182deca1f652fffc697c80435e9d",
+      "merge": true,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:10:27+09:00",
+      "subject": "🔧 [Config]: #823 親 PR #827 のレビュー修正を取り込む",
+      "body": "",
+      "files": []
     }
   ],
   "dependencies": [

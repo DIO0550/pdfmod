@@ -3,8 +3,8 @@
   "pr": 830,
   "headBranch": "harness/825-retrospective",
   "baseBranch": "harness/824-ci-report",
-  "mergeBase": "5f08684bbd0728833bc48f233401255c7d36a361",
-  "head": "7578a21c0ee56e6547fae96d1d4f9911179cc569",
+  "mergeBase": "0064066477b1ae651e954f11a725143d4bb02f96",
+  "head": "906b9fe32dfeabaacc4e0c6e56e50d48fcfcfe5a",
   "groups": [
     {
       "label": "CI・開発支援",
@@ -53,7 +53,7 @@
           "path": "harness/records/count.py",
           "status": "A",
           "oldPath": null,
-          "additions": 130,
+          "additions": 133,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -62,7 +62,7 @@
           "path": "harness/tests/test_pr_records.py",
           "status": "A",
           "oldPath": null,
-          "additions": 57,
+          "additions": 81,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -95,7 +95,15 @@
       },
       {
         "file": "harness/tests/test_pr_records.py",
+        "name": "test_report_selects_candidate_on_second_occurrence"
+      },
+      {
+        "file": "harness/tests/test_pr_records.py",
         "name": "test_repository_records_are_valid"
+      },
+      {
+        "file": "harness/tests/test_pr_records.py",
+        "name": "test_similar_file_name_is_not_a_record"
       },
       {
         "file": "harness/tests/test_pr_records.py",
@@ -181,6 +189,45 @@
           "truncated": false
         }
       ]
+    },
+    {
+      "sha": "df268319728dd28b6c7d49f39b9617d144a0ff7a",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:11:16+09:00",
+      "subject": "🐛 [Bug Fix]: #825 記録専用の判定を正規の JSON 名に限定する",
+      "body": "- 類似名を含む変更と二件目で改善候補に変わる境界を検査する。",
+      "files": [
+        {
+          "path": "harness/records/count.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 4,
+          "deletions": 1,
+          "patch": "@@ -3,6 +3,7 @@ import argparse\n from collections import defaultdict\n from datetime import datetime, timezone\n import json\n+import re\n from pathlib import Path\n import subprocess\n import sys\n@@ -23,7 +24,9 @@ def timestamp(value):\n def draft(pr):\n     if not pr[\"mergedAt\"]:\n         raise ValueError(\"未マージの PR です\")\n-    if not pr[\"files\"] or all(f[\"path\"].startswith(\"harness/records/pr-\") for f in pr[\"files\"]):\n+    if not pr[\"files\"] or all(\n+        re.fullmatch(r\"harness/records/pr-[1-9][0-9]*\\.json\", f[\"path\"]) for f in pr[\"files\"]\n+    ):\n         raise ValueError(\"記録専用または変更のない PR は対象外です\")\n     return dict(pr=pr[\"number\"], mergedAt=pr[\"mergedAt\"], measured=False,\n                 evidence=\"\", findings=[], interventions=[])",
+          "patchLines": 19,
+          "truncated": false
+        },
+        {
+          "path": "harness/tests/test_pr_records.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 24,
+          "deletions": 0,
+          "patch": "@@ -1,4 +1,8 @@\n+import contextlib\n+import io\n+import json\n import runpy\n+import tempfile\n from pathlib import Path\n import unittest\n \n@@ -55,3 +59,23 @@ class Records(unittest.TestCase):\n \n     def test_repository_records_are_valid(self):\n         records[\"report\"](records[\"ROOT\"], None)\n+\n+    def test_similar_file_name_is_not_a_record(self):\n+        pr = dict(number=3, mergedAt=\"2026-01-03T00:00:00Z\")\n+        record = dict(path=\"harness/records/pr-1.json\")\n+        for name in (\"pr-validator.py\", \"pr-01.json\", \"pr-2.json.bak\"):\n+            other = dict(path=\"harness/records/\" + name)\n+            for files in ([other], [record, other]):\n+                with self.subTest(files=files):\n+                    self.assertEqual(draft(dict(pr, files=files))[\"pr\"], 3)\n+\n+    def test_report_selects_candidate_on_second_occurrence(self):\n+        with tempfile.TemporaryDirectory() as folder:\n+            root = Path(folder)\n+            for number, expected in [(1, \"なし\"), (2, \"type\")]:\n+                row = sample(number, findings=[finding()])\n+                (root / f\"pr-{number}.json\").write_text(json.dumps(row))\n+                output = io.StringIO()\n+                with contextlib.redirect_stdout(output):\n+                    records[\"report\"](root, None)\n+                self.assertEqual(output.getvalue().splitlines()[-1], \"改善候補 \" + expected)",
+          "patchLines": 33,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "906b9fe32dfeabaacc4e0c6e56e50d48fcfcfe5a",
+      "merge": true,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:11:26+09:00",
+      "subject": "🔧 [Config]: #825 親 PR #829 のレビュー修正を取り込む",
+      "body": "",
+      "files": []
     }
   ],
   "dependencies": [

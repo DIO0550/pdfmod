@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-9GREo1q9NJOGUKJo/+vqmxkVFFygGJFR8SEqbITomqw='; style-src 'unsafe-inline'; font-src 'none'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3ylPcgWHCWLDE74RNc6WMvZKFTvP5q+sTb7tzEHf9ZI='; style-src 'unsafe-inline'; font-src 'none'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PR 解説</title>
 <style>
@@ -2084,9 +2084,13 @@ button.change-item:hover { background: var(--track); }
       const hasOverview = isRecord(overview) && Array.isArray(overview.before) && Array.isArray(overview.after);
       if (typeof explain.sha !== "string") return "sha";
       if (!hasOverview) return "overview";
+      const distinctLabels = (choices) => {
+        const labels = choices.map((choice) => choice.trim().replace(/\s+/g, " "));
+        return !labels.includes("") && new Set(labels).size === labels.length;
+      };
       const validQuestion = (q) => isRecord(q) && isString(q.question) && isString(q.why)
         && isStringList(q.choices) && q.choices.length >= 2 && q.choices.includes(q.answer)
-        && new Set(q.choices).size === q.choices.length;
+        && distinctLabels(q.choices);
       if (explain.quiz !== undefined && !(Array.isArray(explain.quiz) && explain.quiz.every(validQuestion))) return "quiz";
       const broken = ExplainListKeys.find((key) => isBrokenList(explain[key]));
       return broken === undefined ? ExplainShape.problemOf(explain) : broken;
@@ -2834,7 +2838,8 @@ button.change-item:hover { background: var(--track); }
   })();
 
   /** DOM に触らない部分(核)。判定表が node の vm で評価して叩く。 */
-  const core = Object.freeze({ ExplainedMap, ExplainShape, ImpactTopics, PrimerTopics, CodeSpans, TermMarks, ExcerptRows, TopicScroll, ScreenChoice, TextScale, ReviewCheck, Tokenizer, CommitDiff, GraphLayout, ConnectionSentences, SelectionHistory, Vocabulary, Target });
+  const changeSize = (file) => file.additions === null || file.deletions === null ? "バイナリ" : "+" + file.additions + " / −" + file.deletions;
+  const core = Object.freeze({ changeSize, ExplainedMap, ExplainShape, ImpactTopics, PrimerTopics, CodeSpans, TermMarks, ExcerptRows, TopicScroll, ScreenChoice, TextScale, ReviewCheck, Tokenizer, CommitDiff, GraphLayout, ConnectionSentences, SelectionHistory, Vocabulary, Target });
   if (typeof document === "undefined") {
     globalThis.prExplainCore = core;
     return;
@@ -6207,7 +6212,7 @@ const heading = (text) => el("h3", { text });
         ]))));
     const files = entries.filter((f) => f.changed).map((f) =>
       pair(f.status === "A" ? null : original(f.path), f.status === "D" ? null : f.path,
-        (f.conceptName ?? f.layer) + "  +" + f.additions + " / −" + f.deletions));
+        (f.conceptName ?? f.layer) + "  " + changeSize(f)));
     const links = dependencies.map(({ from, to, status }) =>
       pair(status === "added" ? null : original(from) + " → " + original(to),
         status === "removed" ? null : from + " → " + to, "参照元 → 参照先"));

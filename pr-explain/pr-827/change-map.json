@@ -3,8 +3,8 @@
   "pr": 827,
   "headBranch": "harness/822-implementation-flow",
   "baseBranch": "harness/821-pr-template",
-  "mergeBase": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
-  "head": "3d0eb54ecee5870baa7643b26553dc081ffad904",
+  "mergeBase": "946ed87ed503388f715464354af82ba1120df212",
+  "head": "c3f972e22a93df2d38205e71636f5db730c2c188",
   "groups": [
     {
       "label": "CI・開発支援",
@@ -53,7 +53,7 @@
           "path": "harness/tests/test_pr_verify.py",
           "status": "A",
           "oldPath": null,
-          "additions": 27,
+          "additions": 55,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -63,6 +63,10 @@
   ],
   "tests": {
     "added": [
+      {
+        "file": "harness/tests/test_pr_verify.py",
+        "name": "test_cli_rejects_untracked_files_even_when_hidden_by_git_config"
+      },
       {
         "file": "harness/tests/test_pr_verify.py",
         "name": "test_incomplete_records"
@@ -141,6 +145,45 @@
           "truncated": false
         }
       ]
+    },
+    {
+      "sha": "e5c828762a40b02c9bc504c3fbdc0374df711fb7",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:09:49+09:00",
+      "subject": "🐛 [Bug Fix]: #822 Git 設定で隠れた未追跡ファイルも検出する",
+      "body": "- 一時リポジトリで未追跡ファイルの有無と終了コードを照合する。",
+      "files": [
+        {
+          "path": "harness/tests/test_pr_verify.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 28,
+          "deletions": 0,
+          "patch": "@@ -1,4 +1,8 @@\n+import json\n import runpy\n+import subprocess\n+import sys\n+import tempfile\n import unittest\n from pathlib import Path\n \n@@ -25,3 +29,27 @@ class EvidenceTest(unittest.TestCase):\n         for items in ([], plan * 2, [dict(plan[0], expected=\"\")]):\n             with self.assertRaises(ValueError):\n                 check(items, [result], \"v1\")\n+\n+    def test_cli_rejects_untracked_files_even_when_hidden_by_git_config(self):\n+        script = Path(__file__).resolve().parents[1] / \"verify.py\"\n+        with tempfile.TemporaryDirectory() as folder:\n+            root = Path(folder)\n+            repo = root / \"repo\"\n+            subprocess.run([\"git\", \"init\", \"-q\", repo], check=True)\n+\n+            def git(*args):\n+                return subprocess.check_output([\"git\", *args], cwd=repo, text=True).strip()\n+\n+            git(\"-c\", \"user.name=Test\", \"-c\", \"user.email=test@example.org\",\n+                \"commit\", \"--allow-empty\", \"-qm\", \"base\")\n+            git(\"config\", \"status.showUntrackedFiles\", \"no\")\n+            (root / \"plan\").write_text(json.dumps(plan))\n+            (root / \"result\").write_text(json.dumps([dict(result, sha=git(\"rev-parse\", \"HEAD\"))]))\n+            command = [sys.executable, script, root / \"plan\", root / \"result\"]\n+            extra = repo / \"untracked.ts\"\n+            extra.touch()\n+            rejected = subprocess.run(command, cwd=repo, capture_output=True, text=True)\n+            self.assertEqual(rejected.returncode, 1)\n+            self.assertIn(\"未コミット\", rejected.stderr)\n+            extra.unlink()\n+            subprocess.run(command, cwd=repo, check=True, capture_output=True)",
+          "patchLines": 37,
+          "truncated": false
+        },
+        {
+          "path": "harness/verify.py",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -31,7 +31,7 @@ if __name__ == \"__main__\":\n         sys.exit(\"python3 harness/verify.py PLAN.json RESULTS.json\")\n     try:\n         revision = subprocess.check_output([\"git\", \"rev-parse\", \"HEAD\"], text=True).strip()\n-        if subprocess.check_output([\"git\", \"status\", \"--porcelain\"]):\n+        if subprocess.check_output([\"git\", \"status\", \"--porcelain\", \"--untracked-files=normal\"]):\n             sys.exit(\"未コミットの変更があります\")\n         check(*(json.loads(Path(p).read_text()) for p in sys.argv[1:]), revision)\n         print(f\"{revision} 実操作の条件・版・記録欄が揃っています\")",
+          "patchLines": 9,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "c3f972e22a93df2d38205e71636f5db730c2c188",
+      "merge": true,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:10:00+09:00",
+      "subject": "🔧 [Config]: #822 親 PR #826 のレビュー修正を取り込む",
+      "body": "",
+      "files": []
     }
   ],
   "dependencies": [

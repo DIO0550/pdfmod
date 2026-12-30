@@ -1,7 +1,7 @@
 {
   "version": 1,
   "pr": 829,
-  "sha": "5f08684bbd0728833bc48f233401255c7d36a361",
+  "sha": "0064066477b1ae651e954f11a725143d4bb02f96",
   "issue": 824,
   "overview": {
     "title": "どの版の検査結果を読んでいるか",
@@ -79,6 +79,10 @@
       "passages": [
         {
           "kind": "text",
+          "text": "変更の依頼は書き込み権限なしで受け付けます。公開手順は既定ブランチで読み込みます。こうすると、提案された変更の中に公開手順の書き換えが含まれていても、審査前の手順で公開せずに済みます。"
+        },
+        {
+          "kind": "text",
           "text": "最初に見た状態だけでは、処理中の変更を拾えません。配置の手前で開閉状態、最新のコミット、比較先の名前を再取得し、三つが一致した場合に次へ進みます。"
         },
         {
@@ -89,9 +93,9 @@
           "kind": "excerpt",
           "excerpt": {
             "path": ".github/workflows/pr-explain.yml",
-            "start": 72,
-            "end": 84,
-            "text": "      - name: Check revision before publication\n        id: latest\n        if: steps.installed.outputs.ready == 'true'\n        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0\n        with:\n          script: |\n            const pr = context.payload.pull_request;\n            const {data} = await github.rest.pulls.get({...context.repo, pull_number: pr.number});\n            core.setOutput('ready', data.state === pr.state && data.head.sha === pr.head.sha && data.base.ref === pr.base.ref);\n\n      - name: Publish map or remove closed PR\n        if: steps.latest.outputs.ready == 'true'\n        env:"
+            "start": 87,
+            "end": 97,
+            "text": "      - name: Check revision before publication\n        id: latest\n        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0\n        with:\n          script: |\n            const {PR, ACTION, HEAD_SHA, BASE_BRANCH} = process.env;\n            const {data} = await github.rest.pulls.get({...context.repo, pull_number: Number(PR)});\n            core.setOutput('ready', data.state === ACTION && data.head.sha === HEAD_SHA && data.base.ref === BASE_BRANCH);\n\n      - name: Publish map or remove closed PR\n        if: steps.latest.outputs.ready == 'true'"
           }
         }
       ],
@@ -99,12 +103,179 @@
         {
           "path": ".github/workflows/pr-explain.yml",
           "lineRange": {
-            "start": 72,
-            "end": 84
+            "start": 87,
+            "end": 97
           },
           "text": "生成開始後に別の版が届く場合を考えます。"
         }
       ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "test0",
+      "name": "test_ranking_and_threshold",
+      "suite": "group0",
+      "techniques": [
+        "regression"
+      ],
+      "why": "境界を含める誤りを検出するため",
+      "given": "行の網羅率が79%と80%の二つのファイル",
+      "when": "集計して不足一覧を読む",
+      "then": "79%だけが表示される",
+      "excerpt": {
+        "path": "harness/tests/test_pr_frontend.py",
+        "start": 46,
+        "end": 59,
+        "text": "    def test_ranking_and_threshold(self):\n        created = json.loads(self.execute())\n        self.assertEqual(created[\"issue_number\"], 2)\n        body = created[\"body\"]\n        self.assertIn(\"low.ts\", body)\n        self.assertNotIn(\"ok.ts\", body)\n        self.assertIn(\"12件成功\", body)\n        self.assertIn(\"tested\", body)\n        files, tests = body.split(\"<details>\")\n        self.assertLess(files.index(\"f11\"), files.index(\"f10\"))\n        self.assertNotIn(\"f6\", files)\n        self.assertIn(\"check 2`\", tests)\n        self.assertNotIn(\"check 1`\", tests)\n"
+      },
+      "commit": "acc6b4daf7fcd3860bc59ca5b5507e34ae480ee3"
+    },
+    {
+      "id": "test1",
+      "name": "test_only_update_own_comment_on_current_revision",
+      "suite": "group1",
+      "techniques": [
+        "regression"
+      ],
+      "why": "人のコメントを守るため",
+      "given": "古い版の実行結果と既存コメント",
+      "when": "模擬環境で投稿を試す",
+      "then": "古い版は投稿せず既存の自動投稿だけを更新",
+      "excerpt": {
+        "path": "harness/tests/test_pr_frontend.py",
+        "start": 60,
+        "end": 63,
+        "text": "    def test_only_update_own_comment_on_current_revision(self):\n        self.assertEqual(json.loads(self.execute(bot=True))[\"comment_id\"], 5)\n        self.assertEqual(self.execute(stale=True), \"\")\n"
+      },
+      "commit": "acc6b4daf7fcd3860bc59ca5b5507e34ae480ee3"
+    },
+    {
+      "id": "test2",
+      "name": "test_same_sha_with_wrong_or_missing_base_never_creates_or_updates",
+      "suite": "group2",
+      "techniques": [
+        "regression"
+      ],
+      "why": "異なる差分の案内を防ぐため",
+      "given": "版が同じで比較先が異なるか欠けている地図",
+      "when": "既存コメントの有無を変えて通知を試す",
+      "then": "新規投稿も更新も発生しない",
+      "excerpt": {
+        "path": "harness/tests/test_pr_explain_comment.py",
+        "start": 272,
+        "end": 278,
+        "text": "    def test_same_sha_with_wrong_or_missing_base_never_creates_or_updates(self):\n        for extra in ({\"baseBranch\": \"parent\"}, {}):\n            self.write_page(1, data={\"version\": 2, \"pr\": 1, \"head\": SHA, **extra})\n            for comments in ([], [{\"id\": 6, \"user\": {\"login\": \"github-actions[bot]\"}, \"body\": MARKER}]):\n                self.comments[\"1\"] = comments\n                self.assertEqual(self.mutations(self.operations()), [])\n"
+      },
+      "commit": "391340bb30191f3781845e82baf635432166372f"
+    }
+  ],
+  "suites": [
+    {
+      "id": "group0",
+      "label": "表示の境界",
+      "file": "harness/tests/test_pr_frontend.py"
+    },
+    {
+      "id": "group1",
+      "label": "更新の条件",
+      "file": "harness/tests/test_pr_frontend.py"
+    },
+    {
+      "id": "group2",
+      "label": "比較先の照合",
+      "file": "harness/tests/test_pr_explain_comment.py"
+    }
+  ],
+  "concepts": [
+    {
+      "path": ".github/workflows/pr-explain-request.yml",
+      "name": "生成の依頼",
+      "role": "比較先の変更を拾い、書き込み権限なしで依頼する。"
+    },
+    {
+      "path": ".github/workflows/pr-explain.yml",
+      "name": "地図の生成",
+      "role": "既定ブランチの手順で依頼を照合し、対象の版と比較先から地図を作る。"
+    },
+    {
+      "path": ".github/workflows/pr-explain-deploy.yml",
+      "name": "サイトの公開",
+      "role": "ブランチ公開でビルド要求を送れるよう、公開先を扱うジョブに権限を加える。"
+    },
+    {
+      "path": "harness/tests/test_pr_explain_comment.py",
+      "name": "通知条件の検査",
+      "role": "公開方法と起動イベントを指定できる模擬環境で、送信先の記録を取る。"
+    }
+  ],
+  "messages": [
+    {
+      "id": "request",
+      "kind": "cmd",
+      "via": "file",
+      "name": "生成を依頼",
+      "code": "本文だけの編集を除外して、公開側で対象の版を調べ直す。",
+      "from": ".github/workflows/pr-explain-request.yml",
+      "to": ".github/workflows/pr-explain.yml"
+    },
+    {
+      "id": "m0",
+      "from": ".github/workflows/pr-explain.yml",
+      "to": ".github/workflows/pr-explain-deploy.yml",
+      "name": "地図を配置",
+      "kind": "cmd",
+      "via": "file",
+      "code": "現在の版であることを確認して公開用ブランチを更新する。"
+    },
+    {
+      "id": "m1",
+      "from": ".github/workflows/pr-explain-deploy.yml",
+      "to": "harness/tests/test_pr_explain_comment.py",
+      "name": "通知の条件を検証",
+      "kind": "cmd",
+      "via": "file",
+      "code": "公開方式と起動元の組み合わせを模擬して、ビルド要求と通知を区別する。"
+    }
+  ],
+  "flows": [
+    {
+      "id": "flow",
+      "label": "どの版の検査結果を読んでいるか",
+      "steps": [
+        "request",
+        "m0",
+        "m1"
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "question": "行の網羅率がちょうど80%のファイルは不足一覧に出る？",
+      "answer": "出ない",
+      "choices": [
+        "出る",
+        "出ない"
+      ],
+      "why": "80%未満が対象です。"
+    },
+    {
+      "question": "地図の生成に成功したら直ちに公開済みと案内する？",
+      "answer": "公開成功を待つ",
+      "choices": [
+        "公開成功を待つ",
+        "直ちに案内する"
+      ],
+      "why": "生成と公開は別の処理です。公開された版と PR の版も照合します。"
+    },
+    {
+      "question": "版が同じでも比較先が変わったら古い地図を案内できる？",
+      "answer": "新しい地図を待つ",
+      "choices": [
+        "新しい地図を待つ",
+        "そのまま案内する"
+      ],
+      "why": "どの変更が差分に入るかは比較先でも変わります。"
     }
   ],
   "commitStories": [
@@ -284,125 +455,113 @@
           "side": "new"
         }
       ]
-    }
-  ],
-  "tests": [
-    {
-      "id": "test0",
-      "name": "test_ranking_and_threshold",
-      "suite": "group0",
-      "techniques": [
-        "regression"
-      ],
-      "why": "境界を含める誤りを検出するため",
-      "given": "行の網羅率が79%と80%の二つのファイル",
-      "when": "集計して不足一覧を読む",
-      "then": "79%だけが表示される",
-      "excerpt": {
-        "path": "harness/tests/test_pr_frontend.py",
-        "start": 46,
-        "end": 59,
-        "text": "    def test_ranking_and_threshold(self):\n        created = json.loads(self.execute())\n        self.assertEqual(created[\"issue_number\"], 2)\n        body = created[\"body\"]\n        self.assertIn(\"low.ts\", body)\n        self.assertNotIn(\"ok.ts\", body)\n        self.assertIn(\"12件成功\", body)\n        self.assertIn(\"tested\", body)\n        files, tests = body.split(\"<details>\")\n        self.assertLess(files.index(\"f11\"), files.index(\"f10\"))\n        self.assertNotIn(\"f6\", files)\n        self.assertIn(\"check 2`\", tests)\n        self.assertNotIn(\"check 1`\", tests)\n"
-      },
-      "commit": "acc6b4daf7fcd3860bc59ca5b5507e34ae480ee3"
     },
     {
-      "id": "test1",
-      "name": "test_only_update_own_comment_on_current_revision",
-      "suite": "group1",
-      "techniques": [
-        "regression"
-      ],
-      "why": "人のコメントを守るため",
-      "given": "古い版の実行結果と既存コメント",
-      "when": "模擬環境で投稿を試す",
-      "then": "古い版は投稿せず既存の自動投稿だけを更新",
-      "excerpt": {
-        "path": "harness/tests/test_pr_frontend.py",
-        "start": 60,
-        "end": 63,
-        "text": "    def test_only_update_own_comment_on_current_revision(self):\n        self.assertEqual(json.loads(self.execute(bot=True))[\"comment_id\"], 5)\n        self.assertEqual(self.execute(stale=True), \"\")\n"
-      },
-      "commit": "acc6b4daf7fcd3860bc59ca5b5507e34ae480ee3"
-    }
-  ],
-  "suites": [
-    {
-      "id": "group0",
-      "label": "表示の境界",
-      "file": "harness/tests/test_pr_frontend.py"
-    },
-    {
-      "id": "group1",
-      "label": "更新の条件",
-      "file": "harness/tests/test_pr_frontend.py"
-    }
-  ],
-  "concepts": [
-    {
-      "path": ".github/workflows/pr-explain.yml",
-      "name": "地図の生成",
-      "role": "通常の PR イベントで起動する。比較先の変更も拾い直す。"
-    },
-    {
-      "path": ".github/workflows/pr-explain-deploy.yml",
-      "name": "サイトの公開",
-      "role": "ブランチ公開でビルド要求を送れるよう、公開先を扱うジョブに権限を加える。"
-    },
-    {
-      "path": "harness/tests/test_pr_explain_comment.py",
-      "name": "通知条件の検査",
-      "role": "公開方法と起動イベントを指定できる模擬環境で、送信先の記録を取る。"
-    }
-  ],
-  "messages": [
-    {
-      "id": "m0",
-      "from": ".github/workflows/pr-explain.yml",
-      "to": ".github/workflows/pr-explain-deploy.yml",
-      "name": "地図を配置",
-      "kind": "cmd",
-      "via": "file",
-      "code": "現在の版であることを確認して公開用ブランチを更新する。"
-    },
-    {
-      "id": "m1",
-      "from": ".github/workflows/pr-explain-deploy.yml",
-      "to": "harness/tests/test_pr_explain_comment.py",
-      "name": "通知の条件を検証",
-      "kind": "cmd",
-      "via": "file",
-      "code": "公開方式と起動元の組み合わせを模擬して、ビルド要求と通知を区別する。"
-    }
-  ],
-  "flows": [
-    {
-      "id": "flow",
-      "label": "どの版の検査結果を読んでいるか",
-      "steps": [
-        "m0",
-        "m1"
+      "sha": "391340bb30191f3781845e82baf635432166372f",
+      "role": "解説の依頼と書き込みを分離する",
+      "why": "依頼側の処理が変更されても、公開する手順は既定ブランチから決める必要がある。",
+      "phase": "revise",
+      "notes": [
+        {
+          "path": ".github/scripts/comment-pr-explain.cjs",
+          "side": "new",
+          "start": 73,
+          "end": 75,
+          "text": "同じ版でも比較先を親から本流に変えると、差分に親の変更が加わる。地図に比較先がない場合も、古い案内の作成や更新を見送る。"
+        },
+        {
+          "path": ".github/workflows/pr-explain-request.yml",
+          "side": "new",
+          "start": 1,
+          "end": 22,
+          "text": "依頼側には書き込み権限を渡さない。題名や本文だけの編集は専用の表示名を付け、公開側で対象から外す。"
+        },
+        {
+          "path": ".github/workflows/pr-explain.yml",
+          "side": "new",
+          "start": 4,
+          "end": 77,
+          "text": "既定ブランチで依頼元を確認し、番号を手掛かりに最新の情報を取得する。版とブランチが一致した依頼だけを公開待ちに入れるため、本文の編集で待機中の更新を押し出さない。"
+        },
+        {
+          "path": ".github/workflows/pr-explain.yml",
+          "side": "new",
+          "start": 92,
+          "end": 94,
+          "text": "地図の生成中にも版や比較先は変わりうる。配置直前に開閉状態、版、比較先を読み直し、一つでも違えば止める。"
+        },
+        {
+          "path": ".github/workflows/pr-explain.yml",
+          "side": "new",
+          "start": 116,
+          "end": 127,
+          "text": "閉じた後の案内を変える直前にも現在の状態を調べる。再び開いた場合に削除済みの案内を残さないためだ。"
+        },
+        {
+          "path": "harness/tests/test_pr_explain_comment.py",
+          "side": "new",
+          "start": 68,
+          "end": 69,
+          "text": "公開する番号などの出力を模擬環境に記録し、対象外の依頼で何も渡さないことを検査できるようにする。"
+        },
+        {
+          "path": "harness/tests/test_pr_explain_comment.py",
+          "side": "new",
+          "start": 114,
+          "end": 114,
+          "text": "終了時だけ動く条件の参照元を、依頼の種類から照合済みの状態に変える。"
+        },
+        {
+          "path": "harness/tests/test_pr_explain_comment.py",
+          "side": "new",
+          "start": 133,
+          "end": 133,
+          "text": "実際の取得結果と同じように、比較先の名前をテスト用の応答に持たせる。"
+        },
+        {
+          "path": "harness/tests/test_pr_explain_comment.py",
+          "side": "new",
+          "start": 142,
+          "end": 149,
+          "text": "公開済みの地図にも比較先を記録し、環境変数で番号と対象版を渡して終了時の処理を実行する。"
+        },
+        {
+          "path": "harness/tests/test_pr_explain_comment.py",
+          "side": "new",
+          "start": 221,
+          "end": 221,
+          "text": "フォルダー名だけが不正な例でも、地図の比較先は正しいものを渡す。どの理由で除外されたのかを区別できる。"
+        },
+        {
+          "path": "harness/tests/test_pr_explain_comment.py",
+          "side": "new",
+          "start": 246,
+          "end": 278,
+          "text": "別の版や別のリポジトリの依頼を退ける。比較先が違う場合と欠けた場合については、既存の案内の有無を変えて書き込みが発生しないことも確かめる。"
+        },
+        {
+          "path": "harness/tests/test_pr_frontend.py",
+          "side": "new",
+          "start": 66,
+          "end": 78,
+          "text": "依頼側に書き込み権限がないこと、公開側が既定ブランチの版を使うこと、絞り込みが待ち行列より先にあることを検査する。"
+        }
       ]
-    }
-  ],
-  "quiz": [
-    {
-      "question": "行の網羅率がちょうど80%のファイルは不足一覧に出る？",
-      "answer": "出ない",
-      "choices": [
-        "出る",
-        "出ない"
-      ],
-      "why": "80%未満が対象です。"
     },
     {
-      "question": "地図の生成に成功したら直ちに公開済みと案内する？",
-      "answer": "公開成功を待つ",
-      "choices": [
-        "公開成功を待つ",
-        "直ちに案内する"
-      ],
-      "why": "生成と公開は別の処理です。公開された版と PR の版も照合します。"
+      "sha": "0eafbc8cbd52577ffca5648f2cb4588228d7cb37",
+      "role": "公開と案内の条件を手順に残す",
+      "why": "依頼の成功と実際の公開完了を区別して確認するため。",
+      "phase": "revise",
+      "notes": [
+        {
+          "path": "docs/development/pr-explain.md",
+          "side": "new",
+          "start": 143,
+          "end": 151,
+          "text": "依頼を受けてから書き込むまでの権限と、比較先が変わったときに通知を止める理由を手順に記載する。"
+        }
+      ]
     }
   ]
 }

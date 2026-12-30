@@ -4,7 +4,7 @@
   "headBranch": "harness/821-pr-template",
   "baseBranch": "main",
   "mergeBase": "a63d4f4a3ba72a099ed62d933b65d68dca5713f2",
-  "head": "4785e32d2daeae6a0788abdbd6b553dd4de8c159",
+  "head": "946ed87ed503388f715464354af82ba1120df212",
   "groups": [
     {
       "label": "CI・開発支援",
@@ -22,7 +22,7 @@
           "path": ".agents/skills/pull-request/SKILL.md",
           "status": "A",
           "oldPath": null,
-          "additions": 39,
+          "additions": 41,
           "deletions": 0,
           "changed": true,
           "target": null
@@ -104,6 +104,26 @@
           "deletions": 0,
           "patch": "@@ -35,6 +35,10 @@ pnpm モノレポで `@pdfmod/core`（PDF処理エンジン）と `@pdfmod/react\n PDF機能の実装・仕様に関わる振る舞いの変更時は、[pdf-spec-guide](.agents/skills/pdf-spec-guide/SKILL.md) スキルを読み、同じPRで `docs/guides/` の解説を追加・更新する。\n 手順とHTMLテンプレートはスキル内で管理する。PDF仕様・解説に影響しない変更では実行不要。\n \n+## PR本文\n+\n+PR作成・本文更新時は [pull-request](.agents/skills/pull-request/SKILL.md) に従い、[共通テンプレート](.github/pull_request_template.md) に判断の根拠と検証結果を記載する。\n+\n ## PRごとの解説\n \n PR作成・振る舞いが変わるpush・reopen時は [PR解説の作成手順](docs/development/pr-explain.md) に従い、",
           "patchLines": 11,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "946ed87ed503388f715464354af82ba1120df212",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2026-12-30T10:09:34+09:00",
+      "subject": "📝 [Doc]: #821 別名で push する場合の比較先を明記する",
+      "body": "- 事前検査には現在名、送信時には送信先名で親を設定する。",
+      "files": [
+        {
+          "path": ".agents/skills/pull-request/SKILL.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 3,
+          "deletions": 1,
+          "patch": "@@ -35,5 +35,7 @@ API 経由でも同じファイルを読み、記入例の文言、空欄、該\n \n ## 公開前後\n \n-- `git config \"branch.$(git branch --show-current).prBase\" \"$base\"` と `harness/hooks/pre-push --check` で比較先と規模を確認する。対象 Issue だけに `Closes` を使う。\n+- [PR を積み重ねる場合](../../../README.md#pr-を積み重ねる場合) は `git config --local \"branch.$(git branch --show-current).prBase\" \"$base\"` で現在のブランチに親を設定し、`harness/hooks/pre-push --check` で規模を確認する。\n+- `git push origin HEAD:feature/child` のように別名で送るときは、push 前に `git config --local branch.feature/child.prBase \"$base\"` も実行する。送信時のフックは送信先名を使う。比較先を main に戻したら両方の設定を外す。\n+- 対象 Issue だけに `Closes` を使う。\n - 公開の依頼範囲で PR を作成し、本文のリンク、表と図の表示、対象版の CI、[PR 解説](../../../docs/development/pr-explain.md) を確認する。変更後は該当する結果と判断を更新する。",
+          "patchLines": 9,
           "truncated": false
         }
       ]
