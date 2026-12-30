@@ -31,7 +31,7 @@ if __name__ == "__main__":
         sys.exit("python3 harness/verify.py PLAN.json RESULTS.json")
     try:
         revision = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
-        if subprocess.check_output(["git", "status", "--porcelain"]):
+        if subprocess.check_output(["git", "status", "--porcelain", "--untracked-files=normal"]):
             sys.exit("未コミットの変更があります")
         check(*(json.loads(Path(p).read_text()) for p in sys.argv[1:]), revision)
         print(f"{revision} 実操作の条件・版・記録欄が揃っています")

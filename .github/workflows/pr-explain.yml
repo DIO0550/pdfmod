@@ -1,67 +1,82 @@
 name: PR Explain
 
 on:
-  pull_request:
-    types: [opened, reopened, synchronize, edited, closed]
+  workflow_run:
+    workflows: [PR Explain Request]
+    types: [completed]
 
 permissions: {}
 
-concurrency:
-  group: pr-explain-${{ github.event.pull_request.number }}
-  cancel-in-progress: false
-
 jobs:
-  change-map:
+  identify:
     if: >-
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      (github.event.action != 'edited' || github.event.changes.base != null) &&
-      github.actor != 'dependabot[bot]' &&
-      github.event.pull_request.user.login != 'dependabot[bot]'
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.path == '.github/workflows/pr-explain-request.yml' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.login != 'dependabot[bot]' &&
+      github.event.workflow_run.display_title != 'Metadata only'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions:
+      pull-requests: read
+    outputs:
+      number: ${{ steps.current.outputs.number }}
+      state: ${{ steps.current.outputs.state }}
+      base: ${{ steps.current.outputs.base }}
+      target: ${{ steps.current.outputs.target }}
+    steps:
+      - name: Identify current PR from GitHub
+        id: current
+        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const match = /^PR ([1-9][0-9]*)$/.exec(run.display_title);
+            if (!match) return;
+            const number = Number(match[1]);
+            if (!Number.isSafeInteger(number)) return;
+            if (run.pull_requests.length && !run.pull_requests.some(pr => pr.number === number)) return;
+            const {data: pr} = await github.rest.pulls.get({...context.repo, pull_number: number});
+            const repo = context.payload.repository.full_name;
+            if (pr.head.repo?.full_name !== repo || pr.base.repo.full_name !== repo) return;
+            if (pr.user.login === 'dependabot[bot]' || pr.head.sha !== run.head_sha || pr.head.ref !== run.head_branch) return;
+            core.setOutput('number', number);
+            core.setOutput('state', pr.state);
+            core.setOutput('base', pr.base.sha);
+            core.setOutput('target', pr.base.ref);
+
+  change-map:
+    needs: identify
+    if: needs.identify.outputs.number != ''
+    concurrency:
+      group: pr-explain-${{ needs.identify.outputs.number }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: write
       pull-requests: write
+    env:
+      PR: ${{ needs.identify.outputs.number }}
+      ACTION: ${{ needs.identify.outputs.state }}
+      BASE_SHA: ${{ needs.identify.outputs.base }}
+      BASE_BRANCH: ${{ needs.identify.outputs.target }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+      HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
     steps:
-      - name: Ignore outdated PR events
-        id: current
-        uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
-        with:
-          script: |
-            const eventPr = context.payload.pull_request;
-            const { data: current } = await github.rest.pulls.get({ ...context.repo, pull_number: eventPr.number });
-            const expectedState = context.payload.action === 'closed' ? 'closed' : 'open';
-            core.setOutput('ready', current.state === expectedState && current.head.sha === eventPr.head.sha && current.base.ref === eventPr.base.ref);
-
-      # PR のスクリプトや hook は実行しない。信頼する既定ブランチ だけを展開する。
+      # PR のコード・成果物・キャッシュは実行しない。
       - name: Checkout trusted default branch
-        if: steps.current.outputs.ready == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Check installed mechanism
-        if: steps.current.outputs.ready == 'true'
-        id: installed
-        run: |
-          if [ -f .github/scripts/build-pr-change-map.py ] && [ -f .github/scripts/pr-explain-pages.sh ]; then
-            echo 'ready=true' >> "$GITHUB_OUTPUT"
-          else
-            echo 'ready=false' >> "$GITHUB_OUTPUT"
-            echo 'Trusted base has no PR Explain mechanism. The first installation PR is not published.' >> "$GITHUB_STEP_SUMMARY"
-          fi
-
       - name: Fetch head as Git objects and build map
-        if: steps.installed.outputs.ready == 'true' && github.event.action != 'closed'
+        if: needs.identify.outputs.state == 'open'
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          BASE_BRANCH: ${{ github.event.pull_request.base.ref }}
-          HEAD_BRANCH: ${{ github.event.pull_request.head.ref }}
-          PR: ${{ github.event.pull_request.number }}
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           credential="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
@@ -71,20 +86,17 @@ jobs:
 
       - name: Check revision before publication
         id: latest
-        if: steps.installed.outputs.ready == 'true'
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
-            const pr = context.payload.pull_request;
-            const {data} = await github.rest.pulls.get({...context.repo, pull_number: pr.number});
-            core.setOutput('ready', data.state === pr.state && data.head.sha === pr.head.sha && data.base.ref === pr.base.ref);
+            const {PR, ACTION, HEAD_SHA, BASE_BRANCH} = process.env;
+            const {data} = await github.rest.pulls.get({...context.repo, pull_number: Number(PR)});
+            core.setOutput('ready', data.state === ACTION && data.head.sha === HEAD_SHA && data.base.ref === BASE_BRANCH);
 
       - name: Publish map or remove closed PR
         if: steps.latest.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          ACTION: ${{ github.event.action }}
           PYTHONDONTWRITEBYTECODE: '1'
         run: |
           credential="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
@@ -101,18 +113,18 @@ jobs:
           fi
 
       - name: Mark existing comment as closed
-        if: steps.latest.outputs.ready == 'true' && github.event.action == 'closed'
+        if: steps.latest.outputs.ready == 'true' && needs.identify.outputs.state == 'closed'
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         with:
           script: |
             const marker = '<!-- pdfmod-pr-explain -->';
-            const pr = context.payload.pull_request;
-            const { data: current } = await github.rest.pulls.get({ ...context.repo, pull_number: pr.number });
-            if (current.state !== 'closed' || current.head.sha !== pr.head.sha) {
+            const number = Number(process.env.PR);
+            const { data: current } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (current.state !== 'closed' || current.head.sha !== process.env.HEAD_SHA) {
               return;
             }
 
-            const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: pr.number, per_page: 100 });
+            const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number: number, per_page: 100 });
             const previous = comments.find(comment => comment.user?.login === 'github-actions[bot]' && comment.body?.startsWith(marker));
             const body = `${marker}\nPR を閉じたため、解説ページを削除しました。`;
             if (previous && previous.body !== body) {
