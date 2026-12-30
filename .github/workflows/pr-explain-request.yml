@@ -1,0 +1,22 @@
+name: PR Explain Request
+run-name: >-
+  ${{ github.event.action == 'edited' && github.event.changes.base == null
+      && 'Metadata only' || format('PR {0}', github.event.number) }}
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited, closed]
+
+permissions: {}
+
+jobs:
+  request:
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      (github.event.action != 'edited' || github.event.changes.base != null) &&
+      github.actor != 'dependabot[bot]' &&
+      github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - run: echo "Request PR explanation"

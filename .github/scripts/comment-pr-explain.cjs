@@ -70,6 +70,9 @@ module.exports = async ({ github, context }) => {
     if (pr.state !== 'open' || pr.head?.repo?.full_name !== repository) {
       return;
     }
+    if (typeof map.baseBranch !== 'string' || map.baseBranch !== pr.base?.ref) {
+      return;
+    }
     if (pr.user?.login === 'dependabot[bot]' || pr.head.sha !== map.head) {
       return;
     }
