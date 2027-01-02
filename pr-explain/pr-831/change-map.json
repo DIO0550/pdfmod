@@ -1,0 +1,761 @@
+{
+  "version": 2,
+  "pr": 831,
+  "headBranch": "feature/672-aes256-file-key",
+  "baseBranch": "main",
+  "mergeBase": "daffe3f21e0b58df26fbfb2a1fff3fa2475d2523",
+  "head": "2f0ddfc53356bc83fdab9d0619e7539808754e95",
+  "groups": [
+    {
+      "label": "TypeScript · core",
+      "files": [
+        {
+          "path": "packages/core/src/objects/object-store/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/dictionary-reader/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 218,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 112,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypt-filters/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/crypto/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/error/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 0,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/key-length/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/password-keys/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/permissions/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/byte-offset/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/types/pdf-types/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/brand/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/result/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/utils/types/utility-type.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/xref/startxref/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/xref/table/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/xref/trailer/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/__tests__/fixtures/index.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/pdf-document/__tests__/pdf-document.behavior.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/pdf-document/__tests__/pdf-document.boundary.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/pdf-document/__tests__/pdf-document.error.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/pdf-document/__tests__/pdf-document.test.helpers.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 2,
+          "changed": true,
+          "target": "packages/core/src/document/pdf-document/index.ts"
+        },
+        {
+          "path": "packages/core/src/document/pdf-document/__tests__/pdf-document.warning.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/document/pdf-document/__tests__/pdf-document.xref-formats.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.crypt-filter.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/__tests__/encryption.validation.test.ts",
+          "changed": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.error.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 69,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/aes256-file-key/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 59,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/aes256-file-key/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.test.helpers.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/aes256-file-key/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.type.test-d.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/aes256-file-key/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.vectors.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 50,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/aes256-file-key/index.ts"
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/__tests__/password-hash.boundary.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 34,
+          "deletions": 0,
+          "changed": true,
+          "target": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/index.ts"
+        }
+      ]
+    },
+    {
+      "label": "PDF 仕様の解説",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 1,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "仕様・設計",
+      "files": [
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 3,
+          "changed": true,
+          "target": null
+        }
+      ]
+    },
+    {
+      "label": "設定・その他",
+      "files": [
+        {
+          "path": "README.md",
+          "changed": false
+        }
+      ]
+    }
+  ],
+  "tests": {
+    "added": [
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.error.test.ts",
+        "name": "%s の /%s の過不足をパスワード照合より先に報告する"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.error.test.ts",
+        "name": "%s の不一致で候補鍵を返さない"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.error.test.ts",
+        "name": "指定した役割で検証値が違えば権限照合へ進まない (#%#)"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.error.test.ts",
+        "name": "旧形式には Algorithm 2.A を適用しない"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+        "name": "R6 PDF の /Encrypt を解決し、空の利用者と所有者が同じ鍵を得る"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.vectors.test.ts",
+        "name": "R5 の %s は未使用の暗号化鍵が空でも同じ鍵を得る"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.vectors.test.ts",
+        "name": "UTF-8 の127バイト目が「界」の途中でもそこまでを含める"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.vectors.test.ts",
+        "name": "権限の符号なし表記と /Perms の末尾4バイトの違いを許す"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/__tests__/password-hash.boundary.test.ts",
+        "name": "127バイト目から始まる4バイト文字を置換文字に変えない"
+      },
+      {
+        "file": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/__tests__/password-hash.boundary.test.ts",
+        "name": "R6 の64回目の末尾が32ならその回で終了する"
+      }
+    ],
+    "removed": [],
+    "files": [
+      "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.error.test.ts",
+      "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+      "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.vectors.test.ts",
+      "packages/core/src/pdf/encryption/aes256-file-key/password-hash/__tests__/password-hash.boundary.test.ts"
+    ]
+  },
+  "commits": [
+    {
+      "sha": "c0e7125adbe28fb39fd8d49c430e925f73ca4250",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2027-01-02T20:04:44+09:00",
+      "subject": "✨ [New Feature]: #672 R5・R6 のファイル暗号鍵を導出する",
+      "body": "- 役割ごとに照合用と鍵用のソルトを分け、権限を検証して鍵を返す\n- Rust と同じ辞書で両経路、UTF-8 の切り詰め、反復の境界を検証する\n\n背景:\n標準ハンドラは R5・R6 の辞書を解析できるが、文書の鍵を取り出せなかった。\n\n採用理由:\n役割を明示して必要な項目だけを検証し、権限照合後の鍵を型で区別する。\n\n影響とトレードオフ:\nSASLprep は呼び出し側で行う。文書読み込みとパッケージの公開面は維持する。\n\n代替案:\n本文用 CBC は IV を入力から読みパディングを除くため、鍵には使えない。\n\n参考:\ndocs/specs/02b_encryption.md §12、Rust の aes256_key",
+      "files": [
+        {
+          "path": "packages/core/src/document/pdf-document/__tests__/pdf-document.test.helpers.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 5,
+          "deletions": 2,
+          "patch": "@@ -821,11 +821,14 @@ const ENCRYPT_DICT_BODY =\n  * 存在するかどうかのみで `ENCRYPTED_PDF_UNSUPPORTED` を返すが、fixture 自体は\n  * 将来の `/Size`・参照整合性検証にも耐えるよう妥当な構造にしておく）。\n  *\n+ * @param dictionary 暗号化辞書の本体。省略時は R2。\n  * @returns `/Encrypt` を持つ PDF バイト列\n  */\n-export const buildPdfWithEncryptDict = (): Uint8Array =>\n+export const buildPdfWithEncryptDict = (\n+  dictionary = ENCRYPT_DICT_BODY,\n+): Uint8Array =>\n   assembleTextPdf(\n-    [CATALOG_BODY, PAGES_BODY_SINGLE, PAGE_BODY, ENCRYPT_DICT_BODY],\n+    [CATALOG_BODY, PAGES_BODY_SINGLE, PAGE_BODY, dictionary],\n     [\"/Encrypt 4 0 R\"],\n   );\n ",
+          "patchLines": 17,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.error.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 69,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,69 @@\n+import { expect, test } from \"vitest\";\n+import { PasswordRoles } from \"../index\";\n+import { derive, r5 } from \"./aes256-file-key.test.helpers\";\n+\n+const { User, Owner } = PasswordRoles;\n+const valueBytes = 48;\n+const keyBytes = 32;\n+const blockBytes = 16;\n+\n+test.each([\n+  [User, \"U\", valueBytes],\n+  [Owner, \"U\", valueBytes],\n+  [Owner, \"O\", valueBytes],\n+  [User, \"UE\", keyBytes],\n+  [Owner, \"OE\", keyBytes],\n+  [User, \"Perms\", blockBytes],\n+] as const)(\"%s の /%s の過不足をパスワード照合より先に報告する\", (role, key, length) => {\n+  for (const actual of [length - 1, length + 1]) {\n+    const source = r5.replace(\n+      new RegExp(`/${key} <[^>]+>`),\n+      `/${key} <${\"00\".repeat(actual)}>`,\n+    );\n+\n+    expect(derive(source, role, \"wrong\")).toEqual({\n+      ok: false,\n+      error: { code: \"INVALID_LENGTH\", key, actual },\n+    });\n+  }\n+});\n+\n+test.each([\n+  [r5, User, \"owner-r5\"],\n+  [r5, Owner, \"user-r5\"],\n+  [r5.replace(\"711700af>\", \"711700ae>\"), Owner, \"owner-r5\"],\n+  [r5.replace(\"-2056\", \"-4\"), User, \"wrong\"],\n+] as const)(\"指定した役割で検証値が違えば権限照合へ進まない (#%#)\", (source, role, password) => {\n+  expect(derive(source, role, password)).toEqual({\n+    ok: false,\n+    error: { code: \"INCORRECT_PASSWORD\" },\n+  });\n+});\n+\n+test.each([\n+  [\"権限\", r5.replace(\"-2056\", \"-4\")],\n+  [\"メタデータ\", r5.replace(\"false\", \"true\")],\n+  [\n+    \"予約領域\",\n+    r5.replace(/\\/Perms <[^>]+>/, \"/Perms <0d12c1913d02751b18b15f21c1ba32b3>\"),\n+  ],\n+  [\n+    \"adb\",\n+    r5.replace(/\\/Perms <[^>]+>/, \"/Perms <32e60d2fa5f460d1c24e88afc93b05ae>\"),\n+  ],\n+  [\"暗号化鍵\", r5.replace(/\\/UE <[^>]+>/, `/UE <${\"00\".repeat(keyBytes)}>`)],\n+])(\"%s の不一致で候補鍵を返さない\", (_, source) => {\n+  expect(derive(source, User, \"user-r5\")).toEqual({\n+    ok: false,\n+    error: { code: \"INVALID_PERMISSIONS\" },\n+  });\n+});\n+\n+test(\"旧形式には Algorithm 2.A を適用しない\", () => {\n+  const source = \"/Filter /Standard /V 1 /R 2 /P -4 /O () /U ()\";\n+\n+  expect(derive(source, User, \"\")).toEqual({\n+    ok: false,\n+    error: { code: \"UNSUPPORTED_REVISION\" },\n+  });\n+});",
+          "patchLines": 70,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 59,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,59 @@\n+import { assert, expect, test } from \"vitest\";\n+import { readHexFixture as hex } from \"../../../../__tests__/fixtures/index\";\n+import { buildPdfWithEncryptDict } from \"../../../../document/pdf-document/__tests__/pdf-document.test.helpers\";\n+import { ObjectStore } from \"../../../../objects/object-store/index\";\n+import { scanStartXRef } from \"../../../../xref/startxref/index\";\n+import { parseXRefTable } from \"../../../../xref/table/index\";\n+import { parseTrailer } from \"../../../../xref/trailer/index\";\n+import { EncryptDictionary } from \"../../index\";\n+import { Aes256FileKey, PasswordRoles } from \"../index\";\n+\n+test(\"R6 PDF の /Encrypt を解決し、空の利用者と所有者が同じ鍵を得る\", async () => {\n+  // Rust の r6-empty-user.pdf にある 6 0 obj の本体。\n+  const data =\n+    buildPdfWithEncryptDict(`<< /CF << /StdCF << /AuthEvent /DocOpen /CFM /AESV3 /Length 32 >> >>\n+  /Filter /Standard /Length 256\n+  /O <0c01ed41d0aef029439ce19f7986386d2f5ed3c79304666ca728cdffc99a0fe7d41a7f771c09e7089a433e962383b1ab>\n+  /OE <159abf48d6f9c27d34f32f8a9d1d57bae7f87def7dbfb72507f0df40508ad600>\n+  /P -4 /Perms <69dba27236cca1287cf8fc3c155f6b58> /R 6 /StmF /StdCF /StrF /StdCF\n+  /U <9c5dcd0995ef2b1ad7dae7144b6739ab9a6d8e445d13dae58a17b2cbf5e0ce7a6eddfcaa734bd957e33b9b10decee021>\n+  /UE <cb5e761235424db4edc8969c2b38c0a3e4159502e5a5e3cb09269b026eb6cad3> /V 5 >>`);\n+  const start = scanStartXRef(data);\n+  assert(start.ok);\n+\n+  const table = parseXRefTable(data, start.value);\n+  assert(table.ok);\n+\n+  const { xref, trailerOffset } = table.value;\n+  const trailer = parseTrailer(data, trailerOffset);\n+  assert(trailer.ok);\n+  const ref = trailer.value.encrypt;\n+  assert(ref && \"objectNumber\" in ref);\n+\n+  const store = ObjectStore.create({ xref, data });\n+  assert(store.ok);\n+  const dictionary = await store.value.get(ref);\n+  assert(dictionary.ok && dictionary.value.type === \"dictionary\");\n+  const target = xref.entries.get(ref.objectNumber);\n+  assert(target?.type === 1);\n+\n+  const parsed = EncryptDictionary.fromDictionary(\n+    dictionary.value,\n+    target.offset,\n+  );\n+  assert(parsed.ok && parsed.value.type === \"Standard\");\n+  const { handler } = parsed.value;\n+\n+  const user = Aes256FileKey.derive(handler, PasswordRoles.User, \"\");\n+  const owner = Aes256FileKey.derive(handler, PasswordRoles.Owner, \"owner-r6\");\n+\n+  const expected = hex(\n+    \"1524ac4e012f0cdeeae8ae285f65f9202b06410edcb3ea39b80f77a0d3c49220\",\n+  );\n+  expect(user).toEqual({ ok: true, value: expected });\n+  expect(owner).toEqual(user);\n+  expect(Aes256FileKey.derive(handler, PasswordRoles.Owner, \"\")).toEqual({\n+    ok: false,\n+    error: { code: \"INCORRECT_PASSWORD\" },\n+  });\n+});",
+          "patchLines": 60,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.test.helpers.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,27 @@\n+import { assert } from \"vitest\";\n+import { readHexFixture as hex } from \"../../../../__tests__/fixtures/index\";\n+import { parseEncryption } from \"../../__tests__/encryption.test.helpers\";\n+import { Aes256FileKey, type PasswordRole } from \"../index\";\n+\n+// Rust の aes256_key/tests.rs と同じ qpdf の辞書と期待値。\n+export const r5 = `/Filter /Standard /V 5 /R 5 /Length 256 /P -2056 /EncryptMetadata false\n+    /CF << /StdCF << /AuthEvent /DocOpen /CFM /AESV3 /Length 32 >> >> /StmF /StdCF /StrF /StdCF\n+    /U <3916d3759dc2e10a5713cbd17c7f9c877e32aae8341dc9f7784bac7dfcc444ba926cf53fe6a56fc5241068d1711700af>\n+    /O <db08eb04752944359416b3fae79e6bda6f0fc1674a1816cde5112ecd2d6e5b260a29246108d326fecf659d0b1a349b71>\n+    /UE <1bb756cf4e964ac65b7c1430f5c04b4ceffdc61106b03427414234a0b25c949a>\n+    /OE <185bf096b62bbeca3b023d7d7b79aed578b5492687359f76bd668da0707ff883>\n+    /Perms <73af477cf207fda06ad72737763c4729>`;\n+export const expected = hex(\n+  \"457a1b5a5fc04e9cbf99f66b6ae3ab7e14847f090f7e6334d6496a97d0359cc7\",\n+);\n+\n+export const derive = (\n+  source: string,\n+  role: PasswordRole,\n+  password: string,\n+): ReturnType<typeof Aes256FileKey.derive> => {\n+  const { result } = parseEncryption(source);\n+  assert(result.ok && result.value.type === \"Standard\");\n+\n+  return Aes256FileKey.derive(result.value.handler, role, password);\n+};",
+          "patchLines": 28,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.type.test-d.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 15,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,15 @@\n+import { expectTypeOf, test } from \"vitest\";\n+import type {\n+  LegacyFileKey,\n+  OwnerEncryptedKey,\n+  UserEncryptedKey,\n+} from \"../../index\";\n+import type { Aes256FileKey, PasswordRole } from \"../index\";\n+\n+test(\"検証済みの鍵を生バイト・旧形式・暗号文と区別する\", () => {\n+  expectTypeOf<Uint8Array>().not.toExtend<Aes256FileKey>();\n+  expectTypeOf<LegacyFileKey>().not.toExtend<Aes256FileKey>();\n+  expectTypeOf<OwnerEncryptedKey>().not.toExtend<Aes256FileKey>();\n+  expectTypeOf<UserEncryptedKey>().not.toExtend<Aes256FileKey>();\n+  expectTypeOf<string>().not.toExtend<PasswordRole>();\n+});",
+          "patchLines": 16,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.vectors.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 50,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,50 @@\n+import { expect, test } from \"vitest\";\n+import { PasswordRoles } from \"../index\";\n+import { derive, expected, r5 } from \"./aes256-file-key.test.helpers\";\n+\n+test.each([\n+  [PasswordRoles.User, \"user-r5\", \"/OE\"],\n+  [PasswordRoles.Owner, \"owner-r5\", \"/UE\"],\n+] as const)(\"R5 の %s は未使用の暗号化鍵が空でも同じ鍵を得る\", (role, password, unused) => {\n+  const partial = r5.replace(new RegExp(`${unused} <[^>]+>`), `${unused} <>`);\n+\n+  expect(derive(r5, role, password)).toEqual({ ok: true, value: expected });\n+  expect(derive(partial, role, password)).toEqual({\n+    ok: true,\n+    value: expected,\n+  });\n+});\n+\n+test(\"UTF-8 の127バイト目が「界」の途中でもそこまでを含める\", () => {\n+  const source = r5\n+    .replace(\n+      /\\/U <[^>]+>/,\n+      \"/U <1a732e8fd657e5944aeb12cf9b1d7cf51e4cdc39cfd255a140f38dabf395ddf231323334353637386162636465666768>\",\n+    )\n+    .replace(\n+      /\\/UE <[^>]+>/,\n+      \"/UE <f1118deb311faa1da160badfd5bcb5618903fad0e04e16ce4cd9c178e6745edf>\",\n+    );\n+  const prefixBytes = 125;\n+  const prefix = \"a\".repeat(prefixBytes);\n+\n+  expect(derive(source, PasswordRoles.User, `${prefix}界suffix`)).toEqual({\n+    ok: true,\n+    value: expected,\n+  });\n+  expect(derive(source, PasswordRoles.User, prefix)).toEqual({\n+    ok: false,\n+    error: { code: \"INCORRECT_PASSWORD\" },\n+  });\n+});\n+\n+test(\"権限の符号なし表記と /Perms の末尾4バイトの違いを許す\", () => {\n+  const source = r5\n+    .replace(\"-2056\", \"4294965240\")\n+    .replace(/\\/Perms <[^>]+>/, \"/Perms <0adb76072eadb8c96f0afd0b8d95f636>\");\n+\n+  expect(derive(source, PasswordRoles.User, \"user-r5\")).toEqual({\n+    ok: true,\n+    value: expected,\n+  });\n+});",
+          "patchLines": 51,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 218,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,218 @@\n+import type { Brand } from \"../../../utils/brand/index\";\n+import { err, ok, type Result } from \"../../../utils/result/index\";\n+import type { ValueOf } from \"../../../utils/types/utility-type\";\n+import { Aes } from \"../crypto/index\";\n+import type { EncryptedPermissions } from \"../permissions/index\";\n+import type { AesKeyMaterial } from \"../standard-algorithm/index\";\n+import type { StandardSecurityHandler } from \"../standard-security-handler/index\";\n+import { PasswordHash } from \"./password-hash/index\";\n+\n+const KEY_BYTES = 32;\n+const SALT_BYTES = 8;\n+const VALUE_BYTES = KEY_BYTES + 2 * SALT_BYTES;\n+const BLOCK_BYTES = 16;\n+const METADATA_OFFSET = 8;\n+const RESERVED = 0xffffffff;\n+const RESERVED_OFFSET = 4;\n+\n+export const PasswordRoles = { User: \"User\", Owner: \"Owner\" } as const;\n+export type PasswordRole = ValueOf<typeof PasswordRoles>;\n+\n+declare const Aes256FileKeyBrand: unique symbol;\n+\n+/** R5・R6 でパスワードと /Perms の検証を通過した32バイトのファイル暗号鍵。 */\n+export type Aes256FileKey = Brand<Uint8Array, typeof Aes256FileKeyBrand>;\n+\n+export type Aes256FileKeyError =\n+  | { readonly code: \"UNSUPPORTED_REVISION\" }\n+  | {\n+      readonly code: \"INVALID_LENGTH\";\n+      readonly key: \"U\" | \"O\" | \"UE\" | \"OE\" | \"Perms\";\n+      readonly actual: number;\n+    }\n+  | { readonly code: \"INCORRECT_PASSWORD\" }\n+  | { readonly code: \"INVALID_HASH_INPUT\" }\n+  | { readonly code: \"INVALID_PERMISSIONS\" };\n+\n+type PasswordMaterial = {\n+  readonly expected: Uint8Array;\n+  readonly validationSalt: Uint8Array;\n+  readonly keySalt: Uint8Array;\n+  readonly userSuffix: Uint8Array;\n+  readonly encryptedKey: Uint8Array;\n+  readonly perms: EncryptedPermissions;\n+};\n+\n+const PasswordMaterial = {\n+  /** 選択した役割が使う辞書項目だけを、パスワード照合に先立って検証する。 */\n+  create(\n+    handler: StandardSecurityHandler,\n+    keys: AesKeyMaterial,\n+    role: PasswordRole,\n+  ): Result<PasswordMaterial, Aes256FileKeyError> {\n+    const { userKey, ownerKey } = handler;\n+\n+    if (userKey.length !== VALUE_BYTES) {\n+      return err({ code: \"INVALID_LENGTH\", key: \"U\", actual: userKey.length });\n+    }\n+\n+    const owner = role === PasswordRoles.Owner;\n+    const invalidOwner = owner && ownerKey.length !== VALUE_BYTES;\n+\n+    if (invalidOwner) {\n+      return err({ code: \"INVALID_LENGTH\", key: \"O\", actual: ownerKey.length });\n+    }\n+\n+    const encryptedKey = owner ? keys.ownerEncryptedKey : keys.userEncryptedKey;\n+\n+    if (encryptedKey.length !== KEY_BYTES) {\n+      return err({\n+        code: \"INVALID_LENGTH\",\n+        key: owner ? \"OE\" : \"UE\",\n+        actual: encryptedKey.length,\n+      });\n+    }\n+\n+    const { perms } = keys;\n+\n+    if (perms.length !== BLOCK_BYTES) {\n+      return err({\n+        code: \"INVALID_LENGTH\",\n+        key: \"Perms\",\n+        actual: perms.length,\n+      });\n+    }\n+\n+    const value = owner ? ownerKey : userKey;\n+\n+    return ok({\n+      expected: value.subarray(0, KEY_BYTES),\n+      validationSalt: value.subarray(KEY_BYTES, KEY_BYTES + SALT_BYTES),\n+      keySalt: value.subarray(KEY_BYTES + SALT_BYTES),\n+      userSuffix: owner ? userKey : new Uint8Array(),\n+      encryptedKey,\n+      perms,\n+    });\n+  },\n+\n+  /** 検証値の全バイトを比較してから鍵用のハッシュを計算する。 */\n+  unlock(\n+    material: PasswordMaterial,\n+    input: PasswordHash,\n+  ): Result<Uint8Array, Aes256FileKeyError> {\n+    const validation = PasswordHash.digest(input, material.validationSalt);\n+\n+    if (!validation.ok) {\n+      return validation;\n+    }\n+\n+    let mismatch = 0;\n+    for (let index = 0; index < KEY_BYTES; index += 1) {\n+      mismatch |= validation.value[index] ^ material.expected[index];\n+    }\n+\n+    if (mismatch !== 0) {\n+      return err({ code: \"INCORRECT_PASSWORD\" });\n+    }\n+\n+    const wrappingKey = PasswordHash.digest(input, material.keySalt);\n+\n+    if (!wrappingKey.ok) {\n+      return wrappingKey;\n+    }\n+\n+    const cipher = Aes.create(wrappingKey.value);\n+\n+    if (!cipher.ok) {\n+      return err({ code: \"INVALID_HASH_INPUT\" });\n+    }\n+\n+    const candidate = Aes.decryptCbc(cipher.value, {\n+      iv: new Uint8Array(BLOCK_BYTES),\n+      ciphertext: material.encryptedKey,\n+    });\n+\n+    if (!candidate.ok) {\n+      return err({ code: \"INVALID_HASH_INPUT\" });\n+    }\n+\n+    return candidate;\n+  },\n+} as const;\n+\n+function verifyPermissions(\n+  handler: StandardSecurityHandler,\n+  perms: EncryptedPermissions,\n+  candidate: Uint8Array,\n+): Result<Aes256FileKey, Aes256FileKeyError> {\n+  const cipher = Aes.create(candidate);\n+\n+  if (!cipher.ok) {\n+    return err({ code: \"INVALID_HASH_INPUT\" });\n+  }\n+\n+  const clear = Aes.decryptEcb(cipher.value, perms);\n+\n+  if (!clear.ok) {\n+    return err({ code: \"INVALID_PERMISSIONS\" });\n+  }\n+\n+  const bytes = clear.value;\n+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);\n+  const marker = handler.encryptMetadata ? \"Tadb\" : \"Fadb\";\n+  // 末尾4バイトは作成時の乱数なので照合対象に含めない。\n+  const valid =\n+    view.getInt32(0, true) === handler.permissions.bits &&\n+    view.getUint32(RESERVED_OFFSET, true) === RESERVED &&\n+    marker ===\n+      String.fromCharCode(\n+        ...bytes.subarray(METADATA_OFFSET, METADATA_OFFSET + marker.length),\n+      );\n+\n+  if (!valid) {\n+    return err({ code: \"INVALID_PERMISSIONS\" });\n+  }\n+\n+  return ok(candidate as Aes256FileKey);\n+}\n+\n+export const Aes256FileKey = {\n+  /**\n+   * ISO 32000-2 §7.6.4.3 Algorithm 2.A で指定した役割だけを照合する。\n+   * @param handler 暗号化辞書から取得した標準セキュリティハンドラ。\n+   * @param role 利用者は /U・/UE、所有者は /O・/OE と /U を使う。\n+   * @param preparedPassword 呼び出し側で SASLprep 済みの文字列。UTF-8 の先頭127バイトを使う。\n+   * @returns 権限まで検証した鍵、または導出できなかった理由。\n+   */\n+  derive(\n+    handler: StandardSecurityHandler,\n+    role: PasswordRole,\n+    preparedPassword: string,\n+  ): Result<Aes256FileKey, Aes256FileKeyError> {\n+    const { algorithm } = handler;\n+    const supported = algorithm.kind === \"V5R5\" || algorithm.kind === \"V5R6\";\n+\n+    if (!supported) {\n+      return err({ code: \"UNSUPPORTED_REVISION\" });\n+    }\n+\n+    const material = PasswordMaterial.create(handler, algorithm.keys, role);\n+\n+    if (!material.ok) {\n+      return material;\n+    }\n+\n+    const input = PasswordHash.create({\n+      revision: algorithm.kind,\n+      preparedPassword,\n+      userSuffix: material.value.userSuffix,\n+    });\n+    const candidate = PasswordMaterial.unlock(material.value, input);\n+\n+    if (!candidate.ok) {\n+      return candidate;\n+    }\n+\n+    return verifyPermissions(handler, material.value.perms, candidate.value);\n+  },\n+} as const;",
+          "patchLines": 219,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/__tests__/password-hash.boundary.test.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 34,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,34 @@\n+import { expect, test } from \"vitest\";\n+import { readHexFixture as hex } from \"../../../../../__tests__/fixtures/index\";\n+import { PasswordHash } from \"../index\";\n+\n+test(\"R6 の64回目の末尾が32ならその回で終了する\", () => {\n+  const input = PasswordHash.create({\n+    revision: \"V5R6\",\n+    preparedPassword: \"\",\n+    userSuffix: new Uint8Array(),\n+  });\n+\n+  const digest = PasswordHash.digest(input, hex(\"000000000000001e\"));\n+\n+  // Rust の vectors.rs と同じ pypdf の期待値。\n+  expect(digest).toEqual({\n+    ok: true,\n+    value: hex(\n+      \"2206fe567cecbcaf9a588c712b183b0a3bc426879cef3a7add50ec4efd2ce2d4\",\n+    ),\n+  });\n+});\n+\n+test(\"127バイト目から始まる4バイト文字を置換文字に変えない\", () => {\n+  const prefixLength = 126;\n+  const prefix = \"a\".repeat(prefixLength);\n+\n+  const input = PasswordHash.create({\n+    revision: \"V5R5\",\n+    preparedPassword: `${prefix}😀`,\n+    userSuffix: new Uint8Array(),\n+  });\n+\n+  expect(input.password).toEqual(hex(`${\"61\".repeat(prefixLength)}f0`));\n+});",
+          "patchLines": 35,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/index.ts",
+          "status": "A",
+          "oldPath": null,
+          "additions": 112,
+          "deletions": 0,
+          "patch": "@@ -0,0 +1,112 @@\n+import { err, ok, type Result } from \"../../../../utils/result/index\";\n+import { Aes, Sha256, Sha384, Sha512 } from \"../../crypto/index\";\n+import type { V5R5, V5R6 } from \"../../standard-algorithm/index\";\n+\n+const MAX_PASSWORD_BYTES = 127;\n+const BLOCK_BYTES = 16;\n+const OUTPUT_BYTES = 32;\n+const LONGEST_DIGEST_BYTES = 64;\n+const COPIES = 64;\n+const MIN_ROUNDS = 64;\n+const ROUND_OFFSET = 32;\n+const algorithms = [Sha256, Sha384, Sha512] as const;\n+\n+export type PasswordHash = {\n+  readonly revision: (V5R5 | V5R6)[\"kind\"];\n+  readonly password: Uint8Array;\n+  readonly userSuffix: Uint8Array;\n+};\n+\n+type Digest = Result<Uint8Array, { readonly code: \"INVALID_HASH_INPUT\" }>;\n+\n+function nextDigest(encrypted: Uint8Array): Uint8Array {\n+  // 256 ≡ 1 (mod 3) なので先頭16バイトの和で同じ余りを得られる。Number への128ビット変換は精度を失う。\n+  let sum = 0;\n+  for (let index = 0; index < BLOCK_BYTES; index += 1) {\n+    sum += encrypted[index];\n+  }\n+\n+  return algorithms[sum % algorithms.length].digest(encrypted);\n+}\n+\n+function hardenedHash(input: PasswordHash, initial: Uint8Array): Digest {\n+  const { password, userSuffix } = input;\n+  const capacity =\n+    (password.length + LONGEST_DIGEST_BYTES + userSuffix.length) * COPIES;\n+  const work = new Uint8Array(capacity);\n+  let hash = initial;\n+\n+  for (let round = 1; ; round += 1) {\n+    // 次の入力には SHA-384・512 も全長が必要。先頭32バイトへの切り詰めは最終回だけ行う。\n+    const width = password.length + hash.length + userSuffix.length;\n+    const plaintext = work.subarray(0, width * COPIES);\n+    plaintext.set(password);\n+    plaintext.set(hash, password.length);\n+    plaintext.set(userSuffix, password.length + hash.length);\n+\n+    for (let offset = width; offset < plaintext.length; offset += width) {\n+      plaintext.copyWithin(offset, 0, width);\n+    }\n+\n+    const cipher = Aes.create(hash.subarray(0, BLOCK_BYTES));\n+\n+    if (!cipher.ok) {\n+      return err({ code: \"INVALID_HASH_INPUT\" });\n+    }\n+\n+    const encrypted = Aes.encryptCbc(cipher.value, {\n+      iv: hash.subarray(BLOCK_BYTES, OUTPUT_BYTES),\n+      plaintext,\n+    });\n+\n+    if (!encrypted.ok) {\n+      return err({ code: \"INVALID_HASH_INPUT\" });\n+    }\n+\n+    const bytes = encrypted.value;\n+    hash = nextDigest(bytes);\n+    const last = bytes[bytes.length - 1];\n+    const complete = round >= MIN_ROUNDS && round >= last + ROUND_OFFSET;\n+\n+    if (complete) {\n+      return ok(hash.slice(0, OUTPUT_BYTES));\n+    }\n+  }\n+}\n+\n+export const PasswordHash = {\n+  /** SASLprep 済みの文字列を UTF-8 にし、途中で切れる文字の先頭バイトも残す。 */\n+  create(input: {\n+    readonly revision: PasswordHash[\"revision\"];\n+    readonly preparedPassword: string;\n+    readonly userSuffix: Uint8Array;\n+  }): PasswordHash {\n+    const { revision, preparedPassword, userSuffix } = input;\n+    // 127番目の符号単位がサロゲートペアの先頭でも、置換文字に変換されない範囲まで読む。\n+    const prefix = preparedPassword.slice(0, MAX_PASSWORD_BYTES + 1);\n+    const password = new TextEncoder()\n+      .encode(prefix)\n+      .subarray(0, MAX_PASSWORD_BYTES);\n+\n+    return { revision, password, userSuffix };\n+  },\n+\n+  /** 検証用または鍵用のソルトを加え、R6 だけ Algorithm 2.B で反復する。 */\n+  digest(input: PasswordHash, salt: Uint8Array): Digest {\n+    const { password, userSuffix } = input;\n+    const bytes = new Uint8Array(\n+      password.length + salt.length + userSuffix.length,\n+    );\n+    bytes.set(password);\n+    bytes.set(salt, password.length);\n+    bytes.set(userSuffix, password.length + salt.length);\n+\n+    const initial = Sha256.digest(bytes);\n+\n+    if (input.revision === \"V5R5\") {\n+      return ok(initial);\n+    }\n+\n+    return hardenedHash(input, initial);\n+  },\n+} as const;",
+          "patchLines": 113,
+          "truncated": false
+        },
+        {
+          "path": "packages/core/src/pdf/encryption/index.ts",
+          "status": "M",
+          "oldPath": null,
+          "additions": 6,
+          "deletions": 0,
+          "patch": "@@ -7,6 +7,12 @@ import type { EncryptError } from \"./error/index\";\n import { StandardAlgorithm } from \"./standard-algorithm/index\";\n import { StandardSecurityHandler } from \"./standard-security-handler/index\";\n \n+export {\n+  Aes256FileKey,\n+  type Aes256FileKeyError,\n+  type PasswordRole,\n+  PasswordRoles,\n+} from \"./aes256-file-key/index\";\n export type { AuthEvent, CryptFilterMethod } from \"./crypt-filters/index\";\n export {\n   AuthEvents,",
+          "patchLines": 13,
+          "truncated": false
+        }
+      ]
+    },
+    {
+      "sha": "2f0ddfc53356bc83fdab9d0619e7539808754e95",
+      "merge": false,
+      "author": "DIO0550",
+      "date": "2027-01-02T20:04:59+09:00",
+      "subject": "📝 [Doc]: #672 空パスワードと権限の照合を図解する",
+      "body": "- R6 の同じ辞書で両経路の成功とエラーの違いを示す\n- 正規化の範囲と TypeScript の内部 API を明記する\n\n背景:\nR2〜R4 の鍵導出だけが記載され、権限検証までの違いが分からなかった。\n\n採用理由:\n同じ PDF の /P だけを変え、パスワードが正しくても鍵を返さない例を示す。\n\n影響とトレードオフ:\n既存の暗号化辞書の解説で Rust と共通の例を参照する。",
+      "files": [
+        {
+          "path": "docs/guides/README.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 1,
+          "deletions": 1,
+          "patch": "@@ -16,7 +16,7 @@ PDF機能の実装に合わせて、仕様の読み方と実装の振る舞い\n | [テキスト文字列](text-strings.html) | PDFDocEncoding・UTF-16BE・UTF-8、BOM判定、未割当バイト、サロゲート、不正入力の拒否／置換、バイト列との型境界 | [Issue #637](https://github.com/DIO0550/pdfmod/issues/637) / `rust/crates/core/src/text_string.rs` |\n | [日付文字列](date-format.html) | ISO 32000-1 / ISO 32000-2 構文、D: 接頭辞、階層的省略、タイムゾーン形式（' 区切り・Z）、うるう年・カレンダー厳格検証 | [Issue #638](https://github.com/DIO0550/pdfmod/issues/638) / `rust/crates/core/src/date.rs` |\n | [字句トークンと描画命令の境界](token-layers.html) | 字句解析と演算子の再分類、LexicalTokenとContentStreamToken、巻き戻しと画像辞書の型境界、Operator.value、正常例・未知の命令・壊れた画像 | [Issue #308](https://github.com/DIO0550/pdfmod/issues/308) / `packages/core/src/pdf/types/token/index.ts` |\n-| [暗号化辞書](encryption-dictionary.html) | Standard の6組と方式ごとの型・生成処理、crypt filter と Identity、鍵長の単位正規化、符号なし権限、未対応辞書の保持、間接参照と解析の境界、旧形式のMD5とRC4、リビジョン6のSHA-2、AESのIV・パディング・権限ブロック、R2〜R4のファイル暗号鍵導出（[Rust](encryption-dictionary.html#legacy-file-key)・[TypeScript](encryption-dictionary.html#ts-legacy-file-key)）、[R5・R6のファイル暗号鍵と権限検証](encryption-dictionary.html#aes256-file-key)、[パスワード認証（Algorithm 6 / 7 / 11 / 12）と役割判定](encryption-dictionary.html#password-auth)、[オブジェクトの復号鍵と認証済みResolverへの適用（Algorithm 1 / 1.A）](encryption-dictionary.html#object-key)、[TypeScriptの暗号処理](encryption-dictionary.html#ts-crypto) | [Issue #651](https://github.com/DIO0550/pdfmod/issues/651) / [Issue #639](https://github.com/DIO0550/pdfmod/issues/639) / [Issue #640](https://github.com/DIO0550/pdfmod/issues/640) / [Issue #641](https://github.com/DIO0550/pdfmod/issues/641) / [Issue #642](https://github.com/DIO0550/pdfmod/issues/642) / [Issue #662](https://github.com/DIO0550/pdfmod/issues/662) / [Issue #671](https://github.com/DIO0550/pdfmod/issues/671) / [Issue #663](https://github.com/DIO0550/pdfmod/issues/663) / [Issue #675](https://github.com/DIO0550/pdfmod/issues/675) / [Issue #676](https://github.com/DIO0550/pdfmod/issues/676) / [Issue #683](https://github.com/DIO0550/pdfmod/issues/683) / `packages/core/src/pdf/encryption/index.ts` / `rust/crates/core/src/encrypt/` / `rust/crates/core/src/resolver.rs` / [Issue #652](https://github.com/DIO0550/pdfmod/issues/652) / `packages/core/src/pdf/encryption/crypto/` |\n+| [暗号化辞書](encryption-dictionary.html) | Standard の6組と方式ごとの型・生成処理、crypt filter と Identity、鍵長の単位正規化、符号なし権限、未対応辞書の保持、間接参照と解析の境界、旧形式のMD5とRC4、リビジョン6のSHA-2、AESのIV・パディング・権限ブロック、R2〜R4のファイル暗号鍵導出（[Rust](encryption-dictionary.html#legacy-file-key)・[TypeScript](encryption-dictionary.html#ts-legacy-file-key)）、[R5・R6のファイル暗号鍵と権限検証](encryption-dictionary.html#aes256-file-key)（[TypeScriptの例](encryption-dictionary.html#ts-aes256-file-key)）、[パスワード認証（Algorithm 6 / 7 / 11 / 12）と役割判定](encryption-dictionary.html#password-auth)、[オブジェクトの復号鍵と認証済みResolverへの適用（Algorithm 1 / 1.A）](encryption-dictionary.html#object-key)、[TypeScriptの暗号処理](encryption-dictionary.html#ts-crypto) | [Issue #651](https://github.com/DIO0550/pdfmod/issues/651) / [Issue #639](https://github.com/DIO0550/pdfmod/issues/639) / [Issue #640](https://github.com/DIO0550/pdfmod/issues/640) / [Issue #641](https://github.com/DIO0550/pdfmod/issues/641) / [Issue #642](https://github.com/DIO0550/pdfmod/issues/642) / [Issue #662](https://github.com/DIO0550/pdfmod/issues/662) / [Issue #671](https://github.com/DIO0550/pdfmod/issues/671) / [Issue #663](https://github.com/DIO0550/pdfmod/issues/663) / [Issue #672](https://github.com/DIO0550/pdfmod/issues/672) / [Issue #675](https://github.com/DIO0550/pdfmod/issues/675) / [Issue #676](https://github.com/DIO0550/pdfmod/issues/676) / [Issue #683](https://github.com/DIO0550/pdfmod/issues/683) / `packages/core/src/pdf/encryption/index.ts` / `rust/crates/core/src/encrypt/` / `rust/crates/core/src/resolver.rs` / [Issue #652](https://github.com/DIO0550/pdfmod/issues/652) / `packages/core/src/pdf/encryption/crypto/` |\n | [拡張グラフィックス状態](ext-gstate.html) | gs の名前解決、各パラメータ、Font の辞書指定、透明度、q/Q、警告と回復 | [Issue #667](https://github.com/DIO0550/pdfmod/issues/667) / `packages/core/src/content-stream/ext-gstate/index.ts` |\n | [パターンとシェーディング](patterns-shadings.html) | PatternType・ShadingType、着色と基底色、scn / SCN / sh、間接参照、Functionの未評価保持、警告と回復 | [Issue #677](https://github.com/DIO0550/pdfmod/issues/677) / `packages/core/src/content-stream/paint-resources/` / `packages/core/src/document/resources/pattern/` / `packages/core/src/document/resources/shading/` |\n | [ストリームの多段フィルタ](stream-filter-chain.html) | /Filter の適用順、/DecodeParms の位置対応、ASCII85 と Flate のカスケード、段ごとのサイズ上限、[LZW の辞書と符号幅](stream-filter-chain.html#lzw)、[ASCII85 の末尾と数値境界](stream-filter-chain.html#ascii85)、[ASCIIHex の桁と終端](stream-filter-chain.html#asciihex)、[RunLength の長さバイト](stream-filter-chain.html#runlength)、[画像を符号化したまま渡す条件](stream-filter-chain.html#image) | [Issue #643](https://github.com/DIO0550/pdfmod/issues/643) / [Issue #644](https://github.com/DIO0550/pdfmod/issues/644) / [Issue #645](https://github.com/DIO0550/pdfmod/issues/645) / [Issue #646](https://github.com/DIO0550/pdfmod/issues/646) / [Issue #647](https://github.com/DIO0550/pdfmod/issues/647) / [Issue #664](https://github.com/DIO0550/pdfmod/issues/664) / `rust/crates/core/src/filter/chain.rs` / `rust/crates/core/src/filter/ascii_hex.rs` / `rust/crates/core/src/filter/run_length.rs` |",
+          "patchLines": 9,
+          "truncated": false
+        },
+        {
+          "path": "docs/guides/encryption-dictionary.html",
+          "status": "M",
+          "oldPath": null,
+          "additions": 27,
+          "deletions": 1,
+          "patch": "@@ -543,6 +543,32 @@ assert_eq!(digest, <span class=\"type\">Md5</span>::digest(<span class=\"string\">b\"\n <span class=\"keyword\">let</span> password = bytes.get(..<span class=\"value\">MAX_PASSWORD_BYTES</span>).unwrap_or(bytes);</code></pre>\n <p><code>&amp;str</code> はUTF-8文字列を借りる型です。<code>as_bytes()</code> で同じメモリをバイト列として読み、<code>..127</code> で先頭から127番目までを選びます。短ければ <code>get</code> が <code>None</code> を返し、<code>unwrap_or(bytes)</code> が元の全体を選びます。たとえばASCIIの <code>a</code> 125個に3バイトの「界」を続けると、「界」の先頭2バイトまでがハッシュに入ります。</p>\n <div class=\"note\"><strong>文字を整える段階</strong>SASLprepは、空白の置換、Unicode正規化、禁止文字の検査など、パスワードの表記を整える手順です。pdfmodのRust APIでは呼び出し側でこの処理を済ませます。準備済みの空文字列は <code>derive_aes256_file_key(PasswordRole::User, \"\")</code> と渡せます。役割を自動判定する認証入口は <a href=\"#password-auth\">パスワード認証</a> で扱います。</div>\n+<h3 id=\"ts-aes256-file-key\">TypeScriptで空のパスワードを試す</h3>\n+<p>上のPDFでは、利用者はパスワードの入力を省けます。それでも文書の中身は暗号化されています。空文字列をUTF-8にすると0バイトですが、検証用ソルトの8バイトは残るため、利用者用の照合を進められます。</p>\n+<pre><code><span class=\"keyword\">const</span> user = <span class=\"type\">Aes256FileKey</span>.derive(\n+  handler, <span class=\"type\">PasswordRoles</span>.User, <span class=\"string\">\"\"</span>,\n+);\n+<span class=\"keyword\">const</span> owner = <span class=\"type\">Aes256FileKey</span>.derive(\n+  handler, <span class=\"type\">PasswordRoles</span>.Owner, <span class=\"string\">\"owner-r6\"</span>,\n+);</code></pre>\n+<div class=\"card\">\n+  <div class=\"card-label\">同じ辞書で、どこまで進めるか</div>\n+  <div class=\"flow\">\n+    <div class=\"branches\">\n+      <div class=\"flow-box secondary\"><strong>利用者の入力は空</strong><code>/U</code> の検証値と一致<br>鍵用ソルトで計算し、<code>/UE</code> を復号</div>\n+      <div class=\"flow-box secondary\"><strong>所有者は owner-r6</strong><code>/O</code> の検証値と一致<br>鍵用ソルトで計算し、<code>/OE</code> を復号</div>\n+    </div>\n+    <div class=\"flow-arrow\">↓　どちらからも同じ32バイトの候補鍵を取得</div>\n+    <div class=\"flow-box\"><strong>候補鍵で <code>/Perms</code> を復号</strong>権限のコピーは <code>FC FF FF FF</code>。辞書の <code>/P</code> と一致するか？</div>\n+    <div class=\"flow-arrow\">↓　ほかの固定値とメタデータ設定が正しい場合</div>\n+    <div class=\"branches\">\n+      <div class=\"flow-box primary\"><strong>元の辞書で /P が −4</strong>一致するので <code>ok</code> が真になり、<code>value</code> に鍵が入ります。</div>\n+      <div class=\"flow-box\"><strong>/P だけ −8 に変更</strong>先頭バイトが <code>F8</code> になるはずです。<code>FC</code> と異なるので <code>INVALID_PERMISSIONS</code> を返します。</div>\n+    </div>\n+  </div>\n+</div>\n+<p>所有者に空文字列を指定した場合は、最初の <code>/O</code> との照合で <code>INCORRECT_PASSWORD</code> になります。利用者としての再試行は行いません。たとえば <code>/OE</code> が31バイトしかない場合は、照合前に <code>INVALID_LENGTH</code> が返ります。利用者の経路では <code>/OE</code> の長さを調べません。</p>\n+<p>この例は暗号化辞書を解析して得た <code>handler</code> を使う内部APIです。TypeScriptでもSASLprepは呼び出し側で済ませ、UTF-8の先頭127バイトを使います。文字数で切ると、上の「界」の例では末尾に1バイト余分に残り、検証値が変わります。</p>\n </section>\n <section class=\"section\" id=\"password-auth\">\n <div class=\"section-heading\"><span class=\"number\">14</span><h2>パスワードを認証して鍵と役割を確定する</h2></div>\n@@ -768,7 +794,7 @@ assert_eq!(digest, <span class=\"type\">Md5</span>::digest(<span class=\"string\">b\"\n <span class=\"keyword\">if</span> (aes.ok) {\n   <span class=\"keyword\">const</span> decrypted = <span class=\"type\">Aes</span>.decryptPdfCbc(aes.value, encryptedSubject);\n }</code></pre>\n-<p>計算は Node とブラウザで共通の同期処理です。<a href=\"#legacy-md5\">MD5</a> と <a href=\"#legacy-rc4\">RC4</a> は旧式PDFの互換処理にのみ使い、<a href=\"#revision6-sha2\">SHA-2</a> はR5・R6の鍵導出で使います。TypeScriptでは<a href=\"#ts-legacy-file-key\">R2〜R4の鍵の導出</a>までを実装しています。パスワードの認証と、暗号化PDFの読み込みへの組み込みは今後の作業です。</p>\n+<p>計算は Node とブラウザで共通の同期処理です。<a href=\"#legacy-md5\">MD5</a> と <a href=\"#legacy-rc4\">RC4</a> は旧式PDFの互換処理にのみ使い、<a href=\"#revision6-sha2\">SHA-2</a> はR5・R6の鍵導出で使います。TypeScriptでは<a href=\"#ts-legacy-file-key\">R2〜R4の鍵導出</a>と<a href=\"#ts-aes256-file-key\">R5・R6の役割別の鍵導出と権限検証</a>を実装しています。役割の自動判定と暗号化PDFの読み込みへの組み込みは今後の作業です。</p>\n </section>\n <footer><a href=\"#top\">最上部へ</a> · <a href=\"README.md\">解説一覧</a></footer></div></main>\n </body></html>",
+          "patchLines": 42,
+          "truncated": false,
+          "hunkOpeningLines": [
+            {
+              "old": null,
+              "new": null
+            },
+            {
+              "old": null,
+              "new": null
+            }
+          ]
+        },
+        {
+          "path": "docs/specs/02b_encryption.md",
+          "status": "M",
+          "oldPath": null,
+          "additions": 8,
+          "deletions": 3,
+          "patch": "@@ -152,6 +152,7 @@ ISO 32000-1 表 20（共通）・表 21（標準ハンドラ）に基づく主\n | `/V` × `/R` の型制約 | §3 の 6 種だけを `StandardAlgorithm` として表現し、不正な組み合わせを構築不可にする |\n | 未対応ハンドラ・未対応版 | `/Adobe.PubSec` や未対応の `/V`×`/R` は `EncryptDictionary::Unsupported` に生辞書を保持して**解析を止めない** |\n | 構造不正エラー | `/Filter`・`/V`・`/R` の欠落や Standard 辞書の構造不正は `EncryptError` として位置情報付きで報告する |\n+| 鍵導出（TypeScript 内部） | R2〜R4 は §11、R5・R6 は指定された役割の照合と権限検証までを §12 で扱う |\n | 鍵導出・パスワード認証（Rust） | R2〜R4 の鍵導出は §11、R5・R6 の鍵導出・権限検証は §12、全リビジョンのパスワード認証と役割判定の入口は §13 で実装済み |\n | オブジェクトの復号鍵（Rust） | `AuthenticatedFileKey` と対象から方式を選び、Algorithm 1 / 1.A に従って鍵を返す（§14） |\n | 認証済みオブジェクト解決（Rust） | `ObjectResolver::open_authenticated` が要求時に文字列・ストリームを復号し、平文長・除外規則・ObjStm・キャッシュを扱う（§14.4） |\n@@ -183,7 +184,7 @@ ISO 32000-1 表 20（共通）・表 21（標準ハンドラ）に基づく主\n | Rust で元の配列を取り出す | `let bytes = keys.perms;` | `let bytes = keys.perms.into_bytes();` |\n | TypeScript で `bytes: Uint8Array` を格納 | `perms: bytes` | `perms: EncryptedPermissions.fromBytes(bytes)` |\n \n-TypeScript の生成関数は `@pdfmod/core` からインポートできます。生成関数と辞書解析は任意長のバイト列をそのまま保持します。現在の TypeScript 版はパスワード認証を提供していないため、暗号文を AES-256 の鍵導出に使う側が `keys.perms.length === 16` を確認します。Rust の認証では、パスワードを照合する前に長さを検証し、候補鍵を得てから復号した内容を検証します。\n+TypeScript の生成関数は `@pdfmod/core` からインポートできます。生成関数と辞書解析は任意長のバイト列をそのまま保持します。TypeScript と Rust の AES-256 鍵導出では、パスワードを照合する前に長さを検証し、候補鍵を得てから復号した内容を検証します。\n \n ---\n \n@@ -346,6 +347,8 @@ ISO 32000-1:2008 §7.6.3.3 の **Algorithm 2** に基づき、パスワードと\n \n ISO 32000-2:2020 §7.6.4.3 の **Algorithm 2.A / 2.B** に基づき、利用者または所有者のパスワード検証、中間鍵の導出、ファイル暗号鍵の復号、権限ブロック `/Perms` の照合を行います（Rust では `StandardSecurityHandler::derive_aes256_file_key(role, prepared_password)`）。\n \n+TypeScript の内部モジュール `pdf/encryption` は `Aes256FileKey.derive(handler, role, preparedPassword)` を提供します。`PasswordRoles.User` または `PasswordRoles.Owner` の一方を指定し、その役割で必要な項目だけを検証します。所有者の場合は最初に `/U`、次に `/O` を確認します。役割の自動判定や `PdfDocument.load` への統合は含みません。\n+\n ### 12.1 パスワードの準備（呼び出し側の責務）\n \n - **SASLprep 非実装**: pdfmod は SASLprep（RFC 4013 の文字マッピング・NFKC 正規化・禁止文字/双方向性検査）を実装しないため、必要に応じて呼び出し側で正規化する。\n@@ -410,7 +413,9 @@ ISO 32000-2:2020 §7.6.4.3 の **Algorithm 2.A / 2.B** に基づき、利用者\n | `InvalidPermissions` | 復号した `/Perms` の `/P`・`FF FF FF FF`・`T`/`F`・`adb` のいずれかが一致しない |\n | `InvalidEntryLength` | 必要な辞書項目のバイト長が規定と異なる（キー名と実際の長さを保持） |\n \n-> R2〜R4 の鍵導出は §11、全リビジョンのパスワード認証と役割判定は §13 の入口を使います。\n+TypeScript は同じ順に `INCORRECT_PASSWORD`、`INVALID_PERMISSIONS`、`INVALID_LENGTH`（`key` と `actual` 付き）を返します。旧形式は `UNSUPPORTED_REVISION`、内部の鍵長やブロック長が AES の条件を満たさない場合は `INVALID_HASH_INPUT` です。成功時の `value` は検証済みの `Aes256FileKey` です。\n+\n+> R2〜R4 の鍵導出は §11、Rust の全リビジョンのパスワード認証と役割判定は §13 の入口を使います。\n \n ---\n \n@@ -545,7 +550,7 @@ Web Crypto との併用では MD5・RC4・AES-ECB とパディングなしの AE\n \n esbuild 0.25.12 でブラウザ向け ESM（ES2022）にまとめて minify した場合、全方式は 13,092 バイト（gzip 6,251 バイト）、SHA-256 単体は 2,648 バイト（gzip 1,466 バイト）。\n 各方式を内部モジュールに分けているため、利用する方式だけをバンドルできる。\n-プリミティブはパッケージ内部に留め、この段階では公開 API、認証、鍵導出、文書の読み込み経路に接続しない。\n+プリミティブはパッケージ内部に留め、§11・§12 の鍵導出から利用する。\n MD5 と RC4 は旧式 PDF の互換処理専用で、これらの JavaScript 実装は定数時間動作を保証しない。\n \n AES-256 の本文用 CBC を Node 24.22.3 で測定した参考値（ウォームアップ後の3回の中央値）は、1 MiB が約 199 ms、4 MiB が約 801 ms。",
+          "patchLines": 46,
+          "truncated": false
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "README.md",
+      "status": "kept"
+    },
+    {
+      "from": "docs/guides/encryption-dictionary.html",
+      "to": "docs/guides/README.md",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/document/pdf-document/__tests__/pdf-document.behavior.test.ts",
+      "to": "packages/core/src/document/pdf-document/__tests__/pdf-document.test.helpers.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/document/pdf-document/__tests__/pdf-document.boundary.test.ts",
+      "to": "packages/core/src/document/pdf-document/__tests__/pdf-document.test.helpers.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/document/pdf-document/__tests__/pdf-document.error.test.ts",
+      "to": "packages/core/src/document/pdf-document/__tests__/pdf-document.test.helpers.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/document/pdf-document/__tests__/pdf-document.warning.test.ts",
+      "to": "packages/core/src/document/pdf-document/__tests__/pdf-document.test.helpers.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/document/pdf-document/__tests__/pdf-document.xref-formats.test.ts",
+      "to": "packages/core/src/document/pdf-document/__tests__/pdf-document.test.helpers.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.crypt-filter.test.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/__tests__/encryption.validation.test.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.error.test.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.test.helpers.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.error.test.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+      "to": "packages/core/src/__tests__/fixtures/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+      "to": "packages/core/src/document/pdf-document/__tests__/pdf-document.test.helpers.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+      "to": "packages/core/src/objects/object-store/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+      "to": "packages/core/src/xref/startxref/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+      "to": "packages/core/src/xref/table/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.integration.test.ts",
+      "to": "packages/core/src/xref/trailer/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.test.helpers.ts",
+      "to": "packages/core/src/__tests__/fixtures/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/__tests__/encryption.test.helpers.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.test.helpers.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.type.test-d.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.type.test-d.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.vectors.test.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.test.helpers.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/__tests__/aes256-file-key.vectors.test.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "to": "packages/core/src/utils/brand/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "to": "packages/core/src/utils/types/utility-type.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/__tests__/password-hash.boundary.test.ts",
+      "to": "packages/core/src/__tests__/fixtures/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/__tests__/password-hash.boundary.test.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/index.ts",
+      "to": "packages/core/src/pdf/encryption/crypto/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/aes256-file-key/password-hash/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/dictionary-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/aes256-file-key/index.ts",
+      "status": "added"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/crypt-filters/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/dict-reader/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/error/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/key-length/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/legacy-file-key/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/password-keys/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/permissions/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-algorithm/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/encryption/standard-security-handler/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/types/byte-offset/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/pdf/types/pdf-types/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/encryption/index.ts",
+      "to": "packages/core/src/utils/result/index.ts",
+      "status": "kept"
+    },
+    {
+      "from": "packages/core/src/pdf/index.ts",
+      "to": "packages/core/src/pdf/encryption/index.ts",
+      "status": "kept"
+    }
+  ]
+}
