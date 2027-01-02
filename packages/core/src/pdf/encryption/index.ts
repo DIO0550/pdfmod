@@ -7,6 +7,12 @@ import type { EncryptError } from "./error/index";
 import { StandardAlgorithm } from "./standard-algorithm/index";
 import { StandardSecurityHandler } from "./standard-security-handler/index";
 
+export {
+  Aes256FileKey,
+  type Aes256FileKeyError,
+  type PasswordRole,
+  PasswordRoles,
+} from "./aes256-file-key/index";
 export type { AuthEvent, CryptFilterMethod } from "./crypt-filters/index";
 export {
   AuthEvents,
