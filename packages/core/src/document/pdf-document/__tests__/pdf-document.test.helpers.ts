@@ -821,11 +821,14 @@ const ENCRYPT_DICT_BODY =
  * 存在するかどうかのみで `ENCRYPTED_PDF_UNSUPPORTED` を返すが、fixture 自体は
  * 将来の `/Size`・参照整合性検証にも耐えるよう妥当な構造にしておく）。
  *
+ * @param dictionary 暗号化辞書の本体。省略時は R2。
  * @returns `/Encrypt` を持つ PDF バイト列
  */
-export const buildPdfWithEncryptDict = (): Uint8Array =>
+export const buildPdfWithEncryptDict = (
+  dictionary = ENCRYPT_DICT_BODY,
+): Uint8Array =>
   assembleTextPdf(
-    [CATALOG_BODY, PAGES_BODY_SINGLE, PAGE_BODY, ENCRYPT_DICT_BODY],
+    [CATALOG_BODY, PAGES_BODY_SINGLE, PAGE_BODY, dictionary],
     ["/Encrypt 4 0 R"],
   );
 

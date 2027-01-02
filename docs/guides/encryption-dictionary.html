@@ -543,6 +543,32 @@ assert_eq!(digest, <span class="type">Md5</span>::digest(<span class="string">b"
 <span class="keyword">let</span> password = bytes.get(..<span class="value">MAX_PASSWORD_BYTES</span>).unwrap_or(bytes);</code></pre>
 <p><code>&amp;str</code> はUTF-8文字列を借りる型です。<code>as_bytes()</code> で同じメモリをバイト列として読み、<code>..127</code> で先頭から127番目までを選びます。短ければ <code>get</code> が <code>None</code> を返し、<code>unwrap_or(bytes)</code> が元の全体を選びます。たとえばASCIIの <code>a</code> 125個に3バイトの「界」を続けると、「界」の先頭2バイトまでがハッシュに入ります。</p>
 <div class="note"><strong>文字を整える段階</strong>SASLprepは、空白の置換、Unicode正規化、禁止文字の検査など、パスワードの表記を整える手順です。pdfmodのRust APIでは呼び出し側でこの処理を済ませます。準備済みの空文字列は <code>derive_aes256_file_key(PasswordRole::User, "")</code> と渡せます。役割を自動判定する認証入口は <a href="#password-auth">パスワード認証</a> で扱います。</div>
+<h3 id="ts-aes256-file-key">TypeScriptで空のパスワードを試す</h3>
+<p>上のPDFでは、利用者はパスワードの入力を省けます。それでも文書の中身は暗号化されています。空文字列をUTF-8にすると0バイトですが、検証用ソルトの8バイトは残るため、利用者用の照合を進められます。</p>
+<pre><code><span class="keyword">const</span> user = <span class="type">Aes256FileKey</span>.derive(
+  handler, <span class="type">PasswordRoles</span>.User, <span class="string">""</span>,
+);
+<span class="keyword">const</span> owner = <span class="type">Aes256FileKey</span>.derive(
+  handler, <span class="type">PasswordRoles</span>.Owner, <span class="string">"owner-r6"</span>,
+);</code></pre>
+<div class="card">
+  <div class="card-label">同じ辞書で、どこまで進めるか</div>
+  <div class="flow">
+    <div class="branches">
+      <div class="flow-box secondary"><strong>利用者の入力は空</strong><code>/U</code> の検証値と一致<br>鍵用ソルトで計算し、<code>/UE</code> を復号</div>
+      <div class="flow-box secondary"><strong>所有者は owner-r6</strong><code>/O</code> の検証値と一致<br>鍵用ソルトで計算し、<code>/OE</code> を復号</div>
+    </div>
+    <div class="flow-arrow">↓　どちらからも同じ32バイトの候補鍵を取得</div>
+    <div class="flow-box"><strong>候補鍵で <code>/Perms</code> を復号</strong>権限のコピーは <code>FC FF FF FF</code>。辞書の <code>/P</code> と一致するか？</div>
+    <div class="flow-arrow">↓　ほかの固定値とメタデータ設定が正しい場合</div>
+    <div class="branches">
+      <div class="flow-box primary"><strong>元の辞書で /P が −4</strong>一致するので <code>ok</code> が真になり、<code>value</code> に鍵が入ります。</div>
+      <div class="flow-box"><strong>/P だけ −8 に変更</strong>先頭バイトが <code>F8</code> になるはずです。<code>FC</code> と異なるので <code>INVALID_PERMISSIONS</code> を返します。</div>
+    </div>
+  </div>
+</div>
+<p>所有者に空文字列を指定した場合は、最初の <code>/O</code> との照合で <code>INCORRECT_PASSWORD</code> になります。利用者としての再試行は行いません。たとえば <code>/OE</code> が31バイトしかない場合は、照合前に <code>INVALID_LENGTH</code> が返ります。利用者の経路では <code>/OE</code> の長さを調べません。</p>
+<p>この例は暗号化辞書を解析して得た <code>handler</code> を使う内部APIです。TypeScriptでもSASLprepは呼び出し側で済ませ、UTF-8の先頭127バイトを使います。文字数で切ると、上の「界」の例では末尾に1バイト余分に残り、検証値が変わります。</p>
 </section>
 <section class="section" id="password-auth">
 <div class="section-heading"><span class="number">14</span><h2>パスワードを認証して鍵と役割を確定する</h2></div>
@@ -768,7 +794,7 @@ assert_eq!(digest, <span class="type">Md5</span>::digest(<span class="string">b"
 <span class="keyword">if</span> (aes.ok) {
   <span class="keyword">const</span> decrypted = <span class="type">Aes</span>.decryptPdfCbc(aes.value, encryptedSubject);
 }</code></pre>
-<p>計算は Node とブラウザで共通の同期処理です。<a href="#legacy-md5">MD5</a> と <a href="#legacy-rc4">RC4</a> は旧式PDFの互換処理にのみ使い、<a href="#revision6-sha2">SHA-2</a> はR5・R6の鍵導出で使います。TypeScriptでは<a href="#ts-legacy-file-key">R2〜R4の鍵の導出</a>までを実装しています。パスワードの認証と、暗号化PDFの読み込みへの組み込みは今後の作業です。</p>
+<p>計算は Node とブラウザで共通の同期処理です。<a href="#legacy-md5">MD5</a> と <a href="#legacy-rc4">RC4</a> は旧式PDFの互換処理にのみ使い、<a href="#revision6-sha2">SHA-2</a> はR5・R6の鍵導出で使います。TypeScriptでは<a href="#ts-legacy-file-key">R2〜R4の鍵導出</a>と<a href="#ts-aes256-file-key">R5・R6の役割別の鍵導出と権限検証</a>を実装しています。役割の自動判定と暗号化PDFの読み込みへの組み込みは今後の作業です。</p>
 </section>
 <footer><a href="#top">最上部へ</a> · <a href="README.md">解説一覧</a></footer></div></main>
 </body></html>
