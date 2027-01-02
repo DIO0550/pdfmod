@@ -152,6 +152,7 @@ ISO 32000-1 表 20（共通）・表 21（標準ハンドラ）に基づく主�
 | `/V` × `/R` の型制約 | §3 の 6 種だけを `StandardAlgorithm` として表現し、不正な組み合わせを構築不可にする |
 | 未対応ハンドラ・未対応版 | `/Adobe.PubSec` や未対応の `/V`×`/R` は `EncryptDictionary::Unsupported` に生辞書を保持して**解析を止めない** |
 | 構造不正エラー | `/Filter`・`/V`・`/R` の欠落や Standard 辞書の構造不正は `EncryptError` として位置情報付きで報告する |
+| 鍵導出（TypeScript 内部） | R2〜R4 は §11、R5・R6 は指定された役割の照合と権限検証までを §12 で扱う |
 | 鍵導出・パスワード認証（Rust） | R2〜R4 の鍵導出は §11、R5・R6 の鍵導出・権限検証は §12、全リビジョンのパスワード認証と役割判定の入口は §13 で実装済み |
 | オブジェクトの復号鍵（Rust） | `AuthenticatedFileKey` と対象から方式を選び、Algorithm 1 / 1.A に従って鍵を返す（§14） |
 | 認証済みオブジェクト解決（Rust） | `ObjectResolver::open_authenticated` が要求時に文字列・ストリームを復号し、平文長・除外規則・ObjStm・キャッシュを扱う（§14.4） |
@@ -183,7 +184,7 @@ ISO 32000-1 表 20（共通）・表 21（標準ハンドラ）に基づく主�
 | Rust で元の配列を取り出す | `let bytes = keys.perms;` | `let bytes = keys.perms.into_bytes();` |
 | TypeScript で `bytes: Uint8Array` を格納 | `perms: bytes` | `perms: EncryptedPermissions.fromBytes(bytes)` |
 
-TypeScript の生成関数は `@pdfmod/core` からインポートできます。生成関数と辞書解析は任意長のバイト列をそのまま保持します。現在の TypeScript 版はパスワード認証を提供していないため、暗号文を AES-256 の鍵導出に使う側が `keys.perms.length === 16` を確認します。Rust の認証では、パスワードを照合する前に長さを検証し、候補鍵を得てから復号した内容を検証します。
+TypeScript の生成関数は `@pdfmod/core` からインポートできます。生成関数と辞書解析は任意長のバイト列をそのまま保持します。TypeScript と Rust の AES-256 鍵導出では、パスワードを照合する前に長さを検証し、候補鍵を得てから復号した内容を検証します。
 
 ---
 
@@ -346,6 +347,8 @@ ISO 32000-1:2008 §7.6.3.3 の **Algorithm 2** に基づき、パスワードと
 
 ISO 32000-2:2020 §7.6.4.3 の **Algorithm 2.A / 2.B** に基づき、利用者または所有者のパスワード検証、中間鍵の導出、ファイル暗号鍵の復号、権限ブロック `/Perms` の照合を行います（Rust では `StandardSecurityHandler::derive_aes256_file_key(role, prepared_password)`）。
 
+TypeScript の内部モジュール `pdf/encryption` は `Aes256FileKey.derive(handler, role, preparedPassword)` を提供します。`PasswordRoles.User` または `PasswordRoles.Owner` の一方を指定し、その役割で必要な項目だけを検証します。所有者の場合は最初に `/U`、次に `/O` を確認します。役割の自動判定や `PdfDocument.load` への統合は含みません。
+
 ### 12.1 パスワードの準備（呼び出し側の責務）
 
 - **SASLprep 非実装**: pdfmod は SASLprep（RFC 4013 の文字マッピング・NFKC 正規化・禁止文字/双方向性検査）を実装しないため、必要に応じて呼び出し側で正規化する。
@@ -410,7 +413,9 @@ ISO 32000-2:2020 §7.6.4.3 の **Algorithm 2.A / 2.B** に基づき、利用者�
 | `InvalidPermissions` | 復号した `/Perms` の `/P`・`FF FF FF FF`・`T`/`F`・`adb` のいずれかが一致しない |
 | `InvalidEntryLength` | 必要な辞書項目のバイト長が規定と異なる（キー名と実際の長さを保持） |
 
-> R2〜R4 の鍵導出は §11、全リビジョンのパスワード認証と役割判定は §13 の入口を使います。
+TypeScript は同じ順に `INCORRECT_PASSWORD`、`INVALID_PERMISSIONS`、`INVALID_LENGTH`（`key` と `actual` 付き）を返します。旧形式は `UNSUPPORTED_REVISION`、内部の鍵長やブロック長が AES の条件を満たさない場合は `INVALID_HASH_INPUT` です。成功時の `value` は検証済みの `Aes256FileKey` です。
+
+> R2〜R4 の鍵導出は §11、Rust の全リビジョンのパスワード認証と役割判定は §13 の入口を使います。
 
 ---
 
@@ -545,7 +550,7 @@ Web Crypto との併用では MD5・RC4・AES-ECB とパディングなしの AE
 
 esbuild 0.25.12 でブラウザ向け ESM（ES2022）にまとめて minify した場合、全方式は 13,092 バイト（gzip 6,251 バイト）、SHA-256 単体は 2,648 バイト（gzip 1,466 バイト）。
 各方式を内部モジュールに分けているため、利用する方式だけをバンドルできる。
-プリミティブはパッケージ内部に留め、この段階では公開 API、認証、鍵導出、文書の読み込み経路に接続しない。
+プリミティブはパッケージ内部に留め、§11・§12 の鍵導出から利用する。
 MD5 と RC4 は旧式 PDF の互換処理専用で、これらの JavaScript 実装は定数時間動作を保証しない。
 
 AES-256 の本文用 CBC を Node 24.22.3 で測定した参考値（ウォームアップ後の3回の中央値）は、1 MiB が約 199 ms、4 MiB が約 801 ms。
